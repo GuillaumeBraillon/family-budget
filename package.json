@@ -16,7 +16,19 @@
     "tsc": "tsc --noEmit",
     "test": "vitest",
     "test:ui": "vitest --ui",
-    "test:watch": "vitest --watch"
+    "test:watch": "vitest --watch",
+    "supabase:check": "node scripts/supabase-project.cjs check",
+    "supabase:link": "node scripts/supabase-project.cjs link",
+    "supabase:migrations": "node scripts/supabase-project.cjs check && supabase migration list --remote"
+  },
+  "supabase": {
+    "default": "prod",
+    "projects": {
+      "prod": {
+        "ref": "apcnoskmvsojujxywjmx",
+        "name": "family_budget"
+      }
+    }
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",
