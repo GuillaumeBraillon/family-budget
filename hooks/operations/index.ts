@@ -12,3 +12,7 @@ export type { SortOrder, SortKey, SortOption } from "./useOperationsSorting";
 
 // Calculs de données
 export { useOperationsData } from "./useOperationsData";
+
+// Import d'un relevé bancaire CSV
+export { useBankCsvImport } from "./useBankCsvImport";
+export type { UseBankCsvImportParams } from "./useBankCsvImport";

@@ -4,7 +4,7 @@ import { DataList } from "../../../ui/molecules/DataList";
 import { DataListRow } from "../../../ui/molecules/DataListRow";
 import { SortableRow } from "../../../ui/molecules/SortableRow";
 import { ExportCsvButton } from "../../../ui/atoms/ExportCsvButton";
-import { ShoppingBag, CalendarClock, Plus, Briefcase } from "lucide-react";
+import { ShoppingBag, CalendarClock, Plus, Briefcase, FileUp } from "lucide-react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { formatCurrency } from "../../../../services/currencyFormat";
@@ -18,6 +18,8 @@ interface OperationsListProps {
   onItemClick: (item: PlannedItem) => void;
   onAddClick: () => void;
   onExport?: () => void;
+  /** Ouvre l'import d'un relevé CSV (fourni seulement aux administrateurs) */
+  onImport?: () => void;
   onReorder?: (item: PlannedItem, oldIndex: number, newIndex: number) => void;
   isAdmin?: boolean;
   projects?: Project[];
@@ -32,6 +34,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
   onItemClick,
   onAddClick,
   onExport,
+  onImport,
   onReorder,
   isAdmin,
   projects = [],
@@ -65,7 +68,23 @@ export const OperationsList: React.FC<OperationsListProps> = ({
     return { text: `${currentMonthIndex}/${totalMonths}`, isLast: currentMonthIndex === totalMonths };
   };
 
-  const headerActions = onExport && items.length > 0 ? <ExportCsvButton onClick={onExport} disabled={items.length === 0} /> : null;
+  const headerActions = (
+    <>
+      {onImport && (
+        <button
+          type="button"
+          onClick={onImport}
+          aria-label="Importer un relevé CSV"
+          title="Importer un relevé CSV"
+          className="flex items-center gap-2 bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-sm"
+        >
+          <FileUp size={14} aria-hidden="true" />
+          <span className="hidden sm:inline">Import CSV</span>
+        </button>
+      )}
+      {onExport && items.length > 0 && <ExportCsvButton onClick={onExport} disabled={items.length === 0} />}
+    </>
+  );
 
   const formatFullDate = (day: number) => {
     const date = new Date(currentDate.getFullYear(), currentDate.getMonth(), day);

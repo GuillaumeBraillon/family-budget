@@ -278,10 +278,12 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                   categories={categories}
                   savedLabels={savedLabels}
                   projects={projects}
+                  transfers={transfers}
                   onTogglePaid={actions.setPaidStatus}
                   onUpsertVariable={actions.upsertVariableTransaction}
                   onDeleteVariable={actions.deleteVariableTransaction}
                   onMoveItem={actions.moveItem}
+                  onImportOperations={actions.importBankOperations}
                   onVariableCreated={(type) =>
                     setPendingLabelImports((prev) => ({
                       expense: prev.expense || type === "EXPENSE",

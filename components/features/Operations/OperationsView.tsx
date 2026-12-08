@@ -18,6 +18,7 @@ import {
   CategoryDef,
   OperationFilters,
   Project,
+  Transfer,
 } from "../../../types";
 
 // Imports UI Atomic (Generic)
@@ -31,6 +32,8 @@ import { SearchBar } from "../../ui/atoms/SearchBar";
 import { OperationsList } from "./components/OperationsList";
 import { PlannerModals } from "./components/PlannerModals";
 import { VariableTransactionForm } from "./components/VariableTransactionForm";
+import { BankCsvImportModal } from "./components/BankCsvImportModal";
+import type { BankImportPayload, BankImportSummary } from "../../../services/bankCsvImport";
 import { toLocalISODate } from "../../../services/dateUtils";
 import { formatCurrency } from "../../../services/currencyFormat";
 import type { ActionResult } from "../../../hooks/budget/actionResult";
@@ -49,11 +52,13 @@ interface OperationsViewProps {
   categories: CategoryDef[];
   savedLabels?: SavedLabel[];
   projects?: Project[];
+  transfers?: Transfer[];
   onTogglePaid: (details: PaidItemDetails | null, instanceId: string) => Promise<ActionResult>;
   onUpsertVariable: (t: VariableTransaction) => Promise<ActionResult>;
   onDeleteVariable: (id: string) => Promise<ActionResult>;
   onMoveItem?: (item: PlannedItem, targetId: string) => Promise<ActionResult>;
   onVariableCreated?: (type: "EXPENSE" | "INCOME") => void;
+  onImportOperations?: (payload: BankImportPayload) => Promise<ActionResult<BankImportSummary>>;
 }
 
 export const OperationsView: React.FC<OperationsViewProps> = ({
@@ -70,11 +75,13 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   categories,
   savedLabels,
   projects = [],
+  transfers = [],
   onTogglePaid,
   onUpsertVariable,
   onDeleteVariable,
   onMoveItem,
   onVariableCreated,
+  onImportOperations,
 }) => {
   const { exportToCsv, escapeCsv, formatNumberFr } = useCsvExport();
 
@@ -142,6 +149,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   const [isVarFormOpen, setIsVarFormOpen] = useState(false);
   const [editingVar, setEditingVar] = useState<VariableTransaction | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
 
   // Tri des items
   const currentItems = sortItemsWithCallback(unsortedItems);
@@ -167,6 +175,15 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   };
 
   const { actualIsAdmin, isAdmin } = useAdminStatus();
+
+  const handleImported = (summary: BankImportSummary, payload: BankImportPayload) => {
+    setIsImportOpen(false);
+    setFeedback({ type: "success", message: `${summary.imported} opération${summary.imported > 1 ? "s importées" : " importée"}` });
+    setTimeout(() => setFeedback(null), 3000);
+    // Propose ensuite d'enregistrer les nouveaux libellés (comme après une saisie manuelle)
+    if (payload.variables.some((tx) => tx.type === "EXPENSE" || tx.isRefund)) onVariableCreated?.("EXPENSE");
+    if (payload.variables.some((tx) => tx.type === "INCOME" && !tx.isRefund)) onVariableCreated?.("INCOME");
+  };
 
   const handleItemClick = (item: PlannedItem) => {
     // Édition réservée aux admins (silent no-op pour non-admins)
@@ -286,6 +303,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
         }}
         isAdmin={isAdmin}
         onExport={handleExport}
+        onImport={isAdmin && onImportOperations ? () => setIsImportOpen(true) : undefined}
         onReorder={isManualSort && actualIsAdmin ? handleReorder : undefined}
       />
 
@@ -317,6 +335,22 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
         initialMode="STANDARD"
         lockMode={true}
       />
+
+      {isImportOpen && isAdmin && onImportOperations && (
+        <BankCsvImportModal
+          onClose={() => setIsImportOpen(false)}
+          onImport={onImportOperations}
+          onImported={handleImported}
+          accounts={accounts}
+          people={people}
+          categories={categories}
+          configs={configs}
+          incomeConfigs={incomeConfigs}
+          paidItems={paidItems}
+          transfers={transfers}
+          savedLabels={savedLabels ?? []}
+        />
+      )}
     </div>
   );
 };

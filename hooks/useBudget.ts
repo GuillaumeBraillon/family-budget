@@ -67,6 +67,10 @@ import {
   apiUpsertLabel,
 } from "../services/api";
 import { isSupabaseConfigured } from "../services/supabase";
+import type { BankImportPayload, BankImportSummary } from "../services/bankCsvImport";
+
+/** Nombre d'enregistrements envoyés en parallèle pendant l'import d'un relevé */
+const IMPORT_CONCURRENCY = 4;
 
 /**
  * Libellés par défaut suggérés pour les transactions d'épargne.
@@ -499,6 +503,71 @@ export const useBudget = (reportError: ReportError) => {
     [loadData, report]
   );
 
+  /**
+   * Importe les opérations d'un relevé bancaire (services/bankCsvImport.ts) : nouvelles opérations
+   * variables et pointage des échéances récurrentes reconnues. Les soldes sont ajustés par la base.
+   *
+   * Chaque opération est enregistrée séparément : celles qui échouent n'empêchent pas les autres.
+   * Le tri manuel est écrit une seule fois (nouvelles opérations en tête : échéances pointées puis
+   * opérations variables, chacune dans l'ordre du relevé)
+   * et les données sont rechargées une seule fois. Si toutes échouent : `{ ok: false }` ; si une
+   * partie échoue : l'erreur est signalée et `{ ok: true, data: { imported, failed } }`.
+   */
+  const importBankOperations = useCallback(
+    (payload: BankImportPayload): Promise<ActionResult<BankImportSummary>> =>
+      runAction("Import d'un relevé bancaire", report, async () => {
+        const tasks = [
+          ...payload.recurring.map((details) => ({ id: details.instanceId, label: details.label, run: () => apiSetPaidStatus(details, details.instanceId) })),
+          ...payload.variables.map((tx) => ({ id: tx.id, label: tx.label, run: () => apiUpsertVariableTransaction(tx) })),
+        ];
+        const importedIds = new Set<string>();
+        const failures: string[] = [];
+
+        for (let start = 0; start < tasks.length; start += IMPORT_CONCURRENCY) {
+          await Promise.all(
+            tasks.slice(start, start + IMPORT_CONCURRENCY).map(async (task) => {
+              try {
+                throwIfApiError(await task.run());
+                importedIds.add(task.id);
+              } catch (err) {
+                failures.push(`${task.label} : ${toUserError(err).message}`);
+              }
+            })
+          );
+        }
+
+        if (importedIds.size === 0 && failures.length > 0) {
+          throw new Error(`Aucune opération importée. ${failures.slice(0, 3).join(" ; ")}`);
+        }
+
+        try {
+          // Nouvelles opérations en tête du tri manuel
+          const previousSorting = sanitizeOperationsSorting(budgetDataRef.current.settings.operations_sorting || []);
+          const newIds = tasks.map((task) => task.id).filter((id) => importedIds.has(id) && !previousSorting.includes(id));
+          if (newIds.length > 0) {
+            throwIfApiError(await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: [...newIds, ...previousSorting] }));
+          }
+        } catch (err) {
+          // Les opérations sont enregistrées : un tri non mis à jour n'est pas bloquant
+          report(toUserError(err), "Mise à jour du tri après import");
+        }
+
+        if (failures.length > 0) {
+          const more = failures.length > 3 ? ` (et ${failures.length - 3} autre${failures.length - 3 > 1 ? "s" : ""})` : "";
+          report(
+            new Error(
+              `${failures.length} opération${failures.length > 1 ? "s n'ont" : " n'a"} pas pu être importée${failures.length > 1 ? "s" : ""} : ${failures.slice(0, 3).join(" ; ")}${more}`
+            ),
+            "Import d'un relevé bancaire"
+          );
+        }
+
+        await loadData(true);
+        return { imported: importedIds.size, failed: failures.length };
+      }),
+    [loadData, report, sanitizeOperationsSorting]
+  );
+
   // --- GÉNÉRATION DES SUGGESTIONS DE LIBELLÉS ---
 
   // Mémoïsé : un nouvel objet à chaque rendu invaliderait tous les useMemo qui dépendent de `settings`
@@ -528,6 +597,7 @@ export const useBudget = (reportError: ReportError) => {
       deleteTransfer,
       upsertVariableTransaction,
       deleteVariableTransaction,
+      importBankOperations,
 
       // Actions CRUD déléguées (pattern HOF)
       ...crudActions,
@@ -542,6 +612,7 @@ export const useBudget = (reportError: ReportError) => {
       deleteTransfer,
       upsertVariableTransaction,
       deleteVariableTransaction,
+      importBankOperations,
       crudActions,
     ]
   );

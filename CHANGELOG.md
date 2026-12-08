@@ -7,6 +7,18 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.20.0] - 2026-12-08
+
+### ✨ Nouveautés
+
+- **Import d'un relevé bancaire CSV** (vue Opérations, bouton « Import CSV », administrateurs) : lit l'export CSV de la banque (colonnes `Date de comptabilisation;Libelle simplifie;Libelle operation;…;Debit;Credit;Date operation;…`, séparateur `;`, fichier en UTF-8 ou Windows-1252). Après le choix du compte, un aperçu classe chaque ligne :
+  - **nouvelle opération** : cochée, créée comme opération pointée à sa date d'opération, avec une catégorie et un bénéficiaire proposés (libellé enregistré, sinon dernière opération de même libellé, sinon catégorie de la banque si le nom existe dans l'application), modifiables ligne par ligne. Un crédit classé dans une catégorie de dépense devient un remboursement ;
+  - **échéance récurrente** non pointée du mois, même compte et même montant : cochée, elle est pointée au lieu d'être créée en double ;
+  - **déjà saisie** (même compte, même sens, même montant, date à ±3 jours) ou **virement** enregistré : décochée ;
+  - **déjà importée** : chaque ligne reçoit un identifiant stable, réimporter un relevé (ou deux relevés qui se chevauchent) ne crée pas de doublon.
+- Les opérations sont enregistrées une par une (une erreur n'empêche pas les autres et est signalée), puis le tri manuel est mis à jour et les données rechargées une seule fois (action `importBankOperations`). Les soldes sont ajustés par la base, comme pour une saisie manuelle.
+- Aucune migration de base de données.
+
 ## [2.19.0] - 2026-12-08
 
 ### 🔒 Sécurité
