@@ -147,7 +147,7 @@ Les mêmes variables, configurées dans l'interface Vercel.
 
 ```bash
 npm run dev
-# Application : http://localhost:5173
+# Application : http://localhost:3000
 # API : Supabase project URL
 ```
 

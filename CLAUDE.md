@@ -6,12 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Family budget web app (PWA): React 19 + TypeScript (strict) + Vite + Tailwind, backed by Supabase (Postgres, Google OAuth, RLS), deployed on Vercel. The UI, code comments, CHANGELOG and commit messages are in **French**: keep writing them in French.
 
-`.github/copilot-instructions.md` holds the detailed business rules. Read it before changing financial calculations, filters, permissions or transfers. Its "version actuelle" line is out of date; `package.json` has the current version.
+`.github/copilot-instructions.md` holds the detailed business rules. Read it before changing financial calculations, filters, permissions or transfers.
 
 ## Commands
 
 ```bash
-npm run dev               # Vite dev server on port 3000 (vite.config.ts), not 5173 as README says
+npm run dev               # Vite dev server on port 3000 (vite.config.ts)
 npm run build             # production build
 npm run tsc               # type check (tsc --noEmit)
 npm run lint              # eslint, --max-warnings 0 (tests/ are ignored by eslint)

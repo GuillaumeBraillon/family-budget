@@ -6,7 +6,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 ## Objectif et périmètre
 
 - Stack: React 19, TypeScript strict, Tailwind, Supabase (PostgreSQL), Vitest.
-- Version actuelle: 2.10.8 (voir CHANGELOG).
+- Version actuelle : voir `package.json` (synchronisée depuis `CHANGELOG.md`).
 - Architecture front en Atomic Design + hooks métier.
 - Tu dois modifier le minimum nécessaire et préserver les conventions existantes.
 
