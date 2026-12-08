@@ -9,6 +9,7 @@ import {
   apiUpsertPerson,
   apiDeletePerson,
   apiUpsertAccount,
+  apiSetAccountBalance,
   apiDeleteAccount,
   apiUpsertCategory,
   apiDeleteCategory,
@@ -30,6 +31,19 @@ import {
   apiImportVirLabels,
   fetchAllRows,
 } from "./apiCrud";
+
+/**
+ * Recharge uniquement les comptes (soldes ajustés par la base après un pointage).
+ * @throws {Error} si la requête échoue
+ */
+export const fetchAccounts = async () => {
+  const { data, error } = await supabase
+    .from("accounts")
+    .select("id, name, type, owner_id, current_balance, bank_name, is_joint")
+    .order("id", { ascending: true });
+  if (error) throw new Error(error.message || "Erreur lors du rechargement des comptes.");
+  return (data || []).map(mappers.mapDbAccount);
+};
 
 /**
  * Orchestrateur de données : Récupère l'intégralité du contexte applicatif au démarrage.
@@ -208,6 +222,7 @@ export {
   apiUpsertPerson,
   apiDeletePerson,
   apiUpsertAccount,
+  apiSetAccountBalance,
   apiDeleteAccount,
   apiUpsertCategory,
   apiDeleteCategory,

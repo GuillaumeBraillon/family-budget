@@ -7,7 +7,7 @@
  * @architecture
  * **Refactorisation Atomic Design :**
  * - `useBudget` (orchestrateur) : Gestion d'état + coordination
- * - `useBudgetBalances` (logique métier) : Ajustements de soldes
+ * - `useBudgetBalances` : affichage optimiste des soldes (les soldes réels sont ajustés par la base)
  * - `useBudgetActions` (actions CRUD) : Opérations DB wrappées
  *
  * **Principes appliqués :**
@@ -27,7 +27,7 @@
  * ```
  *
  * @dependencies
- * - hooks/budget/useBudgetBalances : Gestion des soldes
+ * - hooks/budget/useBudgetBalances : Calcul et affichage optimiste des soldes
  * - hooks/budget/useBudgetActions : Actions CRUD avec reload
  * - services/api : fetchInitialData, apiSetPaidStatus, apiUpdateSettings, etc.
  * - services/supabase : Configuration et vérification
@@ -50,7 +50,8 @@ import {
   AuthorizedUser,
   Project,
 } from "../types";
-import { useBudgetBalances } from "./budget/useBudgetBalances";
+import { useBudgetBalances, getPaidItemBalanceDeltas } from "./budget/useBudgetBalances";
+import { logger } from "../services/logger";
 import { useBudgetActions } from "./budget/useBudgetActions";
 import {
   fetchInitialData,
@@ -245,8 +246,8 @@ export const useBudget = () => {
 
   // --- HOOKS SPÉCIALISÉS (DÉLÉGATION DE RESPONSABILITÉS) ---
 
-  // Hook de gestion des soldes de comptes
-  const balanceHandlers = useBudgetBalances(budgetDataRef, setBudgetData);
+  // Affichage optimiste des soldes (la base ajuste les soldes réels via des triggers)
+  const balanceHandlers = useBudgetBalances(setBudgetData);
 
   // Hook des actions CRUD wrappées avec reload
   const crudActions = useBudgetActions(loadData, setErrorMessage);
@@ -320,19 +321,19 @@ export const useBudget = () => {
    *
    * @description
    * Marque une instance mensuelle d'une opération récurrente comme "payée" ou la dépointe.
-   * Gère automatiquement l'ajustement des soldes de comptes selon le statut et le type d'opération.
+   * Le solde du compte est ajusté par la base (trigger sur paid_items), dans la même transaction.
    *
    * **Workflow :**
-   * 1. Mise à jour optimiste de l'UI (immédiate)
-   * 2. Ajustement des soldes si changement de statut "en attente" ↔ "pointé"
-   * 3. Persistence en base via API
-   * 4. Rollback en cas d'erreur (rechargement complet)
+   * 1. Mise à jour optimiste de l'UI (pointage et solde affiché, rien n'est écrit)
+   * 2. Persistence en base via API (RPC atomique ; le trigger ajuste le solde)
+   * 3. Rollback en cas d'erreur (rechargement complet)
+   * 4. Relecture des soldes réels en base
    *
-   * **Gestion des soldes :**
-   * - Dépense pointée : solde - montant
-   * - Revenu pointé : solde + montant
+   * **Impact sur le solde (quel que soit le statut d'attente) :**
+   * - Dépense : solde - montant
+   * - Revenu : solde + montant
    * - Dépointage : opération inverse
-   * - Modification (ancien pointé → nouveau pointé) : ajuste les 2 comptes si différents
+   * - Modification : annule l'ancien impact puis applique le nouveau (2 comptes si différents)
    *
    * @param {PaidItemDetails | null} details - Détails du pointage (null pour dépointer)
    * @param {string} instanceId - Identifiant de l'instance mensuelle (format: "configId-YYYY-MM")
@@ -365,7 +366,7 @@ export const useBudget = () => {
     }
     newSorting = sanitizeOperationsSorting(newSorting);
 
-    // 1. Mise à jour Optimiste de l'UI
+    // 1. Mise à jour Optimiste de l'UI (pointage + solde affiché, rien n'est écrit ici)
     setBudgetData((prev) => {
       const nextPaid = { ...prev.paidItems };
       if (!details) delete nextPaid[instanceId];
@@ -378,21 +379,28 @@ export const useBudget = () => {
       };
     });
 
-    try {
-      // 2. Impacts solde
-      await balanceHandlers.handlePaidItemBalance(oldItem, details);
+    balanceHandlers.applyOptimisticDeltas(getPaidItemBalanceDeltas(oldItem, details));
 
-      // 3. Appel API (Statut)
+    try {
+      // 2. Appel API (Statut) : la base ajuste le solde du compte dans la même transaction (trigger)
       const { error: apiErr } = await apiSetPaidStatus(details, instanceId);
       if (apiErr) throw apiErr;
 
-      // 4. Appel API (Tri si changé)
+      // 3. Appel API (Tri si changé)
       if (newSorting !== budgetDataRef.current.settings.operations_sorting) {
         await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: newSorting });
       }
     } catch (err) {
       setErrorMessage((err as Error).message || "Erreur lors de la mise à jour du statut");
       loadData();
+      return;
+    }
+
+    // 4. Soldes réels relus en base. Le pointage est déjà enregistré : un échec ici n'est pas bloquant
+    try {
+      await balanceHandlers.refreshAccountBalances();
+    } catch (err) {
+      logger.warn("Relecture des soldes impossible après pointage", err);
     }
   };
 
@@ -465,12 +473,16 @@ export const useBudget = () => {
     await apiUpsertLabel({ ...matchingLabel, isExtra: !!tx.isExtra, isRefund: !!tx.isRefund });
   };
 
+  // Soldes : ajustés par la base (triggers sur paid_items / transfers) dans la même transaction
+  // que l'opération. Ces actions n'écrivent donc aucun solde et rechargent les données après succès.
   const upsertVariableTransaction = async (tx: VariableTransaction) => {
-    const oldTx = budgetDataRef.current.variableTransactions.find((t) => t.id === tx.id);
-    const isNew = !oldTx;
+    const isNew = !budgetDataRef.current.variableTransactions.some((t) => t.id === tx.id);
 
-    // Gestion des soldes
-    await balanceHandlers.handleVariableTransactionBalance(oldTx, tx);
+    // CRUD (le solde du compte est ajusté par la base)
+    const res = await apiUpsertVariableTransaction(tx);
+    if (res.error) {
+      throw res.error;
+    }
 
     // Si c'est une nouvelle transaction, on l'ajoute au tri manuel
     if (isNew) {
@@ -482,12 +494,6 @@ export const useBudget = () => {
       }
     }
 
-    // CRUD avec reload
-    const res = await apiUpsertVariableTransaction(tx);
-    if (res.error) {
-      throw res.error;
-    }
-
     // Synchronisation auto du libellé sauvegardé (isExtra/isRefund) pour pré-remplir les prochaines saisies
     await syncSavedLabelToggles(tx);
 
@@ -496,37 +502,22 @@ export const useBudget = () => {
   };
 
   const deleteVariableTransaction = async (id: string) => {
-    const oldTx = budgetDataRef.current.variableTransactions.find((t) => t.id === id);
-
-    // Gestion des soldes (DÉLÉGUÉ)
-    await balanceHandlers.handleVariableTransactionBalance(oldTx, null);
-
-    // CRUD avec reload
     const res = await apiDeleteVariableTransaction(id);
+    if (res.error) throw res.error;
     await loadData(true);
     return res;
   };
 
   const upsertTransfer = async (t: Transfer) => {
-    const oldTransfer = budgetDataRef.current.transfers.find((tr) => tr.id === t.id);
-
-    // Gestion des soldes (DÉLÉGUÉ)
-    await balanceHandlers.handleTransferBalances(oldTransfer, t);
-
-    // CRUD avec reload
     const res = await apiUpsertTransfer(t);
+    if (res.error) throw res.error;
     await loadData(true);
     return res;
   };
 
   const deleteTransfer = async (id: string) => {
-    const oldTransfer = budgetDataRef.current.transfers.find((tr) => tr.id === id);
-
-    // Gestion des soldes (DÉLÉGUÉ)
-    await balanceHandlers.handleTransferBalances(oldTransfer, null);
-
-    // CRUD avec reload
     const res = await apiDeleteTransfer(id);
+    if (res.error) throw res.error;
     await loadData(true);
     return res;
   };

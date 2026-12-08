@@ -108,13 +108,13 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 ## Points d'attention récents (2.15.x)
 
 - Suppression complète du système de tags (ne pas réintroduire de types ou logique tags).
-- RPC de référence pour pointage: `upsert_paid_item_atomic`.
+- RPC de référence pour pointage: `upsert_paid_item_atomic`. Régularisation manuelle d'un solde : RPC `set_account_balance` (admins).
 - `isSalary` existe aussi sur les transactions variables.
 - Projets : table `projects`, `paid_items.project_id`, gestion dans Réglages > Projets, coûts dans la vue Analytics (`ProjectsCostCard`). Un projet archivé reste visible dans l'historique.
 - Libellés sauvegardés : `saved_labels.is_extra` / `is_refund` mémorisent les toggles Extra/Remboursement.
 - Catégorie facultative sur une opération (stockée vide) depuis 2.14.3.
 - Sécurité RLS (2.15.0) : toute nouvelle table doit activer RLS et recevoir les policies lecture `is_allowed_user()` / écriture `is_admin_user()`, dans la migration et dans `startup/database_complete.sql`.
-- Soldes stockés : l'ajustement (`balanceHandlers.*`) est fait côté client, avant l'opération et hors transaction. Toujours vérifier `error` après chaque appel Supabase ; ne pas ajouter de nouveau chemin d'écriture de solde sans test.
+- Soldes stockés (2.16.0) : `accounts.current_balance` est ajusté par des triggers SQL sur `paid_items` et `transfers`, dans la même transaction que l'opération (migration `20261208180207_atomic_account_balances.sql`). Le client n'écrit jamais de solde : `useBudgetBalances` ne sert qu'à l'affichage optimiste (fonctions pures `getPaidItemBalanceDeltas` / `getTransferBalanceDeltas`, testées). Le rôle `authenticated` n'a pas le droit UPDATE sur `current_balance` ; `apiUpsertAccount` ne l'envoie qu'à la création. Toujours vérifier `error` après chaque appel Supabase.
 - Dates : `toISOString().split("T")[0]` renvoie la date UTC (veille en France après minuit). Construire les dates locales avec `getFullYear/getMonth/getDate`.
 - Audit de référence : `AUDIT_2026-12-08.md` (priorités P0 à P3).
 
@@ -142,4 +142,5 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Régression des permissions admin/non-admin.
 - Assouplissement des policies RLS (`USING (true)`, droits pour `anon`) ou usage d'une clé `service_role` côté client.
 - Ignorer le champ `error` d'une réponse Supabase.
+- Écrire `accounts.current_balance` depuis le client (upsert de la ligne entière d'un compte, calcul de solde persisté côté navigateur).
 - Régression sur les règles métiers de budget (extra, salaires, virements internes, pivot épargne).

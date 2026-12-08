@@ -38,6 +38,7 @@ import {
   apiUpsertPerson,
   apiDeletePerson,
   apiUpsertAccount,
+  apiSetAccountBalance,
   apiDeleteAccount,
   apiUpdateSettings as _apiUpdateSettings,
   apiUpsertLabel,
@@ -78,7 +79,8 @@ import {
  * @returns {Function} deleteCategory - Supprimer une catégorie
  * @returns {Function} upsertPerson - Créer/modifier une personne
  * @returns {Function} deletePerson - Supprimer une personne
- * @returns {Function} upsertAccount - Créer/modifier un compte
+ * @returns {Function} upsertAccount - Créer/modifier un compte (le solde n'est écrit qu'à la création)
+ * @returns {Function} setAccountBalance - Régulariser le solde d'un compte (RPC, administrateurs)
  * @returns {Function} deleteAccount - Supprimer un compte
  * @returns {Function} upsertLabel - Créer/modifier un libellé sauvegardé
  * @returns {Function} deleteLabel - Supprimer un libellé
@@ -161,6 +163,7 @@ export const useBudgetActions = (
   const upsertPerson = wrapCrudWithReload(apiUpsertPerson, "Upsert Person");
   const deletePerson = wrapCrudWithReload(apiDeletePerson, "Delete Person");
   const upsertAccount = wrapCrudWithReload(apiUpsertAccount, "Upsert Account");
+  const setAccountBalance = wrapCrudWithReload(apiSetAccountBalance, "Set Account Balance");
   const deleteAccount = wrapCrudWithReload(apiDeleteAccount, "Delete Account");
   const upsertLabel = wrapCrudWithReload(apiUpsertLabel, "Upsert Label");
   const deleteLabel = wrapCrudWithReload(apiDeleteLabel, "Delete Label");
@@ -193,6 +196,7 @@ export const useBudgetActions = (
 
     // Comptes
     upsertAccount,
+    setAccountBalance,
     deleteAccount,
 
     // Libellés

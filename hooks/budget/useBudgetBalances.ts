@@ -1,284 +1,115 @@
 /**
- * @file Hook de gestion des ajustements automatiques de soldes de comptes
- * @description Centralise la logique métier d'ajustement des soldes bancaires lors des opérations
- * financières (pointages, virements, suppressions). Applique le principe de responsabilité unique
- * en isolant cette logique du hook principal useBudget.
+ * @file Affichage optimiste des soldes de comptes
+ * @description Depuis la 2.16.0, les soldes stockés (`accounts.current_balance`) sont ajustés
+ * UNIQUEMENT par la base de données : des triggers sur `paid_items` et `transfers` appliquent
+ * l'impact de chaque opération dans la même transaction que l'opération elle-même
+ * (migration `20261208180207_atomic_account_balances.sql`, audit P0-3 / P0-4).
  *
- * @architecture
- * **Principes appliqués :**
- * - **SRP (Single Responsibility)** : Ne gère QUE les soldes, rien d'autre
- * - **Pure functions** : Tous les calculs sont déterministes et sans effets de bord
- * - **Optimistic updates** : UI mise à jour immédiatement, persistence asynchrone
+ * Le client ne persiste plus aucun solde. Ce module sert seulement à :
+ * - calculer l'impact d'une opération (fonctions pures, testées) pour mettre l'UI à jour
+ *   immédiatement (mise à jour optimiste, locale) ;
+ * - relire les soldes réels depuis la base une fois l'écriture terminée.
  *
- * **Règles métier :**
- * - Dépense pointée → solde - montant
- * - Revenu pointé → solde + montant
- * - Virement → débit source + crédit destination
- * - Seuil minimal : ignore les ajustements < 0.01€
- *
- * @dependencies
- * - services/api : apiUpsertAccount pour persistence
- * - types : Account pour le typage
+ * **Règles métier (identiques aux triggers SQL) :**
+ * - Opération (récurrente pointée ou variable), quel que soit son statut d'attente :
+ *   dépense → solde - montant, revenu → solde + montant
+ * - Virement → source - montant, destination + montant
+ * - Modification → annulation de l'ancien impact puis application du nouveau
  */
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
-import {
-  Account,
-  ExpenseConfig,
-  IncomeConfig,
-  CategoryDef,
-  Person,
-  SavedLabel,
-  VariableTransaction,
-  Transfer,
-  PaidItemDetails,
-  AuthorizedUser,
-  AppSettings,
-  Project,
-} from "../../types";
-import { apiUpsertAccount } from "../../services/api";
+import { useRef } from "react";
+import type { Dispatch, SetStateAction } from "react";
+import type { Account, PaidItemDetails, Transfer } from "../../types";
+import { fetchAccounts } from "../../services/api";
 
-/**
- * Hook de gestion des ajustements automatiques de soldes.
- *
- * @description
- * Fournit des fonctions pour ajuster automatiquement les soldes de comptes lors des opérations
- * financières. Utilise une référence aux données actuelles pour éviter les stale closures.
- *
- * **Workflow d'ajustement :**
- * 1. Vérification du montant (seuil 0.01€)
- * 2. Récupération du compte concerné
- * 3. Calcul du nouveau solde
- * 4. Mise à jour optimiste de l'état local (setState callback)
- * 5. Persistence asynchrone en base
- *
- * @param {React.MutableRefObject} budgetDataRef - Ref vers les données actuelles (évite stale closures)
- * @param {Function} setBudgetData - Setter pour mettre à jour l'état global
- *
- * @returns {Object} Fonctions d'ajustement des soldes
- * @returns {Function} adjustAccountBalance - Ajuste un compte d'un montant delta
- * @returns {Function} handleVariableTransactionBalance - Gère les soldes pour transactions variables
- * @returns {Function} handleTransferBalances - Gère les soldes pour virements
- * @returns {Function} handlePaidItemBalance - Gère les soldes pour pointages
- *
- * @example
- * ```tsx
- * const {
- *   adjustAccountBalance,
- *   handleVariableTransactionBalance,
- *   handleTransferBalances
- * } = useBudgetBalances(budgetDataRef, setBudgetData);
- *
- * // Ajuster manuellement un compte
- * await adjustAccountBalance('acc_123', -50); // Débiter 50€
- *
- * // Gérer une transaction variable
- * await handleVariableTransactionBalance(oldTx, newTx);
- * ```
- */
-type BudgetData = {
-  accounts: Account[];
-  configs: ExpenseConfig[];
-  incomeConfigs: IncomeConfig[];
-  categories: CategoryDef[];
-  people: Person[];
-  paidItems: Record<string, PaidItemDetails>;
-  settings: AppSettings;
-  transfers: Transfer[];
-  variableTransactions: VariableTransaction[];
-  savedLabels: SavedLabel[];
-  authorizedUsers: AuthorizedUser[];
-  projects: Project[];
+/** Variation de solde par compte (clé : id du compte, valeur : delta en euros) */
+export type BalanceDeltas = Record<string, number>;
+
+/** Champs d'une opération (pointage ou transaction variable) utiles au calcul de solde */
+export type BalanceImpactItem = Pick<PaidItemDetails, "accountId" | "amount" | "type">;
+
+type BalanceImpactTransfer = Pick<Transfer, "sourceAccountId" | "destinationAccountId" | "amount">;
+
+const roundToCents = (value: number) => Math.round(value * 100) / 100;
+
+const addDelta = (deltas: BalanceDeltas, accountId: string | undefined, delta: number) => {
+  if (!accountId || !Number.isFinite(delta) || delta === 0) return;
+  deltas[accountId] = (deltas[accountId] ?? 0) + delta;
 };
 
-export const useBudgetBalances = (budgetDataRef: MutableRefObject<BudgetData>, setBudgetData: Dispatch<SetStateAction<BudgetData>>) => {
-  /**
-   * Ajuste le solde d'un compte bancaire d'un montant delta.
-   *
-   * @description
-   * Fonction atomique d'ajustement de solde. Ignore les micro-ajustements (<0.01€) pour éviter
-   * les erreurs d'arrondi. Applique une mise à jour optimiste de l'UI avant la persistence.
-   *
-   * **Comportement :**
-   * - Montant positif = crédit (augmente le solde)
-   * - Montant négatif = débit (diminue le solde)
-   * - Seuil d'ignorance : |montant| < 0.01€
-   * - Pas de rollback si la persistence échoue (optimistic final)
-   *
-   * @param {string} accountId - ID unique du compte à ajuster
-   * @param {number} amountDelta - Delta à appliquer (+ pour crédit, - pour débit)
-   *
-   * @example
-   * ```tsx
-   * // Débiter 50€ d'un compte
-   * await adjustAccountBalance('acc_1', -50);
-   *
-   * // Créditer 100.50€
-   * await adjustAccountBalance('acc_2', 100.50);
-   *
-   * // Ignoré (< 0.01€)
-   * await adjustAccountBalance('acc_3', 0.005);
-   * ```
-   */
-  const adjustAccountBalance = async (accountId: string, amountDelta: number) => {
-    // Seuil d'ignorance pour éviter les erreurs d'arrondi
-    if (Math.abs(amountDelta) < 0.01) return;
+/** Retire les comptes dont les variations s'annulent (ex. : même montant avant et après) */
+const withoutZeroDeltas = (deltas: BalanceDeltas): BalanceDeltas => Object.fromEntries(Object.entries(deltas).filter(([, delta]) => Math.abs(delta) >= 0.005));
 
-    const account = budgetDataRef.current.accounts.find((a: Account) => a.id === accountId);
-    if (!account) return;
+const paidItemImpact = (item: BalanceImpactItem) => (item.type === "INCOME" ? item.amount : -item.amount);
 
-    const newBalance = account.currentBalance + amountDelta;
+/**
+ * Variations de solde provoquées par la création, la modification ou la suppression
+ * d'une opération (pointage récurrent ou transaction variable).
+ *
+ * @param oldItem - Opération avant modification (absente si création)
+ * @param newItem - Opération après modification (absente si suppression / dépointage)
+ */
+export const getPaidItemBalanceDeltas = (oldItem: BalanceImpactItem | null | undefined, newItem: BalanceImpactItem | null | undefined): BalanceDeltas => {
+  const deltas: BalanceDeltas = {};
+  if (oldItem) addDelta(deltas, oldItem.accountId, -paidItemImpact(oldItem));
+  if (newItem) addDelta(deltas, newItem.accountId, paidItemImpact(newItem));
+  return withoutZeroDeltas(deltas);
+};
 
-    // Optimistic Update : UI mise à jour immédiatement
-    setBudgetData((prev) => ({
-      ...prev,
-      accounts: prev.accounts.map((a: Account) => (a.id === accountId ? { ...a, currentBalance: newBalance } : a)),
-    }));
+/**
+ * Variations de solde provoquées par la création, la modification ou la suppression d'un virement.
+ */
+export const getTransferBalanceDeltas = (
+  oldTransfer: BalanceImpactTransfer | null | undefined,
+  newTransfer: BalanceImpactTransfer | null | undefined
+): BalanceDeltas => {
+  const deltas: BalanceDeltas = {};
+  if (oldTransfer) {
+    addDelta(deltas, oldTransfer.sourceAccountId, oldTransfer.amount);
+    addDelta(deltas, oldTransfer.destinationAccountId, -oldTransfer.amount);
+  }
+  if (newTransfer) {
+    addDelta(deltas, newTransfer.sourceAccountId, -newTransfer.amount);
+    addDelta(deltas, newTransfer.destinationAccountId, newTransfer.amount);
+  }
+  return withoutZeroDeltas(deltas);
+};
 
-    // Persistence asynchrone (pas de rollback)
-    await apiUpsertAccount({ ...account, currentBalance: newBalance });
+/**
+ * Applique des variations aux comptes (nouveau tableau, soldes arrondis au centime).
+ * Les comptes sans variation (ou avec une variation inférieure au centime) sont renvoyés tels quels.
+ */
+export const applyBalanceDeltas = (accounts: Account[], deltas: BalanceDeltas): Account[] =>
+  accounts.map((account) => {
+    const delta = deltas[account.id];
+    if (delta === undefined || Math.abs(delta) < 0.005) return account;
+    return { ...account, currentBalance: roundToCents(account.currentBalance + delta) };
+  });
+
+/**
+ * Hook d'affichage optimiste des soldes.
+ *
+ * @param setBudgetData - Setter de l'état global (seul `accounts` est modifié)
+ * @returns
+ * - `applyOptimisticDeltas(deltas)` : met à jour les soldes affichés, sans rien écrire en base ;
+ * - `refreshAccountBalances()` : relit les comptes en base et remplace les soldes affichés,
+ *   sauf si une autre mise à jour optimiste a eu lieu entre-temps (sa propre relecture suivra).
+ */
+export const useBudgetBalances = <T extends { accounts: Account[] }>(setBudgetData: Dispatch<SetStateAction<T>>) => {
+  // Incrémenté à chaque mise à jour optimiste : une relecture lancée avant ne doit pas l'écraser
+  const generationRef = useRef(0);
+
+  const applyOptimisticDeltas = (deltas: BalanceDeltas) => {
+    if (Object.keys(deltas).length === 0) return;
+    generationRef.current += 1;
+    setBudgetData((prev) => ({ ...prev, accounts: applyBalanceDeltas(prev.accounts, deltas) }));
   };
 
-  /**
-   * Gère les ajustements de soldes pour une transaction variable (upsert ou delete).
-   *
-   * @description
-   * Annule l'impact de l'ancienne transaction (si existante et pointée) puis applique
-   * l'impact de la nouvelle transaction (si pointée). Gère automatiquement les cas :
-   * - Création (oldTx = null)
-   * - Modification (oldTx ≠ newTx)
-   * - Suppression (newTx = null)
-   * - Transactions en attente (isWaiting = true) : aucun impact solde
-   *
-   * **Règle métier :**
-   * Seules les transactions pointées (isWaiting = false) impactent les soldes.
-   *
-   * @param {VariableTransaction | undefined} oldTransaction - Ancienne transaction (ou undefined si création)
-   * @param {VariableTransaction | null} newTransaction - Nouvelle transaction (ou null si suppression)
-   *
-   * @example
-   * ```tsx
-   * // Création d'une nouvelle transaction pointée
-   * await handleVariableTransactionBalance(undefined, {
-   *   id: 'tx_1',
-   *   amount: 50,
-   *   type: 'EXPENSE',
-   *   isWaiting: false,
-   *   accountId: 'acc_1'
-   * }); // Débitera 50€
-   *
-   * // Suppression d'une transaction pointée
-   * await handleVariableTransactionBalance(oldTx, null); // Annulera l'impact
-   * ```
-   */
-  const handleVariableTransactionBalance = async (oldTransaction: VariableTransaction | undefined, newTransaction: VariableTransaction | null) => {
-    // Annuler l'impact de l'ancienne transaction (peu importe son statut)
-    if (oldTransaction) {
-      const sign = oldTransaction.type === "INCOME" ? -1 : 1;
-      await adjustAccountBalance(oldTransaction.accountId, oldTransaction.amount * sign);
-    }
-
-    // Appliquer l'impact de la nouvelle transaction (peu importe son statut)
-    if (newTransaction) {
-      const sign = newTransaction.type === "INCOME" ? 1 : -1;
-      await adjustAccountBalance(newTransaction.accountId, newTransaction.amount * sign);
-    }
+  const refreshAccountBalances = async () => {
+    const generation = generationRef.current;
+    const accounts = await fetchAccounts();
+    if (generation !== generationRef.current) return;
+    setBudgetData((prev) => ({ ...prev, accounts }));
   };
 
-  /**
-   * Gère les ajustements de soldes pour un virement (upsert ou delete).
-   *
-   * @description
-   * Applique les débits/crédits sur les comptes source et destination lors d'un virement.
-   * Annule l'ancien virement (si modification) puis applique le nouveau.
-   *
-   * **Workflow modification :**
-   * 1. Annuler l'ancien virement (source +montant, destination -montant)
-   * 2. Appliquer le nouveau virement (source -montant, destination +montant)
-   *
-   * **Workflow suppression :**
-   * - Passer newTransfer = null pour annuler uniquement
-   *
-   * @param {Transfer | undefined} oldTransfer - Ancien virement (ou undefined si création)
-   * @param {Transfer | null} newTransfer - Nouveau virement (ou null si suppression)
-   *
-   * @example
-   * ```tsx
-   * // Création d'un virement
-   * await handleTransferBalances(undefined, {
-   *   id: 'transfer_1',
-   *   amount: 200,
-   *   sourceAccountId: 'acc_1',
-   *   destinationAccountId: 'acc_2'
-   * }); // acc_1 -200€, acc_2 +200€
-   *
-   * // Suppression d'un virement
-   * await handleTransferBalances(oldTransfer, null); // Annule les mouvements
-   * ```
-   */
-  const handleTransferBalances = async (oldTransfer: Transfer | undefined, newTransfer: Transfer | null) => {
-    // Annuler l'ancien virement si modification/suppression
-    if (oldTransfer) {
-      await adjustAccountBalance(oldTransfer.sourceAccountId, oldTransfer.amount); // Rembourser source
-      await adjustAccountBalance(oldTransfer.destinationAccountId, -oldTransfer.amount); // Débiter destination
-    }
-
-    // Appliquer le nouveau virement si création/modification
-    if (newTransfer) {
-      await adjustAccountBalance(newTransfer.sourceAccountId, -newTransfer.amount); // Débiter source
-      await adjustAccountBalance(newTransfer.destinationAccountId, newTransfer.amount); // Créditer destination
-    }
-  };
-
-  /**
-   * Gère les ajustements de soldes pour un pointage d'opération récurrente.
-   *
-   * @description
-   * Applique la logique métier de pointage/dépointage des opérations récurrentes.
-   * Gère les cas de modification (changement de compte, montant, type).
-   *
-   * **Workflow :**
-   * 1. Annuler l'impact de l'ancien pointage (si existant et pointé)
-   * 2. Appliquer l'impact du nouveau pointage (si pointé)
-   *
-   * **Règle métier :**
-   * Seuls les items pointés (isWaiting = false) impactent les soldes.
-   *
-   * @param {PaidItemDetails | undefined} oldItem - Ancien pointage (ou undefined si premier pointage)
-   * @param {PaidItemDetails | null} newItem - Nouveau pointage (ou null si dépointage)
-   *
-   * @example
-   * ```tsx
-   * // Premier pointage d'une dépense
-   * await handlePaidItemBalance(undefined, {
-   *   instanceId: 'exp_123-2025-01',
-   *   amount: 50,
-   *   type: 'EXPENSE',
-   *   isWaiting: false,
-   *   accountId: 'acc_1'
-   * }); // Débitera 50€
-   *
-   * // Dépointage
-   * await handlePaidItemBalance(oldItem, null); // Annulera l'impact
-   * ```
-   */
-  const handlePaidItemBalance = async (oldItem: PaidItemDetails | undefined, newItem: PaidItemDetails | null) => {
-    // Annuler l'impact de l'ancien pointage (peu importe son statut)
-    if (oldItem) {
-      const sign = oldItem.type === "INCOME" ? -1 : 1;
-      await adjustAccountBalance(oldItem.accountId, oldItem.amount * sign);
-    }
-
-    // Appliquer l'impact du nouveau pointage (peu importe son statut)
-    if (newItem) {
-      const sign = newItem.type === "INCOME" ? 1 : -1;
-      await adjustAccountBalance(newItem.accountId, newItem.amount * sign);
-    }
-  };
-
-  return {
-    adjustAccountBalance,
-    handleVariableTransactionBalance,
-    handleTransferBalances,
-    handlePaidItemBalance,
-  };
+  return { applyOptimisticDeltas, refreshAccountBalances };
 };

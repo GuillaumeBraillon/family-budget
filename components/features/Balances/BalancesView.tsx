@@ -29,7 +29,8 @@ interface BalancesViewProps {
   variableTransactions: VariableTransaction[];
   settings: AppSettings;
   categories: CategoryDef[];
-  onUpdateAccount: (account: Account) => void;
+  /** Régularise le solde d'un compte (RPC set_account_balance, administrateurs) */
+  onSetAccountBalance: (accountId: string, balance: number) => void;
   onNavigateToPlanner: (date: Date, filters?: Partial<OperationFilters>, weekNumber?: number) => void;
   isAdmin?: boolean;
 }
@@ -43,7 +44,7 @@ export const BalancesView: React.FC<BalancesViewProps> = ({
   variableTransactions,
   settings,
   categories,
-  onUpdateAccount,
+  onSetAccountBalance,
   onNavigateToPlanner,
   isAdmin: actualIsAdmin = false,
 }) => {
@@ -83,9 +84,8 @@ export const BalancesView: React.FC<BalancesViewProps> = ({
   const handleUpdateBalance = (id: string, newBalance: number) => {
     if (!canEditBalances) return;
 
-    const account = accounts.find((a) => a.id === id);
-    if (account) {
-      onUpdateAccount({ ...account, currentBalance: newBalance });
+    if (accounts.some((a) => a.id === id)) {
+      onSetAccountBalance(id, newBalance);
     }
   };
 

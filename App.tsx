@@ -202,7 +202,7 @@ const AppContent: React.FC = () => {
             variableTransactions={variableTransactions}
             settings={settings}
             categories={categories}
-            onUpdateAccount={actions.upsertAccount}
+            onSetAccountBalance={actions.setAccountBalance}
             onNavigateToPlanner={navigateToPlannerWithContext}
             isAdmin={currentUserIsAdmin}
           />

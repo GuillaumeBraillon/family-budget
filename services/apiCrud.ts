@@ -173,16 +173,40 @@ export const apiDeletePerson = async (id: string) => supabase.from("people").del
 /**
  * Opérations sur les Comptes (Accounts)
  */
-export const apiUpsertAccount = async (account: Account) =>
-  supabase.from("accounts").upsert({
-    id: account.id,
+/**
+ * Crée ou modifie un compte.
+ *
+ * Le solde (`current_balance`) n'est écrit qu'à la création (solde initial). Ensuite il est
+ * ajusté uniquement par la base : triggers sur `paid_items` / `transfers`, ou RPC
+ * `set_account_balance` (voir `apiSetAccountBalance`). Le rôle `authenticated` n'a pas le droit
+ * UPDATE sur cette colonne (migration 20261208180207_atomic_account_balances.sql) : un upsert
+ * de la ligne entière serait refusé.
+ */
+export const apiUpsertAccount = async (account: Account) => {
+  const fields = {
     name: account.name,
     type: account.type,
     owner_id: account.ownerId,
-    current_balance: account.currentBalance,
     bank_name: account.bankName || null,
     is_joint: !!account.isJoint,
-  });
+  };
+
+  const updated = await supabase.from("accounts").update(fields).eq("id", account.id).select("id");
+  if (updated.error || (updated.data && updated.data.length > 0)) return updated;
+
+  // Aucune ligne modifiée : le compte n'existe pas encore → création avec son solde initial
+  return supabase
+    .from("accounts")
+    .insert({ id: account.id, ...fields, current_balance: Math.round(account.currentBalance * 100) / 100 })
+    .select("id");
+};
+
+/**
+ * Régularise le solde d'un compte (saisie manuelle dans la vue Soldes).
+ * RPC réservée aux administrateurs ; la base arrondit au centime et renvoie le solde enregistré.
+ */
+export const apiSetAccountBalance = async (accountId: string, balance: number) =>
+  supabase.rpc("set_account_balance", { p_account_id: accountId, p_balance: balance });
 
 export const apiDeleteAccount = async (id: string) => supabase.from("accounts").delete().eq("id", id);
 

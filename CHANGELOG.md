@@ -7,6 +7,25 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.16.0] - 2026-12-08
+
+### 🔒 Fiabilité des soldes
+
+- **Soldes ajustés par la base, de façon atomique** : des triggers sur `paid_items` et `transfers` ajustent `accounts.current_balance` dans la même transaction que l'opération (pointage, transaction variable, virement : création, modification, suppression). Une opération refusée ou en erreur ne modifie plus le solde, et deux modifications simultanées (deux onglets, deux utilisateurs, double clic) ne s'écrasent plus : l'ajustement est relatif (`solde + delta`) et calculé à partir des valeurs enregistrées en base.
+- **Plus aucune écriture de solde depuis le navigateur** : le client ne calcule plus que l'affichage optimiste. Le droit `UPDATE` sur la colonne `accounts.current_balance` est retiré au rôle `authenticated` ; renommer un compte ne peut donc plus écraser son solde.
+- **Régularisation manuelle** (vue Soldes) : nouvelle RPC `set_account_balance` réservée aux administrateurs, arrondie au centime.
+- **Erreurs remontées** : la suppression d'une transaction variable, l'enregistrement et la suppression d'un virement signalent désormais l'erreur de la base au lieu de l'ignorer.
+- **Règles inchangées** : dépense → solde - montant, revenu → solde + montant, quel que soit le statut d'attente ; virement → source - montant, destination + montant. La suppression d'un compte (ou de son propriétaire) ne modifie pas le solde des autres comptes.
+- **Migration** : `supabase/migrations/20261208180207_atomic_account_balances.sql`, reportée dans `startup/database_complete.sql` (section 3.2).
+
+> ⚠️ Appliquer la migration (`npm run supabase:push`) **avant** de déployer cette version. Sans elle, le client 2.16.0 n'ajuste plus aucun solde.
+
+### ✅ Tests
+
+- **`tests/accountBalances.test.ts`** : calcul des variations de solde (pointages, virements, changements de compte et de type), affichage optimiste et relecture, mise à jour d'un compte sans `current_balance`, création avec solde initial, RPC `set_account_balance`.
+
+---
+
 ## [2.15.0] - 2026-12-08
 
 ### 🔒 Sécurité

@@ -423,6 +423,8 @@ Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appli
 - Le rôle administrateur se donne en SQL : `UPDATE authorized_users SET is_admin = true WHERE email = '...';`
 - Désactivez le provider Email dans Supabase si vous ne l'utilisez pas.
 
+**Soldes des comptes (2.16.0)** : les soldes sont ajustés par la base elle-même (triggers sur `paid_items` et `transfers`), dans la même transaction que l'opération. Le navigateur n'écrit jamais un solde ; une régularisation manuelle passe par la fonction `set_account_balance`, réservée aux administrateurs. Migration : [supabase/migrations/20261208180207_atomic_account_balances.sql](./supabase/migrations/20261208180207_atomic_account_balances.sql), à appliquer avant de déployer la 2.16.0.
+
 Les autres points de sécurité et de fiabilité identifiés sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
 ---
@@ -445,7 +447,7 @@ Les visualisations sont réalisées en Tailwind. `recharts` figure dans les dép
 ### Backend & Infrastructure
 
 - **Supabase** : Backend-as-a-Service (PostgreSQL + Auth) ; Supabase Storage n'est pas utilisé
-- **PostgreSQL** : Base de données relationnelle, fonction RPC transactionnelle pour le pointage
+- **PostgreSQL** : Base de données relationnelle, fonction RPC transactionnelle pour le pointage, triggers d'ajustement des soldes
 - **Row Level Security** : Activée sur toutes les tables (voir la section Sécurité)
 - **Google OAuth** : Authentification via Google Sign-In
 
@@ -522,7 +524,7 @@ L'application n'a pas de routeur : `App.tsx` vérifie la configuration, l'authen
 ```
 hooks/
 ├── useBudget.ts        # Hub central des données (single source of truth)
-├── budget/             # useBudgetActions (CRUD + rechargement), useBudgetBalances (ajustement des soldes)
+├── budget/             # useBudgetActions (CRUD + rechargement), useBudgetBalances (calcul des variations, affichage optimiste)
 ├── usePlanner.ts       # Génération des instances mensuelles
 ├── usePlannerUI.ts     # État UI (navigation, recherche, tri)
 ├── useAuth.ts          # Authentification Supabase

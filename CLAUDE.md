@@ -22,7 +22,7 @@ Versions as installed on 2026-12-08 (`package.json` / `package-lock.json`).
 | Drag & drop  | @dnd-kit/core 6.3, @dnd-kit/sortable 10.0, @dnd-kit/utilities 3.2 (pointer + keyboard sensors)                                                                                        |
 | Dates        | date-fns 4.1 (lightly used; most date code is hand-written)                                                                                                                           |
 | Charts       | Hand-made Tailwind `div` bars. `recharts` 3.7 is a dependency but only `components/features/Analytics/charts/AnnualExpensesCard.tsx` imports it, and that component is never rendered |
-| Backend      | @supabase/supabase-js 2.97: Postgres, Auth (Google OAuth), RLS, one RPC. Supabase Storage is **not** used                                                                             |
+| Backend      | @supabase/supabase-js 2.97: Postgres, Auth (Google OAuth), RLS, RPCs, balance triggers. Supabase Storage is **not** used                                                              |
 | Build        | Vite 7.3, @vitejs/plugin-react 5.1, TypeScript 5.9                                                                                                                                    |
 | Quality      | ESLint 10 (flat config through `FlatCompat`, typescript-eslint 8, react, react-hooks 7), Prettier 3.8                                                                                 |
 | Tests        | Vitest 4.0, jsdom 28, @testing-library/react 14 (officially React 18 only), @testing-library/jest-dom                                                                                 |
@@ -81,7 +81,7 @@ components/
   ErrorBoundary.tsx
 hooks/
   useBudget.ts                    single source of truth (state + actions)
-  budget/                         useBudgetActions (CRUD wrappers), useBudgetBalances (stored balance adjustments)
+  budget/                         useBudgetActions (CRUD wrappers), useBudgetBalances (balance deltas, optimistic display)
   usePlanner.ts                   builds monthly PlannedItem[] from configs
   accounts/ balances/ dashboard/ filterBar/ operations/ sorting/ transactions/ transfers/   domain hooks
   useAuth.ts, useAuthorization.ts, useAppNavigation.ts, usePeriodNavigation.ts, useCsvExport.ts, usePWAInstall.ts…
@@ -108,13 +108,13 @@ services/api.ts (fetchInitialData + re-exports)  /  services/apiCrud.ts (writes,
    ↑  services/apiMappers.ts: snake_case dbTypes.ts ↔ camelCase types.ts
 hooks/useBudget.ts  ← single source of truth, exposes state + `actions.*`
    ├─ hooks/budget/useBudgetActions.ts   (CRUD wrappers that reload)
-   └─ hooks/budget/useBudgetBalances.ts  (account balance adjustments)
+   └─ hooks/budget/useBudgetBalances.ts  (pure balance deltas + optimistic display, no writes)
    ↑
 App.tsx → views receive data/actions as props → feature hooks (hooks/<domain>/) derive view state
 ```
 
 - Components never call Supabase or `services/*` directly. Everything goes through `useBudget().actions`, which mutates and then calls `loadData(true)` (a silent full reload of every table).
-- **Account balances are stored values, not computed ones.** Every mutation that affects money first calls a `balanceHandlers.*` method to adjust `accounts.current_balance`, comparing the old item with the new one: paying an item, editing or deleting a variable transaction, a transfer. Any new mutation path must do the same, or balances will drift. Known weakness: the adjustment is computed client-side and written with a full-row `apiUpsertAccount`, in a separate request before the operation itself, with no transaction (audit P0-3/P0-4). Do not copy this pattern into new code paths without checking the error of every request.
+- **Account balances are stored values, adjusted by the database.** Since 2.16.0 (migration `20261208180207_atomic_account_balances.sql`), AFTER triggers on `paid_items` and `transfers` adjust `accounts.current_balance` in the same transaction as the write, from the OLD/NEW rows: EXPENSE subtracts, INCOME adds (whatever `is_waiting`), a transfer debits the source and credits the destination. A cascade delete from an account or person does not touch other balances. The client never writes a balance: `useBudgetBalances` only computes deltas for the optimistic display (`setPaidStatus`) and re-reads accounts afterwards; other money mutations reload. `authenticated` has no `UPDATE` on `accounts.current_balance` (column privileges); `apiUpsertAccount` updates the other columns and sends the balance only when inserting a new account. A manual correction goes through the admin-only RPC `set_account_balance` (`apiSetAccountBalance`, Balances view). A new table that moves money needs its own trigger, not client code. Applied to production on 2026-12-08 and verified.
 - Snake/camel conversion happens only in `apiMappers.ts`. A new DB column needs changes in `dbTypes.ts`, `apiMappers.ts` and `types.ts`, plus mapper tests (`tests/apiMappers.test.ts`). `dbTypes.ts` is hand-written (no `supabase gen types`) and the client is untyped, so the compiler will not catch a wrong column name in a `select()` string.
 - Marking an item as paid uses the RPC `upsert_paid_item_atomic`, called in `apiCrud.ts`.
 - `paid_items` and `transfers` are read with `fetchAllRows` (offset pagination by 1000).
@@ -137,11 +137,12 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 - 13 tables in `public`: `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`. Ids are `text`. Amounts are unscaled `numeric`.
 - Single-tenant: no household or user column. Settings are one `app_settings` row with `id = 'global'`. `accounts.owner_id` points to `people`, not to `auth.users`.
 - Many foreign keys are `ON DELETE CASCADE` towards `people` and `accounts`: deleting a person deletes their accounts and all related paid items, rules and transfers.
-- RPC: `upsert_paid_item_atomic` (SECURITY INVOKER, `search_path = public`, so RLS applies: admins only). Authorization helpers: `is_allowed_user()`, `is_admin_user()` and `touch_authorized_user_login(p_name, p_avatar_url)` (SECURITY DEFINER, empty `search_path`). `suggest_category_from_label` is called by `hooks/useCategoryAutoSuggest.ts` but is not defined anywhere in the repo.
+- RPC: `upsert_paid_item_atomic` (SECURITY INVOKER, `search_path = public`, so RLS applies: admins only) and `set_account_balance(p_account_id, p_balance)` (SECURITY DEFINER, checks `is_admin_user()`). Balance triggers: `trg_paid_items_sync_account_balance`, `trg_transfers_sync_account_balance`, through the internal `apply_account_balance_delta` (not executable by API roles). Authorization helpers: `is_allowed_user()`, `is_admin_user()` and `touch_authorized_user_login(p_name, p_avatar_url)` (SECURITY DEFINER, empty `search_path`). `suggest_category_from_label` is called by `hooks/useCategoryAutoSuggest.ts` but is not defined anywhere in the repo.
 - **RLS (since 2.15.0, migration `supabase/migrations/20261208173704_secure_rls_whitelist.sql`):**
   - the 12 business tables: `SELECT` for approved users (`(SELECT public.is_allowed_user())`), `INSERT`/`UPDATE`/`DELETE` for approved admins (`(SELECT public.is_admin_user())`);
   - `authorized_users`: a user reads only their own row and may insert only their own pending request (`is_allowed = false`, `is_admin = false`); admins read all rows and are the only ones who update or delete;
   - `anon` has no grant on tables or functions;
+  - `authenticated` has column-level `UPDATE` on `accounts`, every column except `current_balance` (a column added to `accounts` later needs its own `GRANT UPDATE (col)`);
   - the helpers match `auth.jwt() ->> 'email'` (lower-cased) against `authorized_users`.
 
   So a non-admin is read-only at the database level: any write from a non-admin session fails with an RLS error. Keep hiding write actions in the UI, and give every new table the same four policies (migration + `database_complete.sql`). It was applied to production on 2026-12-08 and verified (anonymous requests get `401 permission denied` on all 13 tables).
@@ -171,7 +172,7 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 ## Do not
 
 - Do not call Supabase or `services/*` from components.
-- Do not add a money mutation without a matching `balanceHandlers.*` call, and do not ignore the `error` of any Supabase request.
+- Do not write `accounts.current_balance` from the client (no full-row account upsert, no client-side balance arithmetic persisted), and do not ignore the `error` of any Supabase request.
 - Do not use or add a `service_role` key, and do not treat client-side admin/whitelist checks as the only protection: every rule must also exist in RLS.
 - Do not loosen RLS (no `USING (true)`, no `auth.role() = 'authenticated'` policies, no grants to `anon`), and do not write to `authorized_users` from the client outside the admin functions in `apiCrud.ts`.
 - Do not convert snake_case/camelCase outside `apiMappers.ts`.
