@@ -40,20 +40,18 @@ Application web complète de gestion financière pour couples et familles, déve
 
 **Vue d'ensemble financière instantanée**
 
-- 💰 **Synthèse patrimoniale** : Total des actifs (comptes courants + épargne)
-- 📊 **Graphiques annuels** :
-  - Analyse mensuelle globale (cashflow macro avec salaires)
-  - Analyse des revenus non salariaux par période
-  - Répartition des dépenses par catégorie
-- 🎯 **Navigation rapide** : Accès direct aux opérations par mois/période
-- ⚡ **Performance optimale** : Chargement instantané des données
+- 💰 **Synthèse patrimoniale** : Total des actifs (comptes courants + épargne), soldes reconstitués à une date donnée
+- 🏠 **Budget famille** : Suivi de l'enveloppe variable du foyer et synthèse simplifiée par membre
+- ⏳ **Opérations en attente** : Liste des opérations non encore pointées
+- 🐷 **Épargne** : Synthèse, flux entre épargne et compte joint, répartition par catégorie
+- 🎯 **Navigation rapide** : Accès direct aux opérations par mois/période (barre de navigation de période partagée entre les vues)
 
 **Indicateurs clés** :
 
 - Solde total du patrimoine
 - Soldes par compte (courant / épargne)
 - Mouvements mensuels d'épargne
-- Tendances des dépenses
+- Budget personnel restant par bénéficiaire
 
 ---
 
@@ -138,6 +136,7 @@ L'application est entièrement responsive et conçue comme une PWA (Progressive 
 - **Vue mensuelle** : Tous les flux du mois
 - **Tri Manuel (Drag & Drop)** : Réorganisez l'ordre des opérations
 - **Tri automatique** : Par date, montant, catégorie, alphabétique
+- **Export CSV** : Export des opérations affichées (séparateur `;`, format français)
 
 #### ✅ Pointage des opérations
 
@@ -194,6 +193,21 @@ Réorganisez l'ordre d'affichage des virements pour prioriser visuellement.
 
 ---
 
+### 📈 Vue Analytics
+
+**Analyses annuelles et par projet**
+
+- 📊 **Analyse mensuelle globale** : Cashflow macro de l'année, salaires inclus
+- 💶 **Revenus** : Analyse des revenus non salariaux par période
+- 👥 **Bénéficiaires** : Tableau mensuel des revenus et dépenses par membre du foyer, avec export CSV
+- 🐷 **Épargne par catégorie** : Mouvements d'épargne ventilés par catégorie
+- 🧱 **Coût des projets** : Total des opérations rattachées à chaque projet, avec export CSV
+- 🔗 **Navigation** : Un clic sur un montant ouvre les opérations correspondantes, filtres appliqués
+
+Les analyses sont des tableaux et visuels réalisés en composants Tailwind, sans bibliothèque de graphiques.
+
+---
+
 ### ⚙️ Vue Réglages (Configuration)
 
 **Centre de paramétrage complet**
@@ -201,6 +215,7 @@ Réorganisez l'ordre d'affichage des virements pour prioriser visuellement.
 #### 🌐 Paramètres Globaux
 
 - **Enveloppe mensuelle** : Budget total à répartir
+- **Budget variable famille** : Enveloppe des dépenses variables communes du foyer
 - **Type de période** :
   - Jours fixes (ex: semaines de 7 jours)
   - Semaines calendaires (lundi-dimanche)
@@ -246,7 +261,14 @@ Réorganisez l'ordre d'affichage des virements pour prioriser visuellement.
   - Virements internes
   - Opérations d'épargne
 - **Auto-complétion** : Saisie rapide des libellés fréquents
+- **Préréglages** : Catégorie, compte, bénéficiaire, flags "Hors Budget (Extra)" et "Remboursement" mémorisés par libellé
 - **Import automatique** : Détection des libellés CB et VIR existants
+
+#### 🧱 Projets
+
+- **Gestion** : Création, renommage, archivage
+- **Rattachement** : Une opération peut être liée à un projet (travaux, vacances…)
+- **Archivage** : Un projet archivé disparaît des sélecteurs de saisie mais reste visible dans les statistiques et l'historique
 
 #### 🔄 Modèles d'Opérations
 
@@ -263,10 +285,23 @@ Réorganisez l'ordre d'affichage des virements pour prioriser visuellement.
   - Ajouter des notes
   - Supprimer définitivement
 - **Historique** : Date d'ajout, ajouté par, dernière connexion
+- **Rôle administrateur** : Seuls les administrateurs modifient les données et réordonnent les listes ; un mode "voir comme non-admin" permet de prévisualiser l'interface d'un membre
+
+#### 🧰 Système
+
+- **Version** : Numéro de version et journal des modifications (lu depuis `CHANGELOG.md`)
+- **Connexion base de données** : Statut de la configuration Supabase
+- **Stockage local** : Réinitialisation des préférences d'affichage enregistrées dans le navigateur
 
 ---
 
 ## 🚀 Démarrage rapide
+
+### Prérequis
+
+- **Node.js ≥ 20.19** (Vite 7, ESLint 10 et jsdom 28 ne fonctionnent pas avec Node 18) et npm
+- Un projet **Supabase** (gratuit) avec le provider **Google** activé
+- Optionnel : la **CLI Supabase** installée globalement, pour les scripts `npm run supabase:*`
 
 ### Installation locale
 
@@ -276,7 +311,9 @@ git clone https://github.com/votre-username/family-budget.git
 cd family-budget
 
 # Installer les dépendances
-npm install
+# --legacy-peer-deps est nécessaire : @testing-library/react 14 et les plugins ESLint React
+# déclarent des versions de React / ESLint antérieures à celles du projet
+npm install --legacy-peer-deps
 
 # Configurer les variables d'environnement
 cp default.env.txt .env
@@ -286,7 +323,21 @@ cp default.env.txt .env
 npm run dev
 ```
 
-L'application sera accessible sur `http://localhost:3000`
+L'application sera accessible sur `http://localhost:3000`. Le serveur écoute aussi sur le réseau local (`host: 0.0.0.0`), ce qui permet de tester sur mobile ; évitez de le lancer sur un réseau public.
+
+### Scripts npm
+
+| Script                                                             | Rôle                                                                                          |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `npm run dev`                                                      | Serveur de développement Vite (port 3000)                                                     |
+| `npm run build`                                                    | Build de production dans `dist/`                                                              |
+| `npm run preview`                                                  | Sert le build de production en local                                                          |
+| `npm run tsc`                                                      | Vérification TypeScript (`tsc --noEmit`)                                                      |
+| `npm run lint` / `npm run lint:fix`                                | ESLint (zéro warning toléré) / correction automatique                                         |
+| `npm run format` / `npm run format:check`                          | Prettier : formatage / vérification                                                           |
+| `npm test`                                                         | Vitest en mode watch (`npx vitest run` pour une exécution unique)                             |
+| `npm run "check commit"`                                           | Format + lint:fix + tsc + tests (les tests tournent en mode watch)                            |
+| `npm run supabase:check` / `supabase:link` / `supabase:migrations` | Vérifie le projet Supabase lié, le lie, liste les migrations distantes (CLI Supabase requise) |
 
 ### Déploiement complet
 
@@ -297,17 +348,21 @@ Suivez le guide de déploiement complet : **[startup/README.md](./startup/README
 1. [Configurer Supabase](./startup/deploy_supabase.md) (~15 min)
 2. [Déployer sur Vercel](./startup/deploy_vercel.md) (~10 min)
 
+> ⚠️ Ces guides contiennent des passages périmés (Node 18, URL `/auth/callback`, seed SQL des catégories, 12 tables). Les points à corriger sont listés dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
+
 ---
 
 ## 🛠️ Configuration
 
 ### Variables d'environnement
 
-Créez un fichier `.env` à la racine :
+Créez un fichier `.env` à la racine (jamais commité, il est dans `.gitignore`) :
 
 ```env
 VITE_SUPABASE_PROJECT_ID=votre_project_id
 VITE_SUPABASE_ANON_KEY=votre_anon_key
+# Optionnel : active les logs de debug même en production
+# VITE_ENABLE_DEBUG_LOGS=false
 ```
 
 **Obtention des identifiants** :
@@ -315,6 +370,17 @@ VITE_SUPABASE_ANON_KEY=votre_anon_key
 1. Créez un projet sur [supabase.com](https://supabase.com)
 2. Allez dans Settings > API
 3. Copiez le Project ID et l'anon/public key
+
+L'URL Supabase est construite automatiquement à partir du Project ID. Sur Vercel, déclarez les mêmes variables dans Project Settings > Environment Variables. N'utilisez jamais la clé `service_role` dans cette application.
+
+### Authentification Google OAuth
+
+1. Dans Google Cloud Console, créez un identifiant OAuth 2.0 (application Web) et ajoutez l'URL de callback Supabase comme URI de redirection autorisée : `https://<project-id>.supabase.co/auth/v1/callback`.
+2. Dans Supabase > Authentication > Providers, activez **Google** avec le Client ID et le Client Secret.
+3. Dans Supabase > Authentication > URL Configuration, renseignez l'URL de l'application (ex. `https://votre-app.vercel.app`) comme **Site URL** et ajoutez-la aux **Redirect URLs**, ainsi que `http://localhost:3000` pour le développement. L'application redirige vers sa propre origine après connexion : il n'y a pas de route `/auth/callback`.
+4. Désactivez le provider **Email** si vous ne l'utilisez pas : l'interface ne propose que Google.
+
+**Premier accès** : à la première connexion, l'utilisateur est ajouté à `authorized_users` avec `is_allowed = false` et voit l'écran "Accès refusé". Un administrateur l'approuve dans Réglages > Utilisateurs. Le premier administrateur doit être créé directement en SQL (`is_allowed = true`, `is_admin = true`).
 
 ### Base de données
 
@@ -325,16 +391,24 @@ VITE_SUPABASE_ANON_KEY=votre_anon_key
 # Exécutez le fichier database_complete.sql
 ```
 
-Le script crée automatiquement :
+Le script crée :
 
-- ✅ 12 tables principales
-- ✅ Tous les index de performance
-- ✅ Politiques Row Level Security
-- ✅ Contraintes, colonnes de tri manuel (`operations_sorting` / `accounts_sorting`) et fonction RPC transactionnelle des opérations
+- ✅ 13 tables : `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`
+- ✅ Les index de performance
+- ✅ Les politiques Row Level Security
+- ✅ Contraintes, colonnes de tri manuel (`operations_sorting` / `accounts_sorting`) et fonction RPC transactionnelle des opérations (`upsert_paid_item_atomic`)
 
-Ce fichier inclut désormais les évolutions récentes (tri manuel déterministe + RPC transactionnelle) pour permettre un bootstrap complet sans rejouer des migrations historiques.
+> ⚠️ **État au 2026-12-08** : `database_complete.sql` n'est plus synchronisé avec le code. Il utilise le type `transaction_type` sans le créer et il manque plusieurs colonnes (`people.display_order`, `transfers.is_interest`, `authorized_users.is_admin`, `saved_labels.is_extra` / `is_refund`) ainsi que la fonction `suggest_category_from_label`. Une installation neuve échoue tant qu'il n'est pas corrigé (voir l'audit, point P1-4).
+
+Les évolutions de schéma sont versionnées dans [supabase/migrations/](./supabase/migrations/) (migrations horodatées) et reportées dans `database_complete.sql`.
+
+L'application est **mono-foyer** : toutes les données d'un projet Supabase appartiennent à un seul foyer, et les réglages sont stockés dans une ligne unique `app_settings` (`id = 'global'`).
 
 **Détails** : Voir [startup/database_complete.sql](./startup/database_complete.sql) (commenté)
+
+### 🔐 Sécurité
+
+> ⚠️ Les politiques RLS actuelles autorisent **tout utilisateur authentifié**. La liste blanche (`authorized_users`) et le rôle administrateur ne sont appliqués que dans l'interface : un compte Google non approuvé peut accéder aux données via l'API Supabase. Corrigez les politiques avant toute ouverture de l'application, en suivant les recommandations P0-1 et P0-2 de [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
 ---
 
@@ -343,29 +417,37 @@ Ce fichier inclut désormais les évolutions récentes (tri manuel déterministe
 ### Frontend
 
 - **React 19** : Framework UI moderne avec Hooks
-- **TypeScript** : Typage strict pour robustesse maximale
-- **Vite** : Build tool ultra-rapide (~1s hot reload)
-- **Tailwind CSS** : Design system utilitaire
+- **TypeScript 5.9** : Typage strict pour robustesse maximale
+- **Vite 7** : Build tool ultra-rapide (~1s hot reload)
+- **Tailwind CSS 3.4** : Design system utilitaire (via PostCSS + Autoprefixer)
 - **Lucide React** : Bibliothèque d'icônes modernes
-- **Recharts** : Graphiques interactifs
-- **DnD Kit** : Drag & drop natif
+- **DnD Kit** : Drag & drop (souris, tactile et clavier)
+- **date-fns** : Utilitaires de dates
+- **PWA** : Manifest et service worker minimal (installation sur l'écran d'accueil)
+
+Les visualisations sont réalisées en Tailwind. `recharts` figure dans les dépendances mais n'est utilisé par aucun écran affiché.
 
 ### Backend & Infrastructure
 
-- **Supabase** : Backend-as-a-Service (PostgreSQL + Auth + Storage)
-- **PostgreSQL** : Base de données relationnelle
-- **Row Level Security** : Sécurité native au niveau DB
+- **Supabase** : Backend-as-a-Service (PostgreSQL + Auth) ; Supabase Storage n'est pas utilisé
+- **PostgreSQL** : Base de données relationnelle, fonction RPC transactionnelle pour le pointage
+- **Row Level Security** : Activée sur toutes les tables (voir la section Sécurité)
 - **Google OAuth** : Authentification via Google Sign-In
 
 ### Hébergement & CI/CD
 
-- **Vercel** : Déploiement automatique et CDN global
-- **GitHub Actions** : CI/CD (si configuré)
+- **Vercel** : Déploiement automatique depuis `main` et CDN global
+- **GitHub Actions** :
+  - `ci.yml` : formatage, TypeScript, lint et tests à chaque push / pull request sur `main`
+  - `release.yml` : crée le tag `vX.Y.Z` et la release GitHub à partir du `CHANGELOG.md` quand la version change
 
 ### Outils de développement
 
-- **ESLint** : Linter JavaScript/TypeScript
+- **ESLint** : Linter JavaScript/TypeScript (typescript-eslint, React, React Hooks)
+- **Prettier** : Formatage du code
+- **Vitest** + **Testing Library** + **jsdom** : Tests unitaires et de hooks
 - **PostCSS** : Processeur CSS pour Tailwind
+- **CLI Supabase** : Vérification du projet lié et des migrations
 
 ### Gestion d'erreurs
 
@@ -373,7 +455,7 @@ Ce fichier inclut désormais les évolutions récentes (tri manuel déterministe
 - **ErrorDisplay** : Composant réutilisable pour UI unifiée
 - **ErrorModal** : Modal overlay pour erreurs de handlers
 - **ErrorBoundary** : Capture des erreurs React avec fallback UI
-- **Try/catch systématique** : 7 handlers critiques protégés
+- **Try/catch systématique** : Handlers critiques protégés (voir la liste dans [Architecture](#-architecture))
 
 ---
 
@@ -400,27 +482,41 @@ Architecture solide et déjà adaptée à une intégration d’une couche IA (LL
 ```
 components/
 ├── ui/
-│   ├── atoms/          # Primitives (Button, Input, SearchBar)
-│   ├── molecules/      # Composants composés (FilterBar, MonthNavigator)
-│   └── organisms/      # Sections complètes (CategoryManager, PeopleManager)
+│   ├── atoms/          # Primitives (ClickableAmount, ConfirmModal, FormField, SearchBar, StatCard…)
+│   ├── molecules/      # Composants composés (FilterBar, MonthNavigator, PeriodNavigationBar, DataList…)
+│   └── *.tsx           # Modal, Card, Toast, ErrorDisplay, ErrorModal…
 ├── features/           # Vues métier
 │   ├── Dashboard/
-│   ├── Balances/
 │   ├── Operations/
+│   ├── Balances/
 │   ├── Transfers/
-│   └── Configuration/
-└── Layout/             # Header, navigation
+│   ├── Analytics/
+│   ├── Configuration/
+│   │   └── components/
+│   │       ├── molecules/   # Cartes de réglages (période, budget, version…)
+│   │       └── organisms/   # Gestionnaires complets (CategoryManager, PeopleManager, ProjectManager…)
+│   └── Auth/           # Connexion et accès refusé
+├── Layout/             # Header, menu utilisateur
+└── ErrorBoundary.tsx
 ```
+
+L'application n'a pas de routeur : `App.tsx` vérifie la configuration, l'authentification et l'autorisation, puis affiche la vue courante (navigation par onglets et par balayage sur mobile).
 
 ### Hooks métier
 
 ```
 hooks/
 ├── useBudget.ts        # Hub central des données (single source of truth)
+├── budget/             # useBudgetActions (CRUD + rechargement), useBudgetBalances (ajustement des soldes)
 ├── usePlanner.ts       # Génération des instances mensuelles
+├── usePlannerUI.ts     # État UI (navigation, recherche, tri)
 ├── useAuth.ts          # Authentification Supabase
 ├── useAuthorization.ts # Whitelist utilisateur
-└── usePlannerUI.ts     # État UI (navigation, recherche, tri)
+├── useAppNavigation.ts # Vue courante et navigation par balayage
+├── useCsvExport.ts     # Export CSV
+├── accounts/ balances/ dashboard/ filterBar/ operations/ sorting/ transactions/ transfers/
+│                       # Hooks par domaine (données dérivées, filtres, tris, formulaires)
+contexts/               # AdminViewContext, ErrorContext, PeriodNavigationContext
 ```
 
 ### Services
@@ -428,9 +524,11 @@ hooks/
 ```
 services/
 ├── api.ts              # Chargement des données (READ)
-├── apiCrud.ts          # Opérations CRUD (CREATE/UPDATE/DELETE)
+├── apiCrud.ts          # Opérations CRUD (CREATE/UPDATE/DELETE) et appels RPC
 ├── apiMappers.ts       # Conversion DB ↔ App (snake_case ↔ camelCase)
 ├── dbTypes.ts          # Types PostgreSQL (snake_case)
+├── financeUtils.ts     # Règles de calcul partagées (exclusions, extra/standard, parts bénéficiaires)
+├── changelogParser.ts  # Lecture du CHANGELOG pour l'écran Système
 ├── supabase.ts         # Client Supabase
 ├── logger.ts           # Logs développement
 └── errorFormatter.ts   # Messages d'erreur utilisateur
@@ -596,7 +694,19 @@ git push -u origin feature/nouvelle-fonction
 
 ### Tests
 
+Les tests Vitest se trouvent dans `tests/` (environnement jsdom). Ils couvrent les règles de calcul (`financeUtils`, budgets, écarts, enveloppe famille), les mappers et l'appel RPC de pointage.
+
 ```bash
+# Tous les tests, une seule exécution
+npx vitest run
+
+# Un fichier / un test
+npx vitest run tests/usePlanner.test.ts
+npx vitest run -t "nom du test"
+
+# Vérifications exécutées par la CI
+npm run format:check && npm run tsc && npm run lint && npx vitest run
+
 # Build de production
 npm run build
 npm run preview
