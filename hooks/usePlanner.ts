@@ -147,7 +147,6 @@ export const usePlanner = (
     const val = settings.period_value || 7;
 
     const createPeriod = (start: number, end: number, num: number, limitOverride?: number) => {
-      const _periodDays = end - start + 1;
       const distributedLimit = limitOverride ?? 0;
 
       return {
@@ -199,7 +198,7 @@ export const usePlanner = (
     const getDayFromDateStr = (dateStr?: string, defaultDay?: number) => {
       if (!dateStr) return defaultDay || 1;
       const parts = dateStr.split("-");
-      if (parts.length === 3) return parseInt(parts[2], 10);
+      if (parts.length === 3) return parseInt(parts[2] ?? "", 10);
       return new Date(dateStr).getDate();
     };
 
@@ -540,27 +539,27 @@ export const usePlanner = (
       // Exclure les salaires en attente des calculs de soldes
       if (item.isSalary && item.isWaiting) return;
 
-      if (!byAccount[item.accountId]) byAccount[item.accountId] = { paid: 0, remaining: 0, remainingStandard: 0, paidStandard: 0, planned: 0, pendingCount: 0 };
+      const accountStats = (byAccount[item.accountId] ??= { paid: 0, remaining: 0, remainingStandard: 0, paidStandard: 0, planned: 0, pendingCount: 0 });
       const val = item.amount;
       const originalVal = item.originalAmount;
 
       if (item.isPaid) {
         const impact = item.type === "EXPENSE" ? val : -val;
-        byAccount[item.accountId].paid += impact;
+        accountStats.paid += impact;
 
         const standardImpact = item.type === "EXPENSE" ? getStandardAmount(item) : -getStandardAmount(item);
-        byAccount[item.accountId].paidStandard += standardImpact;
+        accountStats.paidStandard += standardImpact;
       } else {
         const impact = item.type === "EXPENSE" ? -val : val;
-        byAccount[item.accountId].remaining += impact;
-        byAccount[item.accountId].pendingCount++;
+        accountStats.remaining += impact;
+        accountStats.pendingCount++;
 
         const standardImpact = item.type === "EXPENSE" ? -getStandardAmount(item) : getStandardAmount(item);
-        byAccount[item.accountId].remainingStandard += standardImpact;
+        accountStats.remainingStandard += standardImpact;
       }
 
       if (item.source === "RECURRING") {
-        byAccount[item.accountId].planned += item.type === "EXPENSE" ? originalVal : -originalVal;
+        accountStats.planned += item.type === "EXPENSE" ? originalVal : -originalVal;
       }
 
       if (item.category !== "Virement Interne") {
@@ -570,21 +569,21 @@ export const usePlanner = (
           const beneficiaryShare = item.amount > 0 ? beneficiaryAmount.amount / item.amount : 0;
           const plannedShare = beneficiaryShare * originalVal;
 
-          if (item.isPaid) {
-            if (!incByBeneficiary[beneficiaryAmount.beneficiaryId]) incByBeneficiary[beneficiaryAmount.beneficiaryId] = { paid: 0, planned: 0 };
-            if (!expByBeneficiary[beneficiaryAmount.beneficiaryId]) expByBeneficiary[beneficiaryAmount.beneficiaryId] = { paid: 0, planned: 0 };
+          const beneficiaryId = beneficiaryAmount.beneficiaryId;
 
-            if (item.type === "INCOME") incByBeneficiary[beneficiaryAmount.beneficiaryId].paid += beneficiaryAmount.amount;
-            else expByBeneficiary[beneficiaryAmount.beneficiaryId].paid += beneficiaryAmount.amount;
+          if (item.isPaid) {
+            const incStats = (incByBeneficiary[beneficiaryId] ??= { paid: 0, planned: 0 });
+            const expStats = (expByBeneficiary[beneficiaryId] ??= { paid: 0, planned: 0 });
+
+            if (item.type === "INCOME") incStats.paid += beneficiaryAmount.amount;
+            else expStats.paid += beneficiaryAmount.amount;
           }
 
           if (item.source === "RECURRING") {
             if (item.type === "INCOME") {
-              if (!incByBeneficiary[beneficiaryAmount.beneficiaryId]) incByBeneficiary[beneficiaryAmount.beneficiaryId] = { paid: 0, planned: 0 };
-              incByBeneficiary[beneficiaryAmount.beneficiaryId].planned += plannedShare;
+              (incByBeneficiary[beneficiaryId] ??= { paid: 0, planned: 0 }).planned += plannedShare;
             } else {
-              if (!expByBeneficiary[beneficiaryAmount.beneficiaryId]) expByBeneficiary[beneficiaryAmount.beneficiaryId] = { paid: 0, planned: 0 };
-              expByBeneficiary[beneficiaryAmount.beneficiaryId].planned += plannedShare;
+              (expByBeneficiary[beneficiaryId] ??= { paid: 0, planned: 0 }).planned += plannedShare;
             }
           }
         });

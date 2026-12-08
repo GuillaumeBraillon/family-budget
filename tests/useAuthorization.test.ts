@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { Session } from "@supabase/supabase-js";
 
 const { rpcMock, fromMock, singleMock, insertMock, updateMock, loggerMock } = vi.hoisted(() => ({
@@ -29,7 +29,7 @@ vi.mock("../services/logger", () => ({
   logger: loggerMock,
 }));
 
-import { useAuthorization } from "../hooks/useAuthorization";
+import { useAuthorization, AUTHORIZATION_REVALIDATE_INTERVAL_MS } from "../hooks/useAuthorization";
 
 const buildSession = (email: string): Session =>
   ({
@@ -104,7 +104,7 @@ describe("useAuthorization - whitelist et RLS", () => {
 
     expect(result.current.isAuthorized).toBe(false);
     expect(insertMock).toHaveBeenCalledTimes(1);
-    const inserted = insertMock.mock.calls[0][0] as Record<string, unknown>;
+    const inserted = insertMock.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(inserted.email).toBe("nouveau@test.fr");
     expect(inserted.is_allowed).toBe(false);
     expect(inserted).not.toHaveProperty("is_admin");
@@ -122,5 +122,76 @@ describe("useAuthorization - whitelist et RLS", () => {
     expect(rpcMock).not.toHaveBeenCalled();
     expect(insertMock).not.toHaveBeenCalled();
     expect(updateMock).not.toHaveBeenCalled();
+  });
+
+  it("autre compte dans le même onglet : nouvelle vérification", async () => {
+    singleMock.mockResolvedValueOnce({ data: { email: "a@test.fr", is_allowed: true }, error: null });
+    singleMock.mockResolvedValueOnce({ data: { email: "b@test.fr", is_allowed: false }, error: null });
+    rpcMock.mockResolvedValue({ data: null, error: null });
+
+    const { result, rerender } = renderHook(({ session }) => useAuthorization(session), { initialProps: { session: buildSession("a@test.fr") } });
+    await waitFor(() => expect(result.current.isAuthorized).toBe(true));
+
+    rerender({ session: buildSession("b@test.fr") });
+    await waitFor(() => expect(result.current.isAuthorized).toBe(false));
+    expect(singleMock).toHaveBeenCalledTimes(2);
+  });
+
+  describe("revérification au retour sur l'application", () => {
+    const backToApp = async () => {
+      await act(async () => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+    };
+
+    it("accès révoqué entre-temps : l'utilisateur n'est plus autorisé", async () => {
+      const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+      singleMock.mockResolvedValueOnce({ data: { email: "membre@test.fr", is_allowed: true }, error: null });
+      rpcMock.mockResolvedValue({ data: null, error: null });
+
+      const { result } = renderHook(() => useAuthorization(buildSession("membre@test.fr")));
+      await waitFor(() => expect(result.current.isAuthorized).toBe(true));
+
+      singleMock.mockResolvedValueOnce({ data: { email: "membre@test.fr", is_allowed: false }, error: null });
+      nowSpy.mockReturnValue(1_000_000 + AUTHORIZATION_REVALIDATE_INTERVAL_MS + 1);
+      await backToApp();
+
+      await waitFor(() => expect(result.current.isAuthorized).toBe(false));
+      expect(rpcMock).toHaveBeenCalledTimes(1); // pas de nouvelle « connexion » enregistrée
+      nowSpy.mockRestore();
+    });
+
+    it("avant 5 minutes : aucune requête supplémentaire", async () => {
+      const nowSpy = vi.spyOn(Date, "now").mockReturnValue(2_000_000);
+      singleMock.mockResolvedValue({ data: { email: "membre@test.fr", is_allowed: true }, error: null });
+      rpcMock.mockResolvedValue({ data: null, error: null });
+
+      const { result } = renderHook(() => useAuthorization(buildSession("membre@test.fr")));
+      await waitFor(() => expect(result.current.isAuthorized).toBe(true));
+
+      nowSpy.mockReturnValue(2_000_000 + 60_000);
+      await backToApp();
+
+      expect(singleMock).toHaveBeenCalledTimes(1);
+      nowSpy.mockRestore();
+    });
+
+    it("erreur réseau : l'état d'autorisation est conservé", async () => {
+      const nowSpy = vi.spyOn(Date, "now").mockReturnValue(3_000_000);
+      singleMock.mockResolvedValueOnce({ data: { email: "membre@test.fr", is_allowed: true }, error: null });
+      rpcMock.mockResolvedValue({ data: null, error: null });
+
+      const { result } = renderHook(() => useAuthorization(buildSession("membre@test.fr")));
+      await waitFor(() => expect(result.current.isAuthorized).toBe(true));
+
+      singleMock.mockResolvedValueOnce({ data: null, error: { code: "NETWORK", message: "Failed to fetch" } });
+      nowSpy.mockReturnValue(3_000_000 + AUTHORIZATION_REVALIDATE_INTERVAL_MS + 1);
+      await backToApp();
+
+      await waitFor(() => expect(singleMock).toHaveBeenCalledTimes(2));
+      expect(result.current.isAuthorized).toBe(true);
+      expect(loggerMock.warn).toHaveBeenCalled();
+      nowSpy.mockRestore();
+    });
   });
 });

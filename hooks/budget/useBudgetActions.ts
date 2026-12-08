@@ -24,7 +24,6 @@
  * - services/errorFormatter : Formatage des erreurs DB
  */
 import { formatDatabaseError } from "../../services/errorFormatter";
-import type { Account } from "../../types";
 import {
   apiToggleUserAuthorization,
   apiUpdateUserNotes,
@@ -105,11 +104,7 @@ import {
  * // → API call + reload automatique + error handling
  * ```
  */
-export const useBudgetActions = (
-  loadData: (silent?: boolean) => Promise<void>,
-  setErrorMessage: (message: string) => void,
-  onUpsertAccountCallback?: (account: Account) => void
-) => {
+export const useBudgetActions = (loadData: (silent?: boolean) => Promise<void>, setErrorMessage: (message: string) => void) => {
   /**
    * HOF pour wrapper les fonctions CRUD avec logging et rechargement.
    *
@@ -118,11 +113,15 @@ export const useBudgetActions = (
    * @param {boolean} [reloadOnSuccess=true] - Recharger les données après succès
    * @returns {Function} Fonction wrappée
    */
-  type ApiResult = { data?: unknown; error?: unknown };
+  type ApiResult = { error?: unknown };
+  type WrappedError = { data: null; error: Error };
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const wrapCrudWithReload = <T extends (...args: any[]) => Promise<any>>(apiFunction: T, operationName: string, reloadOnSuccess = true) => {
-    return (async (...args: Parameters<T>): Promise<{ data: unknown; error: unknown }> => {
+  const wrapCrudWithReload = <Args extends unknown[], R extends ApiResult>(
+    apiFunction: (...args: Args) => Promise<R>,
+    operationName: string,
+    reloadOnSuccess = true
+  ) => {
+    return async (...args: Args): Promise<R | WrappedError> => {
       try {
         const result = await apiFunction(...args);
         if (result.error) {
@@ -136,21 +135,15 @@ export const useBudgetActions = (
           await loadData(true);
         }
 
-        // Appel du callback spécifique pour upsertAccount
-        const maybeData = (result as ApiResult).data;
-        if (operationName === "Upsert Account" && onUpsertAccountCallback && Array.isArray(maybeData) && maybeData.length > 0) {
-          onUpsertAccountCallback(maybeData[0] as Account);
-        }
-
         // Important: conserver la forme de retour originale (ex: { count } pour imports)
-        return result as unknown as { data: unknown; error: unknown };
+        return result;
       } catch (err) {
-        const error = err as Error;
+        const error = err instanceof Error ? err : new Error(String(err));
         const formattedError = `Erreur inconnue lors de l'opération ${operationName}: ${error.message}`;
         setErrorMessage(formattedError);
         return { data: null, error };
       }
-    }) as T;
+    };
   };
 
   // Wrapper toutes les actions CRUD

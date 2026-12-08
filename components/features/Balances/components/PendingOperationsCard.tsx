@@ -6,9 +6,7 @@ import { buildOperationsFilters } from "../../../../services/financeUtils";
 import { OperationFilters } from "../../../../types";
 import { Card, CardHeader, CardTitle, CardContent } from "../../../ui/Card";
 import { BudgetProgressBar } from "../../Dashboard/components/BudgetProgressBar";
-import { useAuth } from "@/hooks/useAuth";
-import { useAdminView } from "@/contexts/AdminViewContext";
-import { useBudget } from "@/hooks/useBudget";
+import { useAdminStatus } from "@/contexts/AdminViewContext";
 
 interface PendingOperationsCardProps {
   totalPendingAmount: number;
@@ -35,7 +33,6 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
   currentDate,
   onNavigateToOperations,
 }) => {
-  const roundTo0 = (amount: number) => Math.round(amount);
   const invert = (amount: number) => -amount;
 
   // Net remaining recurring operations (income - expenses)
@@ -132,12 +129,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
   }, [totalRecurringAmount, paidRecurringAmount, paidRecurringNetAmount, netPending, totalRecurringNetAmount, currentDate, onNavigateToOperations]);
 
   // Autorisation: rendre l'élément transparent pour les non-admins
-  const { user } = useAuth();
-  const { authorizedUsers } = useBudget();
-  const { viewAsNonAdmin } = useAdminView();
-  const currentEmail = user?.email;
-  const actualIsAdmin = !!authorizedUsers.find((u) => u.email === currentEmail && !!u.isAdmin);
-  const isAdmin = actualIsAdmin && !viewAsNonAdmin;
+  const { isAdmin } = useAdminStatus();
 
   if (!isAdmin) return null;
 
@@ -185,7 +177,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
           as="button"
           className="text-2xl font-black text-indigo-500 hover:opacity-80"
         >
-          {roundTo0(invert(totalPendingAmount))} €
+          {Math.round(invert(totalPendingAmount))} €
         </ClickableAmount>
 
         {/* Barre de progression des récurrentes : payé vs restant */}
@@ -203,7 +195,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
               as="button"
               className={amountClass}
             >
-              {roundTo0(paidRecurringNetAmount)} €
+              {Math.round(paidRecurringNetAmount)} €
             </ClickableAmount>
             <ClickableAmount
               date={currentDate}
@@ -212,7 +204,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
               as="button"
               className={amountClass}
             >
-              / {roundTo0(budgetForBar)} €
+              / {Math.round(budgetForBar)} €
             </ClickableAmount>
           </span>
         </div>
@@ -235,9 +227,9 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
               as="button"
               className="text-3xl font-black text-slate-700 hover:text-slate-600"
             >
-              {roundTo0(invert(totalPendingRecurringAmount))} €
+              {Math.round(invert(totalPendingRecurringAmount))} €
             </ClickableAmount>
-            <div className="mt-2 text-xs text-slate-400 text-center">En retard : {roundTo0(invert(overduePendingRecurringAmount))} €</div>
+            <div className="mt-2 text-xs text-slate-400 text-center">En retard : {Math.round(invert(overduePendingRecurringAmount))} €</div>
           </div>
 
           <div className={subCardClass}>
@@ -254,9 +246,9 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
               as="button"
               className="text-3xl font-black text-indigo-600 hover:text-indigo-500"
             >
-              {roundTo0(invert(totalPendingVariableAmount))} €
+              {Math.round(invert(totalPendingVariableAmount))} €
             </ClickableAmount>
-            <div className="mt-2 text-xs text-slate-400 text-center">En retard : {roundTo0(invert(overduePendingVariableAmount))} €</div>
+            <div className="mt-2 text-xs text-slate-400 text-center">En retard : {Math.round(invert(overduePendingVariableAmount))} €</div>
           </div>
         </div>
       </CardContent>

@@ -50,7 +50,7 @@ interface ProjectCost {
 
 const formatAmount = (amount: number) => `${amount.toFixed(2)} €`;
 const formatCompactDate = (date?: Date) => (date ? date.toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : "Date inconnue");
-const formatCsvDate = (date?: Date) => (date ? date.toISOString().split("T")[0] : "");
+const formatCsvDate = (date?: Date) => (date ? date.toISOString().slice(0, 10) : "");
 const getPaymentDate = (item: PaidItemDetails) => {
   const date = new Date(item.paymentDate);
   return Number.isNaN(date.getTime()) ? undefined : date;

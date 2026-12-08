@@ -26,7 +26,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 ## Source de vérité des données
 
-- Point d'entrée unique côté UI: `hooks/useBudget.ts`.
+- Point d'entrée unique côté UI: `hooks/useBudget.ts`, appelé uniquement dans `App.tsx` (chaque appel recharge les 13 tables ; les composants reçoivent les données par props).
 - Les composants ne doivent pas appeler Supabase directement.
 - Accès DB via services seulement (`services/api.ts`, `services/apiCrud.ts`, `services/supabase.ts`).
 
@@ -61,7 +61,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 ### 4) Permissions admin vs non-admin
 
-- `AdminViewContext` gère le mode "voir comme non-admin".
+- `AdminViewContext` gère le mode "voir comme non-admin". Le statut admin se lit avec `useAdminStatus()` (`isAdmin` effectif, `actualIsAdmin` réel), fourni par `App.tsx` ; ne pas le recalculer depuis `authorizedUsers`.
 - Les actions sensibles (édition/réordonnancement) doivent rester réservées aux admins effectifs.
 - La base applique aussi ces règles (RLS, migration `20261208173704_secure_rls_whitelist.sql`) : lecture réservée aux utilisateurs approuvés (`is_allowed_user()`), écriture réservée aux admins (`is_admin_user()`). Un non-admin qui tente une écriture reçoit une erreur RLS : masquer l'action dans l'UI reste nécessaire.
 - `authorized_users` : un utilisateur ne lit que sa ligne et ne peut créer que sa demande d'accès ; la dernière connexion passe par la RPC `touch_authorized_user_login`. Ne jamais écrire directement dans cette table hors fonctions admin.
@@ -72,6 +72,8 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Depuis épargne -> destination compte joint obligatoire.
 - Vers épargne -> source compte joint obligatoire.
 - Référence: `hooks/transfers/useTransferForm.ts`.
+- Appliquée aussi en base depuis 2.17.0 (trigger `trg_transfers_check_savings_pivot`, migration `20261208211040_input_constraints.sql`).
+- Saisies : valider montant, date et libellé avec `services/validation.ts` (montant arrondi au centime, ≤ 1 000 000 €).
 
 ### 6) Tri manuel
 

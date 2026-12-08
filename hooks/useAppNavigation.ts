@@ -43,15 +43,17 @@ export const useAppNavigation = (setActiveTab: (tab: ConfigTab) => void) => {
       el = el.parentElement as HTMLElement;
     }
 
-    if (!isScrollable) {
-      setTouchStart({ x: e.targetTouches[0].clientX, y: e.targetTouches[0].clientY });
+    const touch = e.targetTouches[0];
+    if (!isScrollable && touch) {
+      setTouchStart({ x: touch.clientX, y: touch.clientY });
     } else {
       setTouchStart(null);
     }
   }, []);
 
   const onTouchMove = useCallback((e: React.TouchEvent) => {
-    setTouchEnd({ x: e.targetTouches[0].clientX, y: e.targetTouches[0].clientY });
+    const touch = e.targetTouches[0];
+    if (touch) setTouchEnd({ x: touch.clientX, y: touch.clientY });
   }, []);
 
   const onTouchEnd = useCallback(() => {
@@ -69,11 +71,9 @@ export const useAppNavigation = (setActiveTab: (tab: ConfigTab) => void) => {
 
     if (isLeftSwipe || isRightSwipe) {
       const currentIndex = VIEWS.indexOf(currentView);
-      if (isLeftSwipe && currentIndex < VIEWS.length - 1) {
-        setCurrentView(VIEWS[currentIndex + 1]);
-      }
-      if (isRightSwipe && currentIndex > 0) {
-        setCurrentView(VIEWS[currentIndex - 1]);
+      const nextView = isLeftSwipe ? VIEWS[currentIndex + 1] : currentIndex > 0 ? VIEWS[currentIndex - 1] : undefined;
+      if (nextView) {
+        setCurrentView(nextView);
       }
     }
   }, [touchStart, touchEnd, currentView]);

@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import * as mappers from "./apiMappers";
-import { AppSettings, VariableTransaction, PaidItemDetails, BeneficiaryAmount } from "../types";
+import { createDefaultAppSettings } from "../constants/settings";
+import { VariableTransaction, PaidItemDetails, BeneficiaryAmount } from "../types";
 import { DbPaidItem, DbPaidItemBeneficiary } from "./dbTypes";
 import {
   apiToggleUserAuthorization,
@@ -59,7 +60,7 @@ export const fetchInitialData = async () => {
       configs: [],
       incomeConfigs: [],
       paidItems: {},
-      settings: { personal_budget_amount: 350, family_variable_budget: 0, period_type: "FIXED_DAYS", period_value: 7 } as AppSettings,
+      settings: createDefaultAppSettings(),
       transfers: [],
       variableTransactions: [],
       savedLabels: [],
@@ -172,10 +173,7 @@ export const fetchInitialData = async () => {
 
   const beneficiaryAmountsByInstance: Record<string, BeneficiaryAmount[]> = {};
   paidItemBeneficiariesData.forEach((beneficiaryAmount: DbPaidItemBeneficiary) => {
-    if (!beneficiaryAmountsByInstance[beneficiaryAmount.paid_item_instance_id]) {
-      beneficiaryAmountsByInstance[beneficiaryAmount.paid_item_instance_id] = [];
-    }
-    beneficiaryAmountsByInstance[beneficiaryAmount.paid_item_instance_id].push(mappers.mapDbBeneficiaryAmount(beneficiaryAmount));
+    (beneficiaryAmountsByInstance[beneficiaryAmount.paid_item_instance_id] ??= []).push(mappers.mapDbBeneficiaryAmount(beneficiaryAmount));
   });
 
   const paidItems: Record<string, PaidItemDetails> = {};

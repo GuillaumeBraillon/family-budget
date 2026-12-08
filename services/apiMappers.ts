@@ -15,6 +15,7 @@ import {
   BeneficiaryAmount,
   Project,
 } from "../types";
+import { createDefaultAppSettings } from "../constants/settings";
 import {
   DbPerson,
   DbAuthorizedUser,
@@ -177,15 +178,7 @@ export const mapDbProject = (project: DbProject): Project => ({
 });
 
 export const mapDbSettings = (data: DbSettings | null): AppSettings => {
-  if (!data)
-    return {
-      personal_budget_amount: 350,
-      family_variable_budget: 0,
-      period_type: "FIXED_DAYS",
-      period_value: 7,
-      operations_sorting: [],
-      accounts_sorting: [],
-    };
+  if (!data) return createDefaultAppSettings();
   return {
     personal_budget_amount: Number(data.personal_budget_amount || 350),
     family_variable_budget: Number(data.family_variable_budget || 0),

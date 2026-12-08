@@ -401,7 +401,7 @@ export const useDashboardData = ({
         if (tx.isWaiting) return;
         if (tx.category === "Virement Interne") return;
 
-        const [y, m] = tx.date.split("-").map(Number);
+        const [y = 0, m = 0] = tx.date.split("-").map(Number);
         if (y === selectedYear && m - 1 === month) {
           if (tx.type === "INCOME") {
             if (isRefundCategory(tx.category)) {
@@ -528,33 +528,34 @@ export const useDashboardData = ({
         isExtra = false
       ) => {
         const pIndex = periods.findIndex((p) => day >= p.start && day <= p.end);
-        if (pIndex !== -1) {
+        const period = periodData[pIndex];
+        if (period) {
           if (type === "income_salary") {
-            periodData[pIndex].income.salaries += amount;
-            periodData[pIndex].income.total += amount;
-            periodData[pIndex].balance += amount;
+            period.income.salaries += amount;
+            period.income.total += amount;
+            period.balance += amount;
           } else if (type === "income_recurring") {
-            periodData[pIndex].income.recurring += amount;
-            periodData[pIndex].income.total += amount;
-            periodData[pIndex].balance += amount;
+            period.income.recurring += amount;
+            period.income.total += amount;
+            period.balance += amount;
           } else if (type === "income_variable") {
-            periodData[pIndex].income.variable += amount;
-            periodData[pIndex].income.total += amount;
-            periodData[pIndex].balance += amount;
+            period.income.variable += amount;
+            period.income.total += amount;
+            period.balance += amount;
           } else if (type === "expense_recurring") {
-            periodData[pIndex].expenses.recurring += amount;
-            periodData[pIndex].expenses.total += amount;
-            periodData[pIndex].balance -= amount;
+            period.expenses.recurring += amount;
+            period.expenses.total += amount;
+            period.balance -= amount;
           } else if (type === "expense_variable") {
             // Ventilation Standard/Extra pour les dépenses variables
-            periodData[pIndex].expenses.variable += amount;
+            period.expenses.variable += amount;
             if (isExtra) {
-              periodData[pIndex].expenses.variableExtra += amount;
+              period.expenses.variableExtra += amount;
             } else {
-              periodData[pIndex].expenses.variableStandard += amount;
+              period.expenses.variableStandard += amount;
             }
-            periodData[pIndex].expenses.total += amount;
-            periodData[pIndex].balance -= amount;
+            period.expenses.total += amount;
+            period.balance -= amount;
           }
         }
       };
@@ -573,7 +574,7 @@ export const useDashboardData = ({
           let day = inc.dayOfMonth;
           if (paid.paymentDate) {
             const parts = paid.paymentDate.split("-").map(Number);
-            if (parts.length === 3) day = parts[2];
+            if (parts.length === 3) day = parts[2] ?? day;
           }
           addToPeriod(day, paid.amount, "income_salary");
         }
@@ -593,7 +594,7 @@ export const useDashboardData = ({
           let day = inc.dayOfMonth;
           if (paid.paymentDate) {
             const parts = paid.paymentDate.split("-").map(Number);
-            if (parts.length === 3) day = parts[2];
+            if (parts.length === 3) day = parts[2] ?? day;
           }
 
           if (isRefundCategory(inc.category)) {
@@ -618,7 +619,7 @@ export const useDashboardData = ({
           let day = conf.dayOfMonth;
           if (paid.paymentDate) {
             const parts = paid.paymentDate.split("-").map(Number);
-            if (parts.length === 3) day = parts[2];
+            if (parts.length === 3) day = parts[2] ?? day;
           }
           addToPeriod(day, paid.amount, "expense_recurring");
         }
@@ -629,7 +630,7 @@ export const useDashboardData = ({
       variableTransactions.forEach((tx) => {
         if (!checkingAccountIds.includes(tx.accountId)) return;
 
-        const [y, m, d] = tx.date.split("-").map(Number);
+        const [y = 0, m = 0, d = 0] = tx.date.split("-").map(Number);
 
         if (y === selectedYear && m - 1 === month) {
           if (tx.isWaiting) return; // Exclusion stricte du prévisionnel

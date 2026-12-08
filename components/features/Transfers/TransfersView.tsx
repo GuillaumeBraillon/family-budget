@@ -66,7 +66,7 @@ interface TransfersViewProps {
 interface SortableTransferRowProps {
   item: ReturnType<typeof useTransfersData>["unsortedItems"][number];
   isManualSort: boolean;
-  getAccountName: (id: string) => string;
+  getAccountName: (id: string | undefined) => string;
   onEdit: (item: Transfer | VariableTransaction) => void;
   balanceAfter?: number;
 }
@@ -89,10 +89,10 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
         <div className="flex items-center gap-2 text-xs">
           {item.source === "TRANSFER" ? (
             <>
-              <span className="px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-100 font-medium">{getAccountName(item.sourceAccountId!)}</span>
+              <span className="px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-100 font-medium">{getAccountName(item.sourceAccountId)}</span>
               <ArrowRight size={12} className="text-slate-400" />
               <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-600 border border-emerald-100 font-medium">
-                {getAccountName(item.destinationAccountId!)}
+                {getAccountName(item.destinationAccountId)}
               </span>
             </>
           ) : (
@@ -101,7 +101,7 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
                 item.amount > 0 ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-red-50 text-red-600 border border-red-100"
               }`}
             >
-              {item.amount > 0 ? "Crédit" : "Débit"} · {getAccountName(item.accountId!)}
+              {item.amount > 0 ? "Crédit" : "Débit"} · {getAccountName(item.accountId)}
             </span>
           )}
         </div>
@@ -196,8 +196,8 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     }
   };
 
-  const getAccountName = (id: string) => accounts.find((a) => a.id === id)?.name || "Inconnu";
-  const defaultDate = new Date().toISOString().split("T")[0];
+  const getAccountName = (id: string | undefined) => (id && accounts.find((a) => a.id === id)?.name) || "Inconnu";
+  const defaultDate = new Date().toISOString().slice(0, 10);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -296,7 +296,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
                     EXCLUDE: "ONLY",
                     ONLY: "ALL",
                   };
-                  filters.setInterestFilter(cycle[filters.interestFilter]);
+                  filters.setInterestFilter(cycle[filters.interestFilter] ?? "ALL");
                 }}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
                   filters.interestFilter === "ALL"
@@ -330,10 +330,8 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
         <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700">Solde actuel</span>
-            <span
-              className={`text-lg font-black ${historyWithBalances[historyWithBalances.length - 1].balanceAfter >= 0 ? "text-emerald-600" : "text-rose-600"}`}
-            >
-              {historyWithBalances[historyWithBalances.length - 1].balanceAfter.toFixed(2)} €
+            <span className={`text-lg font-black ${(historyWithBalances.at(-1)?.balanceAfter ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+              {(historyWithBalances.at(-1)?.balanceAfter ?? 0).toFixed(2)} €
             </span>
           </div>
         </div>

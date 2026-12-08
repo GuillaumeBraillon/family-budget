@@ -5,9 +5,7 @@ import { ClickableAmount } from "../../../ui/atoms/ClickableAmount";
 import { buildOperationsFilters } from "../../../../services/financeUtils";
 import { BudgetProgressBar } from "../../Dashboard/components/BudgetProgressBar";
 import { Card, CardHeader, CardTitle, CardContent } from "../../../ui/Card";
-import { useAuth } from "@/hooks/useAuth";
-import { useBudget } from "@/hooks/useBudget";
-import { useAdminView } from "@/contexts/AdminViewContext";
+import { useAdminStatus } from "@/contexts/AdminViewContext";
 import { Info } from "lucide-react";
 
 interface FamilyVariableBalanceCardProps {
@@ -45,7 +43,6 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
   currentDate,
   onNavigateToOperations,
 }) => {
-  const roundTo0 = (amount: number) => Math.round(amount);
   const invert = (amount: number) => -amount;
   const operationsTotalAmount = realAmount + waitingAmount;
   const periodCount = Math.max(1, familyVariablePeriodsCount);
@@ -58,12 +55,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
   const amountClass = "font-black text-slate-600 whitespace-nowrap";
 
   // Autorisation: rendre l'élément transparent pour les non-admins
-  const { user } = useAuth();
-  const { authorizedUsers } = useBudget();
-  const { viewAsNonAdmin } = useAdminView();
-  const currentEmail = user?.email;
-  const actualIsAdmin = !!authorizedUsers.find((u) => u.email === currentEmail && !!u.isAdmin);
-  const isAdmin = actualIsAdmin && !viewAsNonAdmin;
+  const { isAdmin } = useAdminStatus();
 
   if (!isAdmin) return null;
 
@@ -165,9 +157,9 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 as="button"
                 className={amountClass}
               >
-                {roundTo0(displayedFamilyAmount)} €
+                {Math.round(displayedFamilyAmount)} €
               </ClickableAmount>
-              <span className="font-black text-slate-600 whitespace-nowrap">/ {roundTo0(familyVariableBudgetTotalAmount)} €</span>
+              <span className="font-black text-slate-600 whitespace-nowrap">/ {Math.round(familyVariableBudgetTotalAmount)} €</span>
             </span>
           </div>
 
@@ -188,7 +180,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
               as="button"
               className="mt-1 text-3xl font-black text-slate-900 hover:opacity-80 transition-opacity w-full text-center"
             >
-              {roundTo0(invert(displayedFamilyAmount))} €
+              {Math.round(invert(displayedFamilyAmount))} €
             </ClickableAmount>
 
             <div className="mt-3 text-xs flex flex-wrap items-center gap-2 justify-center w-full">
@@ -199,7 +191,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 as="button"
                 className="text-sky-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
-                Remboursements : {roundTo0(refundsAmount)} €
+                Remboursements : {Math.round(refundsAmount)} €
               </ClickableAmount>
               <ClickableAmount
                 date={currentDate}
@@ -208,7 +200,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 as="button"
                 className="text-amber-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
-                Extra : {roundTo0(invert(extraAmount))} €
+                Extra : {Math.round(invert(extraAmount))} €
               </ClickableAmount>
               <ClickableAmount
                 date={currentDate}
@@ -217,7 +209,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 as="button"
                 className="text-slate-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
-                Total réel : {roundTo0(invert(totalAmount))} €
+                Total réel : {Math.round(invert(totalAmount))} €
               </ClickableAmount>
             </div>
           </div>
@@ -226,7 +218,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
           <div className={subCardClass}>
             <div className={`${sectionLabelClass} mb-2 w-full text-left`}>Variables (Restant)</div>
             <div className={`mt-1 text-3xl font-black w-full text-center ${familyVariableRemainingAmount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-              {roundTo0(familyVariableRemainingAmount)} €
+              {Math.round(familyVariableRemainingAmount)} €
             </div>
             <div className="pt-3 mt-auto text-xs flex flex-wrap items-center gap-2 justify-center w-full">
               <ClickableAmount
@@ -236,7 +228,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 as="button"
                 className="text-sky-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
-                En attente : {roundTo0(invert(waitingAmount))} €
+                En attente : {Math.round(invert(waitingAmount))} €
               </ClickableAmount>
             </div>
           </div>

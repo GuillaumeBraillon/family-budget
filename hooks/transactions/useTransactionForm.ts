@@ -24,6 +24,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { VariableTransaction, Account, AccountType, Person, SavedLabel, CategoryDef, BeneficiaryAmount } from "../../types";
 import { useCategoryAutoSuggest } from "../useCategoryAutoSuggest";
 import { getDefaultAccountId } from "../accounts/getDefaultAccountId";
+import { getCommonInputErrors, parseAmountInput } from "../../services/validation";
 
 /**
  * Type du mode formulaire.
@@ -209,12 +210,12 @@ export const useTransactionForm = ({
   const defaultBeneficiary = useMemo(() => {
     // 1) Chercher la personne avec le plus petit displayOrder (première dans l'ordre)
     const sortedByOrder = [...people].sort((a, b) => (a.displayOrder ?? Infinity) - (b.displayOrder ?? Infinity));
-    if (sortedByOrder.length > 0) return sortedByOrder[0].id;
+    if (sortedByOrder[0]) return sortedByOrder[0].id;
     // 2) Sinon, première personne non-enfant
     const nonChild = people.find((p) => !p.isChild);
     if (nonChild) return nonChild.id;
     // 3) Sinon, première personne
-    if (people.length > 0) return people[0].id;
+    if (people[0]) return people[0].id;
     // 4) Sinon, vide
     return "";
   }, [people]);
@@ -363,12 +364,13 @@ export const useTransactionForm = ({
   const handleSubmit = (targetIsWaiting: boolean): VariableTransaction | null => {
     const errors: string[] = [];
 
-    // Validation des champs obligatoires
-    if (!label.trim()) errors.push("Le libellé est obligatoire");
-    if (!amount || parseFloat(amount) === 0) errors.push("Le montant est obligatoire et doit être différent de 0");
+    // Validation des champs obligatoires (montant fini, arrondi au centime, borné ; date réelle)
+    const parsedAmount = parseAmountInput(amount);
+    errors.push(...getCommonInputErrors(label, date, parsedAmount));
+    if (parsedAmount === null || parsedAmount === 0) errors.push("Le montant est obligatoire et doit être différent de 0");
     if (!accountId) errors.push("Le compte est obligatoire");
 
-    const totalAmount = Math.abs(parseFloat(amount) || 0);
+    const totalAmount = Math.abs(parsedAmount ?? 0);
     // Pas de fallback sur `beneficiaryId` (valeur par défaut invisible côté UI) : le bénéficiaire
     // doit avoir été explicitement ajouté via le sélecteur pour que la validation soit significative.
     const normalizedBeneficiaryAmounts = selectedBeneficiaryAmounts;
@@ -392,7 +394,7 @@ export const useTransactionForm = ({
     }
 
     // Si erreurs, arrêt de la soumission
-    if (errors.length > 0) {
+    if (errors.length > 0 || parsedAmount === null) {
       setValidationErrors(errors);
       return null;
     }
@@ -400,7 +402,7 @@ export const useTransactionForm = ({
     setValidationErrors([]);
 
     // Construction de la transaction (RPC impose un montant strictement positif)
-    const normalizedAmount = Math.abs(parseFloat(amount));
+    const normalizedAmount = Math.abs(parsedAmount);
     const isRefundTransaction = type === "EXPENSE" && isRefund;
     const finalType: TransactionType = isRefundTransaction ? "INCOME" : type;
     const finalAmount = normalizedAmount;
@@ -552,8 +554,9 @@ export const useTransactionForm = ({
       if (autoSuggestedBeneficiaryIdRef.current) {
         const parsed = Math.abs(parseFloat(newAmount) || 0);
         setSelectedBeneficiaryAmounts((prev) => {
-          if (prev.length === 1 && prev[0].beneficiaryId === autoSuggestedBeneficiaryIdRef.current) {
-            return [{ ...prev[0], amount: parsed }];
+          const first = prev[0];
+          if (prev.length === 1 && first && first.beneficiaryId === autoSuggestedBeneficiaryIdRef.current) {
+            return [{ ...first, amount: parsed }];
           }
           return prev;
         });

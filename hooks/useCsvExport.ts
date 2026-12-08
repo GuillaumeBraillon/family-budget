@@ -96,7 +96,7 @@ export const useCsvExport = () => {
     const link = document.createElement("a");
     if (link.download !== undefined) {
       const url = URL.createObjectURL(blob);
-      const today = new Date().toISOString().split("T")[0];
+      const today = new Date().toISOString().slice(0, 10);
       link.setAttribute("href", url);
       link.setAttribute("download", `${filename}_${today}.csv`);
       link.style.visibility = "hidden";

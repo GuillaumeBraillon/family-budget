@@ -5,9 +5,7 @@ import { useError } from "../../../contexts/ErrorContext";
 import { useCsvExport } from "../../../hooks/useCsvExport";
 import { useOperationsFilters, useOperationsSorting, useOperationsData } from "../../../hooks/operations";
 import { usePeriodNav } from "../../../contexts/PeriodNavigationContext";
-import { useAuth } from "../../../hooks/useAuth";
-import { useBudget } from "../../../hooks/useBudget";
-import { useAdminView } from "../../../contexts/AdminViewContext";
+import { useAdminStatus } from "../../../contexts/AdminViewContext";
 import {
   ExpenseConfig,
   IncomeConfig,
@@ -166,12 +164,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
     }
   };
 
-  const { user } = useAuth();
-  const { authorizedUsers } = useBudget();
-  const { viewAsNonAdmin } = useAdminView();
-  const currentEmail = user?.email;
-  const actualIsAdmin = !!authorizedUsers.find((u) => u.email === currentEmail && !!u.isAdmin);
-  const isAdmin = actualIsAdmin && !viewAsNonAdmin;
+  const { actualIsAdmin, isAdmin } = useAdminStatus();
 
   const handleItemClick = (item: PlannedItem) => {
     // Édition réservée aux admins (silent no-op pour non-admins)
@@ -235,12 +228,12 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
 
   const defaultVarDate = (() => {
     const today = new Date();
-    if (today.getMonth() === currentDate.getMonth() && today.getFullYear() === currentDate.getFullYear()) return today.toISOString().split("T")[0];
-    return new Date().toISOString().split("T")[0];
+    if (today.getMonth() === currentDate.getMonth() && today.getFullYear() === currentDate.getFullYear()) return today.toISOString().slice(0, 10);
+    return new Date().toISOString().slice(0, 10);
   })();
 
   // DRAG & DROP : SYSTÈME ROBUSTE BASÉ SUR ARRAY DETERMINISTE
-  const handleReorder = (item: PlannedItem, oldIndex: number, newIndex: number) => {
+  const handleReorder = (item: PlannedItem, _oldIndex: number, newIndex: number) => {
     try {
       if (onMoveItem && sortKey === "manual") {
         // On passe l'instanceId du drop target (et non un index d'affichage)

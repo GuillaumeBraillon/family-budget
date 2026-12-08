@@ -2,8 +2,6 @@
 
 Application web complète de gestion financière pour couples et familles, développée avec React et TypeScript, hébergée sur Vercel avec base de données Supabase.
 
-![Aperçu Desktop](public/screencapture-desktop-non-admin.png)
-
 ---
 
 ## 📑 Table des matières
@@ -57,11 +55,9 @@ Application web complète de gestion financière pour couples et familles, déve
 
 ### 📱 Aperçu Mobile
 
-L'application est entièrement responsive et conçue comme une PWA (Progressive Web App).
+L'application est entièrement responsive et conçue comme une PWA (Progressive Web App) : installable sur l'écran d'accueil, elle s'ouvre même hors ligne (l'interface s'affiche, les données nécessitent une connexion).
 
-<p align="center">
-  <img src="public/screencapture-mobile.png" width="300" alt="Aperçu Mobile">
-</p>
+> Les captures d'écran ont été retirées en 2.17.0 car elles montraient des données réelles. Toute nouvelle capture doit être faite sur des données fictives.
 
 ---
 
@@ -336,6 +332,7 @@ L'application sera accessible sur `http://localhost:3000`. Le serveur écoute au
 | `npm run lint` / `npm run lint:fix`                                | ESLint (zéro warning toléré) / correction automatique                                                      |
 | `npm run format` / `npm run format:check`                          | Prettier : formatage / vérification                                                                        |
 | `npm test`                                                         | Vitest en mode watch (`npx vitest run` pour une exécution unique)                                          |
+| `npm run test:coverage`                                            | Tests en une exécution + couverture v8 (lancé par la CI, rapport dans `coverage/`)                         |
 | `npm run "check commit"`                                           | Format + lint:fix + tsc + tests (les tests tournent en mode watch)                                         |
 | `npm run supabase:check` / `supabase:link` / `supabase:migrations` | Vérifie le projet Supabase lié, le lie, liste les migrations distantes (CLI Supabase requise)              |
 | `npm run supabase:push:dry` / `supabase:push`                      | Affiche / applique les migrations en attente sur le projet de production lié (`supabase db push --remote`) |
@@ -425,6 +422,8 @@ Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appli
 
 **Soldes des comptes (2.16.0)** : les soldes sont ajustés par la base elle-même (triggers sur `paid_items` et `transfers`), dans la même transaction que l'opération. Le navigateur n'écrit jamais un solde ; une régularisation manuelle passe par la fonction `set_account_balance`, réservée aux administrateurs. Migration : [supabase/migrations/20261208180207_atomic_account_balances.sql](./supabase/migrations/20261208180207_atomic_account_balances.sql), à appliquer avant de déployer la 2.16.0.
 
+**Saisies et accès (2.17.0)** : montants, dates et libellés sont validés dans les formulaires et bornés en base (montant ≤ 1 000 000 €, libellé non vide de 500 caractères au plus) ; la règle pivot de l'épargne (tout virement depuis ou vers l'épargne passe par le compte joint) est aussi appliquée par un trigger. La connexion Google utilise le flux PKCE et l'autorisation est revérifiée au retour sur l'onglet (au plus toutes les 5 minutes). Migration : [supabase/migrations/20261208211040_input_constraints.sql](./supabase/migrations/20261208211040_input_constraints.sql).
+
 Les autres points de sécurité et de fiabilité identifiés sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
 ---
@@ -440,16 +439,17 @@ Les autres points de sécurité et de fiabilité identifiés sont suivis dans [A
 - **Lucide React** : Bibliothèque d'icônes modernes
 - **DnD Kit** : Drag & drop (souris, tactile et clavier)
 - **date-fns** : Utilitaires de dates
-- **PWA** : Manifest et service worker minimal (installation sur l'écran d'accueil)
+- **Inter** : police auto-hébergée (`@fontsource/inter`), aucun appel à Google Fonts
+- **PWA** : Manifest (icônes PNG et `maskable`) et service worker écrit à la main : l'interface reste disponible hors ligne, les données Supabase ne sont jamais mises en cache
 
-Les visualisations sont réalisées en Tailwind. `recharts` figure dans les dépendances mais n'est utilisé par aucun écran affiché.
+Les visualisations sont réalisées en Tailwind, sans bibliothèque de graphiques.
 
 ### Backend & Infrastructure
 
 - **Supabase** : Backend-as-a-Service (PostgreSQL + Auth) ; Supabase Storage n'est pas utilisé
 - **PostgreSQL** : Base de données relationnelle, fonction RPC transactionnelle pour le pointage, triggers d'ajustement des soldes
 - **Row Level Security** : Activée sur toutes les tables (voir la section Sécurité)
-- **Google OAuth** : Authentification via Google Sign-In
+- **Google OAuth** : Authentification via Google Sign-In (flux PKCE)
 
 ### Hébergement & CI/CD
 
@@ -711,18 +711,21 @@ git push -u origin feature/nouvelle-fonction
 
 ### Tests
 
-Les tests Vitest se trouvent dans `tests/` (environnement jsdom). Ils couvrent les règles de calcul (`financeUtils`, budgets, écarts, enveloppe famille), les mappers et l'appel RPC de pointage.
+Les tests Vitest se trouvent dans `tests/` (environnement jsdom). Ils couvrent les règles de calcul (`financeUtils`, budgets, écarts, enveloppe famille), les variations de solde, les mappers, l'appel RPC de pointage, l'autorisation et la validation des saisies. Des seuils de couverture sont fixés dans `vitest.config.ts` pour les fichiers les plus sensibles.
 
 ```bash
 # Tous les tests, une seule exécution
 npx vitest run
+
+# Avec la couverture (comme la CI)
+npm run test:coverage
 
 # Un fichier / un test
 npx vitest run tests/usePlanner.test.ts
 npx vitest run -t "nom du test"
 
 # Vérifications exécutées par la CI
-npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build
+npm run format:check && npm run tsc && npm run lint && npm run test:coverage && npm run build
 
 # Build de production
 npm run build

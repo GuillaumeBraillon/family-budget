@@ -251,8 +251,6 @@ describe("apiCrud - apiSetPaidStatus", () => {
       error: { message: "constraint violation", code: "23514", details: "beneficiary sum exceeds total" },
     });
 
-    const { loggerMock: logger } = vi.hoisted(() => ({ loggerMock: { error: vi.fn() } })) as any;
-
     // On vérifie que la fonction ne throw pas et retourne l'erreur
     const res = await apiSetPaidStatus(baseDetails, baseDetails.instanceId);
     expect(res.error).toBeTruthy();

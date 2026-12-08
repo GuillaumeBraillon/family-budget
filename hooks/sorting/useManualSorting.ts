@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import type { SortOrder } from "../../types";
 
-export type SortOrder = "asc" | "desc";
+export type { SortOrder };
 
 interface UseManualSortingParams<TItem, TSortKey extends string> {
   storageSortKey: string;
@@ -72,8 +73,8 @@ export const useManualSorting = <TItem, TSortKey extends string>({
         sorted.sort((a, b) => {
           const itemAId = getItemId(a);
           const itemBId = getItemId(b);
-          const indexA = sortingMap.has(itemAId) ? sortingMap.get(itemAId)! : Infinity;
-          const indexB = sortingMap.has(itemBId) ? sortingMap.get(itemBId)! : Infinity;
+          const indexA = sortingMap.get(itemAId) ?? Infinity;
+          const indexB = sortingMap.get(itemBId) ?? Infinity;
 
           if (indexA === Infinity && indexB === Infinity) {
             return fallbackManualCompare(a, b);

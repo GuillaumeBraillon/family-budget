@@ -46,10 +46,18 @@ export const usePWAInstall = () => {
       setIsInstallable(true);
     };
 
+    // Application installée (via notre bouton ou le menu du navigateur) : masquer le bouton
+    const installedHandler = () => {
+      setDeferredPrompt(null);
+      setIsInstallable(false);
+    };
+
     window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", installedHandler);
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handler);
+      window.removeEventListener("appinstalled", installedHandler);
     };
   }, []);
 
@@ -57,15 +65,15 @@ export const usePWAInstall = () => {
     if (!deferredPrompt) return;
 
     // Afficher l'invite d'installation
-    deferredPrompt.prompt();
+    await deferredPrompt.prompt();
 
     // Attendre la réponse de l'utilisateur
-    const { outcome } = await deferredPrompt.userChoice;
+    await deferredPrompt.userChoice;
 
-    if (outcome === "accepted") {
-      setDeferredPrompt(null);
-      setIsInstallable(false);
-    }
+    // Un événement beforeinstallprompt ne peut servir qu'une fois : le navigateur
+    // en émettra un nouveau si l'installation redevient possible (refus inclus)
+    setDeferredPrompt(null);
+    setIsInstallable(false);
   };
 
   return { isInstallable, install };

@@ -52,6 +52,7 @@ import {
 } from "../types";
 import { useBudgetBalances, getPaidItemBalanceDeltas } from "./budget/useBudgetBalances";
 import { logger } from "../services/logger";
+import { createDefaultAppSettings } from "../constants/settings";
 import { useBudgetActions } from "./budget/useBudgetActions";
 import {
   fetchInitialData,
@@ -145,12 +146,7 @@ export const useBudget = () => {
     categories: [] as CategoryDef[],
     people: [] as Person[],
     paidItems: {} as Record<string, PaidItemDetails>,
-    settings: {
-      personal_budget_amount: 350,
-      family_variable_budget: 0,
-      period_type: "FIXED_DAYS",
-      period_value: 7,
-    } as AppSettings,
+    settings: createDefaultAppSettings(),
     transfers: [] as Transfer[],
     variableTransactions: [] as VariableTransaction[],
     savedLabels: [] as SavedLabel[],

@@ -22,7 +22,11 @@ export const getSupabaseConfig = () => {
  * Instance initiale du client Supabase.
  */
 const config = getSupabaseConfig();
-export const supabase: SupabaseClient = createClient(config.url || "https://placeholder.supabase.co", config.key || "placeholder");
+// Flux OAuth PKCE : au retour de Google, l'URL ne contient qu'un code à usage unique (échangé
+// contre la session par supabase-js, puis retiré de l'URL), et non les jetons eux-mêmes.
+export const supabase: SupabaseClient = createClient(config.url || "https://placeholder.supabase.co", config.key || "placeholder", {
+  auth: { flowType: "pkce" },
+});
 
 /**
  * Nettoie uniquement le token d'authentification OAuth (session expirée).

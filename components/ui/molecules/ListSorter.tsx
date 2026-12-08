@@ -1,7 +1,8 @@
 import React from "react";
 import { ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import type { SortOrder } from "../../../types";
 
-export type SortOrder = "asc" | "desc";
+export type { SortOrder };
 
 export interface SortOption {
   key: string;

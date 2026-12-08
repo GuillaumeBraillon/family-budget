@@ -46,7 +46,7 @@ export const getDefaultAccountId = (accounts: Account[], filterChecking: boolean
   }
 
   // 3) Sinon, premier compte (peu importe le type)
-  if (accounts.length > 0) return accounts[0].id;
+  if (accounts[0]) return accounts[0].id;
 
   // 4) Sinon, vide
   return "";

@@ -24,6 +24,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { Transfer, Account, AccountType, SavedLabel } from "../../types";
 import { getDefaultAccountId } from "../accounts/getDefaultAccountId";
+import { getCommonInputErrors, parseAmountInput } from "../../services/validation";
 
 /**
  * Props du hook useTransferForm.
@@ -271,9 +272,10 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
   const handleSubmit = (onSuccess: () => void): Transfer | null => {
     const errors: string[] = [];
 
-    // Validation des champs obligatoires
-    if (!label.trim()) errors.push("Le motif est obligatoire");
-    if (!amount || parseFloat(amount) <= 0) errors.push("Le montant est obligatoire et doit être supérieur à 0");
+    // Validation des champs obligatoires (montant fini, arrondi au centime, borné ; date réelle)
+    const parsedAmount = parseAmountInput(amount);
+    errors.push(...getCommonInputErrors(label, date, parsedAmount, "Le motif"));
+    if (parsedAmount === null || parsedAmount <= 0) errors.push("Le montant est obligatoire et doit être supérieur à 0");
     if (!sourceAccountId) errors.push("Le compte source est obligatoire");
     if (!destinationAccountId) errors.push("Le compte de destination est obligatoire");
     if (sourceAccountId === destinationAccountId) errors.push("Le compte source et destination ne peuvent pas être identiques");
@@ -306,7 +308,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
     }
 
     // Si erreurs, arrêt de la soumission
-    if (errors.length > 0) {
+    if (errors.length > 0 || parsedAmount === null) {
       setValidationErrors(errors);
       return null;
     }
@@ -318,7 +320,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
       id: editingTransfer?.id || `tr_${Date.now()}`,
       date,
       label,
-      amount: parseFloat(amount),
+      amount: parsedAmount,
       sourceAccountId,
       destinationAccountId,
       isInterest, // Marquage intérêts/ajustement

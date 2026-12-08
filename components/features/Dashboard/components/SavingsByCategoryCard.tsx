@@ -4,9 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../../ui/Card";
 import { ClickableAmount } from "../../../ui/atoms/ClickableAmount";
 import { ListSorter, SortOrder, SortOption } from "../../../ui/molecules/ListSorter";
 import { FilterDropdown, FilterOption } from "../../../ui/molecules/FilterDropdown";
-import { useAdminView } from "@/contexts/AdminViewContext";
-import { useAuth } from "@/hooks/useAuth";
-import { useBudget } from "@/hooks/useBudget";
+import { useAdminStatus } from "@/contexts/AdminViewContext";
 import { Account, AccountType, CategoryDef, ExpenseConfig, IncomeConfig, PaidItemDetails, VariableTransaction, OperationFilters, Person } from "@/types";
 import { MonthSelector } from "./MonthSelector";
 
@@ -69,12 +67,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
   onNavigateToPlanner,
   onYearChange,
 }) => {
-  const { user } = useAuth();
-  const { authorizedUsers } = useBudget();
-  const { viewAsNonAdmin } = useAdminView();
-  const currentEmail = user?.email;
-  const actualIsAdmin = !!authorizedUsers.find((u) => u.email === currentEmail && !!u.isAdmin);
-  const isAdmin = actualIsAdmin && !viewAsNonAdmin;
+  const { isAdmin } = useAdminStatus();
 
   const [sortKey, setSortKey] = useState<string>("name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -116,13 +109,15 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
         if (!checkingAccountIds.includes(c.accountId)) return false;
         if (c.startMonth && monthKey < c.startMonth) return false;
         if (c.endMonth && monthKey > c.endMonth) return false;
-        return paidItems[`${c.id}-${monthKey}`] && !paidItems[`${c.id}-${monthKey}`].isWaiting;
+        const paid = paidItems[`${c.id}-${monthKey}`];
+        return !!paid && !paid.isWaiting;
       });
       const hasExpense = configs.some((c) => {
         if (!checkingAccountIds.includes(c.accountId)) return false;
         if (c.startMonth && monthKey < c.startMonth) return false;
         if (c.endMonth && monthKey > c.endMonth) return false;
-        return paidItems[`${c.id}-${monthKey}`] && !paidItems[`${c.id}-${monthKey}`].isWaiting;
+        const paid = paidItems[`${c.id}-${monthKey}`];
+        return !!paid && !paid.isWaiting;
       });
       if (hasIncome || hasExpense) flags[m] = true;
     }
@@ -188,19 +183,17 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
       const lookupKey = `${row.id}:${subName.toLowerCase()}`;
       const subCategoryId = subCategoryLookup.get(lookupKey) ?? `unknown-${subName}`;
 
-      if (!row.subCategories[subCategoryId]) {
-        row.subCategories[subCategoryId] = {
-          id: subCategoryId,
-          name: subName,
-          months: new Array(12).fill(0),
-          yearTotal: 0,
-        };
-      }
+      const subRow = (row.subCategories[subCategoryId] ??= {
+        id: subCategoryId,
+        name: subName,
+        months: new Array(12).fill(0),
+        yearTotal: 0,
+      });
 
-      row.months[monthIndex] += amount;
+      row.months[monthIndex] = (row.months[monthIndex] ?? 0) + amount;
       row.yearTotal += amount;
-      row.subCategories[subCategoryId].months[monthIndex] += amount;
-      row.subCategories[subCategoryId].yearTotal += amount;
+      subRow.months[monthIndex] = (subRow.months[monthIndex] ?? 0) + amount;
+      subRow.yearTotal += amount;
     };
 
     for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
@@ -218,7 +211,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
         const category = categoryByName.get(categoryName);
         const subCategory = paid.subCategory || incomeConfig.subCategory;
 
-        const paidBeneficiaryId = paid.beneficiaryAmounts && paid.beneficiaryAmounts.length > 0 ? paid.beneficiaryAmounts[0].beneficiaryId : undefined;
+        const paidBeneficiaryId = paid.beneficiaryAmounts?.[0]?.beneficiaryId;
         const bId = paidBeneficiaryId || incomeConfig.beneficiaryId;
 
         if (paid.type === "EXPENSE" || category?.type === "EXPENSE" || paid.isRefund) {
@@ -239,7 +232,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
         const categoryName = paid.category || expenseConfig.category;
         const subCategory = paid.subCategory || expenseConfig.subCategory;
 
-        const paidBeneficiaryId = paid.beneficiaryAmounts && paid.beneficiaryAmounts.length > 0 ? paid.beneficiaryAmounts[0].beneficiaryId : undefined;
+        const paidBeneficiaryId = paid.beneficiaryAmounts?.[0]?.beneficiaryId;
         const bId = paidBeneficiaryId || expenseConfig.beneficiaryId;
 
         addValues(monthIndex, categoryName, subCategory, "EXPENSE", paid.amount, expenseConfig.accountId, bId);
@@ -430,7 +423,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
                         </div>
                       </td>
                       {activeMonthIndexes.map((mIndex) => {
-                        const amount = row.months[mIndex];
+                        const amount = row.months[mIndex] ?? 0;
                         const cellDate = new Date(year, mIndex, 1);
                         return (
                           <td key={`p-cell-${row.id}-${mIndex}`} className={`px-3 py-3 text-right border-r border-slate-200 ${colorClass}`}>
@@ -463,7 +456,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
                         <tr key={`sub-${row.id}-${subCat.id}`} className="hover:bg-slate-50/50 transition-colors group text-[11px]">
                           <td className="px-8 py-2 border-r border-slate-100 italic text-slate-600 bg-white">↳ {subCat.name}</td>
                           {activeMonthIndexes.map((mIndex) => {
-                            const subAmount = subCat.months[mIndex];
+                            const subAmount = subCat.months[mIndex] ?? 0;
                             const cellDate = new Date(year, mIndex, 1);
                             return (
                               <td

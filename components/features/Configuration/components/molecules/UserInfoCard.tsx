@@ -1,6 +1,7 @@
 import React from "react";
 import { UserCircle, Mail, Calendar, Shield } from "lucide-react";
 import { Session } from "@supabase/supabase-js";
+import { getSafeAvatarUrl } from "../../../../../services/avatarUtils";
 
 interface UserInfoCardProps {
   session: Session | null;
@@ -24,7 +25,7 @@ export const UserInfoCard: React.FC<UserInfoCardProps> = ({ session }) => {
 
   const { user } = session;
   const userName = user.user_metadata?.full_name || user.user_metadata?.name;
-  const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture;
+  const avatarUrl = getSafeAvatarUrl(user.user_metadata?.avatar_url || user.user_metadata?.picture);
 
   const createdAt = user.created_at
     ? new Date(user.created_at).toLocaleDateString("fr-FR", {
@@ -55,7 +56,7 @@ export const UserInfoCard: React.FC<UserInfoCardProps> = ({ session }) => {
         {/* Avatar & Nom */}
         {(avatarUrl || userName) && (
           <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
-            {avatarUrl && <img src={avatarUrl} alt="Avatar" className="w-12 h-12 rounded-full border-2 border-slate-200" />}
+            {avatarUrl && <img src={avatarUrl} alt="Avatar" referrerPolicy="no-referrer" className="w-12 h-12 rounded-full border-2 border-slate-200" />}
             {userName && (
               <div>
                 <div className="text-xs font-medium text-slate-500">Nom complet</div>

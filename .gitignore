@@ -27,3 +27,6 @@ dist-ssr
 # Architecture cleanup backups
 backup_*
 backup_manual
+
+# Rapports de couverture (npm run test:coverage)
+coverage/

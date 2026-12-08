@@ -78,18 +78,20 @@ export const ClickableAmount: React.FC<ClickableAmountProps> = ({ children, date
 
   const isClickable = typeof onNavigate === "function" && !!date;
 
-  const handleClick = (e: React.MouseEvent) => {
-    if (!isClickable) return;
+  // Commun au clic et au clavier
+  const navigate = (e: React.SyntheticEvent) => {
+    if (!isClickable || !date) return;
     e.stopPropagation();
-    onNavigate?.(date as Date, mergedFilters, weekNumber);
+    onNavigate?.(date, mergedFilters, weekNumber);
   };
+
+  const handleClick = (e: React.MouseEvent) => navigate(e);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!isClickable) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      // Reuse handleClick semantics
-      (handleClick as unknown as (ev: React.MouseEvent) => void)(e as unknown as React.MouseEvent);
+      navigate(e);
     }
   };
 

@@ -16,18 +16,18 @@ The last full audit is `AUDIT_2026-12-08.md`. It lists known security and data-i
 
 Versions as installed on 2026-12-08 (`package.json` / `package-lock.json`).
 
-| Area         | What is used                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI           | React 19.2, react-dom 19.2, Tailwind CSS 3.4 (PostCSS 8.5 + Autoprefixer), lucide-react 0.575 icons                                                                                   |
-| Drag & drop  | @dnd-kit/core 6.3, @dnd-kit/sortable 10.0, @dnd-kit/utilities 3.2 (pointer + keyboard sensors)                                                                                        |
-| Dates        | date-fns 4.1 (lightly used; most date code is hand-written)                                                                                                                           |
-| Charts       | Hand-made Tailwind `div` bars. `recharts` 3.7 is a dependency but only `components/features/Analytics/charts/AnnualExpensesCard.tsx` imports it, and that component is never rendered |
-| Backend      | @supabase/supabase-js 2.97: Postgres, Auth (Google OAuth), RLS, RPCs, balance triggers. Supabase Storage is **not** used                                                              |
-| Build        | Vite 7.3, @vitejs/plugin-react 5.1, TypeScript 5.9                                                                                                                                    |
-| Quality      | ESLint 10 (flat config through `FlatCompat`, typescript-eslint 8, react, react-hooks 7), Prettier 3.8                                                                                 |
-| Tests        | Vitest 4.0, jsdom 28, @testing-library/react 14 (officially React 18 only), @testing-library/jest-dom                                                                                 |
-| PWA          | `public/manifest.json` + hand-written `public/sw.js` (no caching), registered inline in `index.html`                                                                                  |
-| Hosting / CI | Vercel (Git integration, no `vercel.json`), GitHub Actions `ci.yml` + `release.yml`                                                                                                   |
+| Area         | What is used                                                                                                                                                                                                                                                                                  |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UI           | React 19.3, react-dom 19.3, Tailwind CSS 3.4 (PostCSS 8.5 + Autoprefixer), lucide-react 0.575 icons, Inter self-hosted through @fontsource/inter (latin subset, imported in `index.tsx`)                                                                                                      |
+| Drag & drop  | @dnd-kit/core 6.3, @dnd-kit/sortable 10.0, @dnd-kit/utilities 3.2 (pointer + keyboard sensors)                                                                                                                                                                                                |
+| Dates        | date-fns 4.4 (lightly used; most date code is hand-written)                                                                                                                                                                                                                                   |
+| Charts       | Hand-made Tailwind `div` bars, no chart library (`recharts` was removed in 2.17.0)                                                                                                                                                                                                            |
+| Backend      | @supabase/supabase-js 2.120: Postgres, Auth (Google OAuth, PKCE flow), RLS, RPCs, triggers. Supabase Storage is **not** used                                                                                                                                                                  |
+| Build        | Vite 7.3, @vitejs/plugin-react 5.1, TypeScript 5.9                                                                                                                                                                                                                                            |
+| Quality      | ESLint 10 (flat config through `FlatCompat`, typescript-eslint 8, react, react-hooks 7), Prettier 3.8                                                                                                                                                                                         |
+| Tests        | Vitest 4.0, @vitest/coverage-v8 4.0, jsdom 28, @testing-library/react 14 (officially React 18 only), @testing-library/jest-dom                                                                                                                                                                |
+| PWA          | `public/manifest.json` (PNG `any` + `maskable` icons, SVG) + hand-written `public/sw.js`: network-first app shell, cache-first `/assets/`, cross-origin (Supabase) requests never intercepted. Registered inline in `index.html`. Bump `CACHE_NAME` in `sw.js` when the caching logic changes |
+| Hosting / CI | Vercel (Git integration, no `vercel.json`), GitHub Actions `ci.yml` + `release.yml`                                                                                                                                                                                                           |
 
 ## Commands
 
@@ -35,7 +35,7 @@ Requires **Node ≥ 20.19** (Vite 7, ESLint 10, jsdom 28). Install with `npm ins
 
 ```bash
 npm run dev               # Vite dev server on port 3000, listening on 0.0.0.0 (vite.config.ts)
-npm run build             # production build (single ~1 MB chunk, no code splitting)
+npm run build             # production build (single ~1.1 MB chunk, no code splitting)
 npm run preview           # serve dist/
 npm run tsc               # type check (tsc --noEmit)
 npm run lint              # eslint, --max-warnings 0 (tests/ are ignored by eslint)
@@ -45,11 +45,12 @@ npm run "check commit"    # format + lint:fix + tsc + `npm run test` (script nam
 npx vitest run                                # all tests once (`npm test` starts watch mode)
 npx vitest run tests/usePlanner.test.ts       # one file
 npx vitest run -t "nom du test"               # by test name
+npm run test:coverage                         # all tests once + v8 coverage (what CI runs); report in coverage/ (gitignored)
 ```
 
-`npm run test:ui` needs `@vitest/ui`, which is not installed.
+`vitest.config.ts` sets per-file coverage thresholds on `services/financeUtils.ts`, `hooks/budget/useBudgetBalances.ts`, `services/apiMappers.ts` and `services/avatarUtils.ts`: lowering coverage there fails CI.
 
-CI (`.github/workflows/ci.yml`, Node 22, npm cache) runs `npm ci --legacy-peer-deps`, then `format:check`, `tsc`, `lint`, `npx vitest run` and `npm run build`. Run the same five checks before you consider a change done: `npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build`. Tests live only in `tests/**/*.test.ts(x)` (jsdom, globals, `@testing-library/react`). `vitest.config.ts` does not reuse the Vite config, so the `@/` alias is not available in tests.
+CI (`.github/workflows/ci.yml`, Node 22, npm cache) runs `npm ci --legacy-peer-deps`, then `format:check`, `tsc`, `lint`, `npm run test:coverage` and `npm run build`. Run the same five checks before you consider a change done: `npm run format:check && npm run tsc && npm run lint && npm run test:coverage && npm run build`. Tests live only in `tests/**/*.test.ts(x)` (jsdom, globals, `@testing-library/react`). `vitest.config.ts` does not reuse the Vite config, so the `@/` alias is not available in tests.
 
 **CI state:** CI was red from 2026-08-26 to 2.16.1 (2026-12-08), when it was fixed: lockfile resynced, `.prettierignore` added (`package-lock.json`, `supabase/.temp/`, `.claude/`, `dist/`), Node globals for `scripts/**/*.cjs` in `eslint.config.cjs`. Keep it green: after changing dependencies, commit the `package-lock.json` produced by `npm install --legacy-peer-deps`, otherwise `npm ci` fails.
 
@@ -85,9 +86,9 @@ hooks/
   usePlanner.ts                   builds monthly PlannedItem[] from configs
   accounts/ balances/ dashboard/ filterBar/ operations/ sorting/ transactions/ transfers/   domain hooks
   useAuth.ts, useAuthorization.ts, useAppNavigation.ts, usePeriodNavigation.ts, useCsvExport.ts, usePWAInstall.ts…
-contexts/                         AdminViewContext, ErrorContext, PeriodNavigationContext
-constants/navigation.ts           view order (also used by swipe navigation)
-services/                         supabase client, api (reads), apiCrud (writes/RPC), apiMappers, dbTypes, financeUtils, changelogParser, logger, errorFormatter
+contexts/                         AdminViewContext (view-as-non-admin toggle + useAdminStatus), ErrorContext, PeriodNavigationContext
+constants/                        navigation.ts (view order, also used by swipe navigation), settings.ts (createDefaultAppSettings)
+services/                         supabase client, api (reads), apiCrud (writes/RPC), apiMappers, dbTypes; pure helpers: financeUtils, validation, avatarUtils, changelogParser, logger, errorFormatter
 tests/                            Vitest suites (logic only, no component tests)
 supabase/                         config.toml (local stack) + migrations/
 startup/                          database_complete.sql (bootstrap) + deployment guides
@@ -113,7 +114,8 @@ hooks/useBudget.ts  ← single source of truth, exposes state + `actions.*`
 App.tsx → views receive data/actions as props → feature hooks (hooks/<domain>/) derive view state
 ```
 
-- Components never call Supabase or `services/*` directly. Everything goes through `useBudget().actions`, which mutates and then calls `loadData(true)` (a silent full reload of every table).
+- Components never call Supabase, `services/api.ts` or `services/apiCrud.ts` directly (pure helpers such as `financeUtils`, `validation`, `avatarUtils` and `logger` are fine). Everything goes through `useBudget().actions`, which mutates and then calls `loadData(true)` (a silent full reload of every table).
+- Only `App.tsx` calls `useBudget()`. Each call holds its own copy of the state and fetches all 13 tables on mount, so a component that needs data gets it through props, and one that needs the admin status uses `useAdminStatus()`.
 - **Account balances are stored values, adjusted by the database.** Since 2.16.0 (migration `20261208180207_atomic_account_balances.sql`), AFTER triggers on `paid_items` and `transfers` adjust `accounts.current_balance` in the same transaction as the write, from the OLD/NEW rows: EXPENSE subtracts, INCOME adds (whatever `is_waiting`), a transfer debits the source and credits the destination. A cascade delete from an account or person does not touch other balances. The client never writes a balance: `useBudgetBalances` only computes deltas for the optimistic display (`setPaidStatus`) and re-reads accounts afterwards; other money mutations reload. `authenticated` has no `UPDATE` on `accounts.current_balance` (column privileges); `apiUpsertAccount` updates the other columns and sends the balance only when inserting a new account. A manual correction goes through the admin-only RPC `set_account_balance` (`apiSetAccountBalance`, Balances view). A new table that moves money needs its own trigger, not client code. Applied to production on 2026-12-08 and verified.
 - Snake/camel conversion happens only in `apiMappers.ts`. A new DB column needs changes in `dbTypes.ts`, `apiMappers.ts` and `types.ts`, plus mapper tests (`tests/apiMappers.test.ts`). `dbTypes.ts` is hand-written (no `supabase gen types`) and the client is untyped, so the compiler will not catch a wrong column name in a `select()` string.
 - Marking an item as paid uses the RPC `upsert_paid_item_atomic`, called in `apiCrud.ts`.
@@ -125,19 +127,19 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 - **Configs vs instances**: `ExpenseConfig` / `IncomeConfig` are recurring rules. `hooks/usePlanner.ts` builds the month's `PlannedItem[]` from them, plus `VariableTransaction`s and `PaidItemDetails`. An instance id is `{configId}-YYYY-MM`, and that key links it to `paid_items`. Periods within a month depend on `settings.period_type`.
 - **Budget exclusions**: internal transfers (`category === "Virement Interne"`) and `subCategory === "Intérêts"` are excluded through `isBudgetExcluded` in `services/financeUtils.ts`. The same file holds the extra/standard split and the beneficiary-share helpers (`resolveBeneficiaryAmounts`, `getBeneficiaryStandardShare`, …). Reuse them instead of recomputing.
 - **Flags**: `isExtra` (outside the budget), `isSalary` (excluded from analytics; also exists on variable transactions), `isRefund`.
-- **Savings pivot rule** (`hooks/transfers/useTransferForm.ts`): a transfer from a savings account must go to the joint account, and a transfer into savings must come from the joint account. It is enforced only in the client.
+- **Savings pivot rule** (`hooks/transfers/useTransferForm.ts`): a transfer from a savings account must go to the joint account, and a transfer into savings must come from the joint account. It is enforced in the client and, since 2.17.0, by the BEFORE trigger `trg_transfers_check_savings_pivot` (skipped when an UPDATE keeps both accounts, so legacy non-compliant transfers can still be renamed).
 - **Filters** (`hooks/filterBar/useFilterBarLogic.tsx`, `hooks/operations/*`): a filter that is active but empty (everything unchecked) excludes **all** results. Category options are limited to the current month.
 - **Projects**: `projects` table, `paid_items.project_id`; managed in Configuration (`ProjectManager`), costs shown in Analytics (`ProjectsCostCard`).
-- **Admin vs non-admin**: a user is admin when their `authorized_users` row has `isAdmin`. `AdminViewContext` adds a "view as non-admin" mode. Editing and drag-and-drop reordering must check the effective admin status. Swipe navigation (`useAppNavigation`) currently walks every view without an admin filter.
+- **Admin vs non-admin**: a user is admin when their `authorized_users` row has `isAdmin`. `App.tsx` computes it once (`currentUserIsAdmin`) and provides it through `AdminStatusProvider`; components read `useAdminStatus()`, which returns `actualIsAdmin` (real rights) and `isAdmin` (false in the "view as non-admin" mode of `AdminViewContext`). Editing must check `isAdmin`; drag-and-drop reordering in Operations uses `actualIsAdmin`. Swipe navigation (`useAppNavigation`) currently walks every view without an admin filter.
 - Shared contexts: `ErrorContext` (`useError().showError(err, "contexte")` in handlers; no `alert`/`console.error`), `PeriodNavigationContext` (the month, scope and week stay the same across views).
 - The tags system was removed. Do not reintroduce it.
 
 ### Supabase data model and RLS
 
-- 13 tables in `public`: `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`. Ids are `text`. Amounts are unscaled `numeric`.
+- 13 tables in `public`: `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`. Ids are `text`. Amounts are unscaled `numeric`. Since 2.17.0 (migration `20261208211040_input_constraints.sql`), `NOT VALID` CHECK constraints bound `paid_items.amount` (> 0, ≤ 1,000,000), `transfers.amount` (≤ 1,000,000) and both labels (trimmed length 1–500); existing rows were not re-checked. Applied to production on 2026-12-08.
 - Single-tenant: no household or user column. Settings are one `app_settings` row with `id = 'global'`. `accounts.owner_id` points to `people`, not to `auth.users`.
 - Many foreign keys are `ON DELETE CASCADE` towards `people` and `accounts`: deleting a person deletes their accounts and all related paid items, rules and transfers.
-- RPC: `upsert_paid_item_atomic` (SECURITY INVOKER, `search_path = public`, so RLS applies: admins only) and `set_account_balance(p_account_id, p_balance)` (SECURITY DEFINER, checks `is_admin_user()`). Balance triggers: `trg_paid_items_sync_account_balance`, `trg_transfers_sync_account_balance`, through the internal `apply_account_balance_delta` (not executable by API roles). Authorization helpers: `is_allowed_user()`, `is_admin_user()` and `touch_authorized_user_login(p_name, p_avatar_url)` (SECURITY DEFINER, empty `search_path`). `suggest_category_from_label` is called by `hooks/useCategoryAutoSuggest.ts` but is not defined anywhere in the repo.
+- RPC: `upsert_paid_item_atomic` (SECURITY INVOKER, `search_path = public`, so RLS applies: admins only) and `set_account_balance(p_account_id, p_balance)` (SECURITY DEFINER, checks `is_admin_user()`). Balance triggers: `trg_paid_items_sync_account_balance`, `trg_transfers_sync_account_balance`, through the internal `apply_account_balance_delta` (not executable by API roles). Authorization helpers: `is_allowed_user()`, `is_admin_user()` and `touch_authorized_user_login(p_name, p_avatar_url)` (SECURITY DEFINER, empty `search_path`). Input trigger: `trg_transfers_check_savings_pivot` → `transfers_check_savings_pivot()` (BEFORE INSERT OR UPDATE on `transfers`, raises SQLSTATE 23514, not executable by API roles). `suggest_category_from_label` is called by `hooks/useCategoryAutoSuggest.ts` but is not defined anywhere in the repo.
 - **RLS (since 2.15.0, migration `supabase/migrations/20261208173704_secure_rls_whitelist.sql`):**
   - the 12 business tables: `SELECT` for approved users (`(SELECT public.is_allowed_user())`), `INSERT`/`UPDATE`/`DELETE` for approved admins (`(SELECT public.is_admin_user())`);
   - `authorized_users`: a user reads only their own row and may insert only their own pending request (`is_allowed = false`, `is_admin = false`); admins read all rows and are the only ones who update or delete;
@@ -147,11 +149,12 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 
   So a non-admin is read-only at the database level: any write from a non-admin session fails with an RLS error. Keep hiding write actions in the UI, and give every new table the same four policies (migration + `database_complete.sql`). It was applied to production on 2026-12-08 and verified (anonymous requests get `401 permission denied` on all 13 tables).
 
-- New users: on first Google login, `useAuthorization` inserts `{ email, is_allowed: false }` into `authorized_users`; an admin approves them in Configuration > Users. Last login is recorded through the RPC `touch_authorized_user_login`, never by a direct `UPDATE`. The admin role cannot be granted from the UI: set `is_admin = true` in SQL. At least one row must have `is_allowed` and `is_admin`, otherwise nobody can write.
+- New users: on first Google login, `useAuthorization` inserts `{ email, is_allowed: false }` into `authorized_users`; an admin approves them in Configuration > Users. Last login is recorded through the RPC `touch_authorized_user_login`, never by a direct `UPDATE`. `useAuthorization` re-reads the user's row when the tab becomes visible or focused, at most every 5 minutes (`AUTHORIZATION_REVALIDATE_INTERVAL_MS`): `PGRST116` (no row) revokes access, any other error keeps the current state. OAuth uses the PKCE flow (`services/supabase.ts`); the redirect URL is the app origin. The admin role cannot be granted from the UI: set `is_admin = true` in SQL. At least one row must have `is_allowed` and `is_admin`, otherwise nobody can write.
 
 ### Conventions
 
 - No `any` and no unjustified casts. Do not declare sub-components inside a component body. Views must handle `loading` and `error`.
+- `tsconfig.json` enables `noUncheckedIndexedAccess`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch` and `noImplicitOverride`. Indexed reads are `T | undefined`: use `map[k] ??= init`, a local variable plus a guard, `.at(-1)` or destructuring defaults rather than `!`. Prefix an unused callback parameter with `_`.
 - If you change a calculation rule, add or update Vitest tests. If you touch operations or filters, check the Standard, Extra and Salary cases and the active-but-empty case.
 - Files: components in PascalCase `.tsx`, hooks `useXxx.ts` grouped by domain under `hooks/<domain>/` (most domains have an `index.ts` barrel), services in camelCase. Components are almost all `React.FC<XxxProps>` with a named export.
 - Styling: Tailwind utility classes only; icons from `lucide-react`. Prettier: printWidth 160, double quotes.
@@ -161,12 +164,11 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 ## Known pitfalls
 
 - **Dates:** `new Date().toISOString().split("T")[0]` returns the UTC date, which is yesterday in France between midnight and 01:00/02:00. Several views still do this. Build local `YYYY-MM-DD` strings from `getFullYear/getMonth/getDate` in new code. `new Date("YYYY-MM-DD")` parses as UTC midnight.
-- **Money:** amounts are JS floats; there is no central rounding or currency formatter (`toFixed(2) + " €"` and `toLocaleString` coexist). Round to cents before persisting.
+- **Money:** amounts are JS floats; there is no central currency formatter (`toFixed(2) + " €"` and `toLocaleString` coexist). Parse and validate form input with `services/validation.ts` (`parseAmountInput` rounds to cents, `getCommonInputErrors`, `isValidDateKey`); its limits (1,000,000 €, 200-char labels) are stricter than the database constraints.
 - **Bootstrap SQL is out of sync** with the code and the production schema: `public.transaction_type` is used but never created, and `people.display_order`, `transfers.is_interest`, `saved_labels.is_extra/is_refund` and `suggest_category_from_label` are missing. The base migration `supabase/migrations/20260830113931_remote_schema.sql` is empty. When you add a DB change, do not assume `database_complete.sql` reflects production.
 - `apiUpsertCategory` deletes then re-inserts sub-categories without a transaction, and skips the delete when the list is empty.
 - `loadData` has no request ordering; two quick mutations can resolve out of order.
 - Releases: pushing a `vX.Y.Z` tag yourself makes `release.yml` skip the release. Let the workflow create tags.
-- `index.html` still contains an unused esm.sh `importmap` and `metadata.json` is unused; both are Google AI Studio leftovers.
 - The GitHub repository is public. The production Supabase project ref is in `package.json`. Never commit keys, `.env`, or screenshots with real data.
 
 ## Do not

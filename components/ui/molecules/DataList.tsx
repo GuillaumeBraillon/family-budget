@@ -1,8 +1,6 @@
 import React from "react";
 import { Plus, Calendar } from "lucide-react";
-import { useAuth } from "../../../hooks/useAuth";
-import { useBudget } from "../../../hooks/useBudget";
-import { useAdminView } from "../../../contexts/AdminViewContext";
+import { useAdminStatus } from "../../../contexts/AdminViewContext";
 
 interface DataListProps {
   title: string;
@@ -25,12 +23,7 @@ export const DataList: React.FC<DataListProps> = ({
   className = "",
   headerActions,
 }) => {
-  const { user } = useAuth();
-  const { authorizedUsers } = useBudget();
-  const { viewAsNonAdmin } = useAdminView();
-  const currentEmail = user?.email;
-  const actualIsAdmin = !!authorizedUsers.find((u) => u.email === currentEmail && !!u.isAdmin);
-  const isAdmin = actualIsAdmin && !viewAsNonAdmin;
+  const { isAdmin } = useAdminStatus();
 
   return (
     <div className={`bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col ${className}`}>

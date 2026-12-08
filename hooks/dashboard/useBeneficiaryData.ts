@@ -168,8 +168,8 @@ export const useBeneficiaryData = ({
 
           const isSalary = inc.isSalary || false;
           resolveBeneficiaryAmounts(paid).forEach((ba) => {
-            if (!beneficiariesMap[ba.beneficiaryId]) return;
             const b = beneficiariesMap[ba.beneficiaryId];
+            if (!b) return;
             if (isSalary) b.income.salaries += ba.amount;
             else b.income.recurring += ba.amount;
             b.income.total += ba.amount;
@@ -194,8 +194,8 @@ export const useBeneficiaryData = ({
           // Remboursements : Réduire les dépenses au lieu d'augmenter revenus
           if (isRefund(vt.category)) {
             resolveBeneficiaryAmounts(vt).forEach((ba) => {
-              if (!beneficiariesMap[ba.beneficiaryId]) return;
               const b = beneficiariesMap[ba.beneficiaryId];
+              if (!b) return;
               const ratio = vt.amount > 0 ? ba.amount / vt.amount : 0;
               b.expenses.variableStandard -= standardAmount * ratio;
               b.expenses.variableExtra -= extraAmount * ratio;
@@ -204,8 +204,8 @@ export const useBeneficiaryData = ({
             });
           } else {
             resolveBeneficiaryAmounts(vt).forEach((ba) => {
-              if (!beneficiariesMap[ba.beneficiaryId]) return;
               const b = beneficiariesMap[ba.beneficiaryId];
+              if (!b) return;
               b.income.variable += ba.amount;
               b.income.total += ba.amount;
             });
@@ -222,9 +222,10 @@ export const useBeneficiaryData = ({
           if (isBudgetExcluded(paid)) return;
 
           resolveBeneficiaryAmounts(paid).forEach((ba) => {
-            if (!beneficiariesMap[ba.beneficiaryId]) return;
-            beneficiariesMap[ba.beneficiaryId].expenses.recurring += ba.amount;
-            beneficiariesMap[ba.beneficiaryId].expenses.total += ba.amount;
+            const b = beneficiariesMap[ba.beneficiaryId];
+            if (!b) return;
+            b.expenses.recurring += ba.amount;
+            b.expenses.total += ba.amount;
           });
         });
 
@@ -244,8 +245,8 @@ export const useBeneficiaryData = ({
           const extraTotal = getExtraAmount(vt);
 
           resolveBeneficiaryAmounts(vt).forEach((ba) => {
-            if (!beneficiariesMap[ba.beneficiaryId]) return;
             const b = beneficiariesMap[ba.beneficiaryId];
+            if (!b) return;
             const ratio = vt.amount > 0 ? ba.amount / vt.amount : 0;
             b.expenses.variableStandard += standardTotal * ratio;
             b.expenses.variableExtra += extraTotal * ratio;

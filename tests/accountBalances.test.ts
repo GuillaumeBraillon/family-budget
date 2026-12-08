@@ -80,7 +80,7 @@ describe("applyBalanceDeltas", () => {
   it("arrondit au centime et ne touche pas aux autres comptes", () => {
     const accounts = [account("a1", 0.1), account("a2", 10)];
     const result = applyBalanceDeltas(accounts, { a1: 0.2 });
-    expect(result[0].currentBalance).toBe(0.3);
+    expect(result[0]?.currentBalance).toBe(0.3);
     expect(result[1]).toBe(accounts[1]);
   });
 
@@ -104,7 +104,7 @@ describe("useBudgetBalances", () => {
   it("applyOptimisticDeltas met à jour l'affichage sans appel réseau", () => {
     const { result } = renderBalances([account("a1", 100)]);
     act(() => result.current.applyOptimisticDeltas({ a1: -25.5 }));
-    expect(result.current.data.accounts[0].currentBalance).toBe(74.5);
+    expect(result.current.data.accounts[0]?.currentBalance).toBe(74.5);
     expect(fetchAccountsMock).not.toHaveBeenCalled();
   });
 
@@ -112,7 +112,7 @@ describe("useBudgetBalances", () => {
     fetchAccountsMock.mockResolvedValue([account("a1", 42)]);
     const { result } = renderBalances([account("a1", 100)]);
     await act(() => result.current.refreshAccountBalances());
-    expect(result.current.data.accounts[0].currentBalance).toBe(42);
+    expect(result.current.data.accounts[0]?.currentBalance).toBe(42);
   });
 
   it("une relecture plus ancienne n'écrase pas une mise à jour optimiste plus récente", async () => {
@@ -130,7 +130,7 @@ describe("useBudgetBalances", () => {
       await refresh;
     });
 
-    expect(result.current.data.accounts[0].currentBalance).toBe(90);
+    expect(result.current.data.accounts[0]?.currentBalance).toBe(90);
   });
 });
 

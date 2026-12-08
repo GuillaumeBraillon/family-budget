@@ -30,6 +30,9 @@ export const useAccountBalancesAtDate = (
     const ensure = (id: string) => {
       if (deltas[id] === undefined) deltas[id] = 0;
     };
+    const add = (id: string, amount: number) => {
+      deltas[id] = (deltas[id] ?? 0) + amount;
+    };
 
     // 1. PaidItems pointés (hors en attente) postérieurs à la date de coupure
     Object.values(paidItems).forEach((item) => {
@@ -37,8 +40,8 @@ export const useAccountBalancesAtDate = (
       if (item.paymentDate <= cutoffKey) return;
       if (item.isWaiting) return;
       ensure(item.accountId);
-      if (item.type === "EXPENSE") deltas[item.accountId] += item.amount;
-      if (item.type === "INCOME") deltas[item.accountId] -= item.amount;
+      if (item.type === "EXPENSE") add(item.accountId, item.amount);
+      if (item.type === "INCOME") add(item.accountId, -item.amount);
     });
 
     // 2. VariableTransactions pointées (hors en attente et hors virements internes) postérieures
@@ -47,8 +50,8 @@ export const useAccountBalancesAtDate = (
       if (tx.isWaiting) return;
       if (tx.category === "Virement Interne") return;
       ensure(tx.accountId);
-      if (tx.type === "EXPENSE") deltas[tx.accountId] += tx.amount;
-      if (tx.type === "INCOME") deltas[tx.accountId] -= tx.amount;
+      if (tx.type === "EXPENSE") add(tx.accountId, tx.amount);
+      if (tx.type === "INCOME") add(tx.accountId, -tx.amount);
     });
 
     // 3. Transfers postérieurs
@@ -56,8 +59,8 @@ export const useAccountBalancesAtDate = (
       if (t.date <= cutoffKey) return;
       ensure(t.sourceAccountId);
       ensure(t.destinationAccountId);
-      deltas[t.sourceAccountId] += t.amount;
-      deltas[t.destinationAccountId] -= t.amount;
+      add(t.sourceAccountId, t.amount);
+      add(t.destinationAccountId, -t.amount);
     });
 
     return accounts.map((acc) => ({

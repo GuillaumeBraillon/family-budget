@@ -51,7 +51,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     // Log l'erreur avec détails
     logger.error("🔥 React Error Boundary a capturé une erreur:", {
       error: error.message,
@@ -78,7 +78,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     this.setState({ showDetails: !this.state.showDetails });
   };
 
-  render() {
+  override render() {
     if (this.state.hasError && this.state.error) {
       return (
         <ErrorDisplay

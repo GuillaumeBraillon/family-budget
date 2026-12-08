@@ -7,6 +7,56 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.17.0] - 2026-12-08
+
+### 🔒 Sécurité
+
+- **Connexion Google en PKCE** : le client Supabase utilise le flux `pkce` (code échangé contre la session) au lieu du flux implicite (jetons dans l'URL). Les URL de redirection déclarées dans Supabase restent les mêmes (origine de l'application).
+- **Autorisation revérifiée** : l'accès est relu dans `authorized_users` au retour sur l'onglet (`visibilitychange`, `focus`), au plus toutes les 5 minutes. Un utilisateur dont l'accès est retiré bascule sur l'écran « non autorisé » sans se reconnecter ; une erreur réseau conserve l'état courant. La vérification est aussi refaite quand l'email de session change.
+- **Avatars filtrés** : seules les URL HTTPS de `*.googleusercontent.com` sont affichées (`services/avatarUtils.ts`), avec `referrerPolicy="no-referrer"`.
+- **Captures d'écran retirées** du dépôt public (`public/screencapture-*.png`) : elles montraient des noms, des banques et des montants réels. Elles restent dans l'historique git.
+
+### 🛡️ Validation des saisies
+
+- **Formulaires** (transactions variables, virements) : montant fini, strictement positif, au plus 1 000 000 € et arrondi au centime ; date calendaire valide ; libellé de 200 caractères au plus (`services/validation.ts`).
+- **Contraintes en base** (`NOT VALID` : les lignes existantes ne sont pas revérifiées) : montant des pointages et des virements entre 0 et 1 000 000 €, libellé non vide et de 500 caractères au plus.
+- **Règle pivot de l'épargne appliquée en base** : un trigger `BEFORE INSERT OR UPDATE` sur `transfers` refuse un virement depuis ou vers un compte épargne qui ne passe pas par le compte joint. Modifier le libellé d'un ancien virement non conforme reste possible.
+- **Index** sur `saved_labels.account_id` et `saved_labels.beneficiary_id`.
+- **Migration** : `supabase/migrations/20261208211040_input_constraints.sql`, reportée dans `startup/database_complete.sql` (section 3.3).
+
+### 📱 PWA
+
+- **Icônes réparées** : `icon-192.png` et `icon-512.png` étaient corrompues ; elles sont régénérées, avec une icône `maskable` et une `apple-touch-icon` (180 px).
+- **Mode hors ligne minimal** : le service worker garde l'application en cache (réseau d'abord pour les pages, cache d'abord pour `/assets/`). Les requêtes Supabase ne sont jamais mises en cache.
+- **Installation** : le bouton disparaît après installation (`appinstalled`) et après un refus.
+
+### ⚡ Performances
+
+- **Un seul chargement des données** : 7 composants appelaient `useBudget()` pour connaître le statut admin, ce qui relançait chacun le chargement complet des 13 tables. Ils lisent désormais `useAdminStatus()` (`contexts/AdminViewContext.tsx`), calculé une fois dans `App.tsx`.
+- **Police Inter auto-hébergée** (`@fontsource/inter`, sous-ensemble latin) : plus d'appel à Google Fonts.
+- **Recharts retiré** : la bibliothèque n'était importée que par `AnnualExpensesCard`, jamais affiché (composant supprimé).
+
+### 🧹 Qualité du code
+
+- **TypeScript plus strict** : `noUncheckedIndexedAccess`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, `noImplicitOverride` ; options héritées de Google AI Studio retirées (`experimentalDecorators`, `useDefineForClassFields`, `allowJs`).
+- **Plus de `any`** ni de doubles casts (`logger`, `useBudgetActions`, `ClickableAmount`) ; assertions `!` retirées.
+- **Doublons supprimés** : import des libellés (dépenses et virements) factorisé, `roundTo0` remplacé par `Math.round`, réglages par défaut centralisés (`constants/settings.ts`), type `SortOrder` unique, `useAccountsSorting` reconstruit sur `useManualSorting` (mêmes clés `localStorage`).
+- **Restes d'AI Studio retirés** : `importmap` esm.sh de `index.html` et `metadata.json`.
+- **Glisser-déposer des comptes** : déclenché après 5 px de déplacement, les clics sur les boutons ne démarrent plus un déplacement.
+
+### 📦 Dépendances
+
+- Mises à jour mineures : `@supabase/supabase-js` 2.120, `react`/`react-dom` 19.3, `date-fns` 4.4. Ajout de `@fontsource/inter` et `@vitest/coverage-v8` ; retrait de `recharts`.
+
+### ✅ Tests
+
+- **Couverture** : `npm run test:coverage` (v8), lancée par la CI, avec des seuils sur `financeUtils`, `useBudgetBalances`, `apiMappers` et `avatarUtils`. Le script `test:ui` (dépendance absente) est retiré.
+- Nouveaux tests : `validation`, `avatarUtils`, revérification de l'autorisation (`useAuthorization`).
+
+> ⚠️ Appliquer la migration `20261208211040_input_constraints.sql` (`npm run supabase:push`). Le client 2.17.0 fonctionne avec ou sans elle : elle ajoute seulement les contrôles côté base.
+
+---
+
 ## [2.16.1] - 2026-12-08
 
 ### 🧹 Outils (CI/CD)

@@ -18,8 +18,7 @@ export const logger = {
   /**
    * Logs standards (uniquement en dev)
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  log: (...args: any[]) => {
+  log: (...args: unknown[]) => {
     if (isDev) console.log(...args); // eslint-disable-line no-console
   },
 
@@ -27,8 +26,7 @@ export const logger = {
    * Logs de debug détaillés (activables en prod via VITE_ENABLE_DEBUG_LOGS)
    * Utile pour diagnostiquer des problèmes en production sans polluer les logs
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  debug: (namespace: string, ...args: any[]) => {
+  debug: (namespace: string, ...args: unknown[]) => {
     if (isDev || isDebugEnabled) {
       console.log(`[DEBUG ${namespace}]`, ...args); // eslint-disable-line no-console
     }
@@ -37,16 +35,14 @@ export const logger = {
   /**
    * Warnings (uniquement en dev)
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  warn: (...args: any[]) => {
+  warn: (...args: unknown[]) => {
     if (isDev) console.warn(...args);
   },
 
   /**
    * Erreurs (toujours affichées pour monitoring)
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  error: (...args: any[]) => {
+  error: (...args: unknown[]) => {
     console.error(...args);
   },
 

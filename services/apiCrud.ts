@@ -284,10 +284,16 @@ export const apiUpsertLabel = async (label: SavedLabel) =>
 
 export const apiDeleteLabel = async (id: string) => supabase.from("saved_labels").delete().eq("id", id);
 
-export const apiImportLabels = async () => {
-  // Récupérer tous les paid_items de type EXPENSE
+/**
+ * Importe dans `saved_labels` les libellés de l'historique (paid_items) qui n'y sont pas encore.
+ * Pour chaque libellé, la combinaison catégorie / sous-catégorie / compte / bénéficiaire la plus
+ * fréquente est retenue. Commun aux imports « Dépenses » (EXPENSE) et « Revenus » (INCOME).
+ */
+const importLabelsFromHistory = async (type: "EXPENSE" | "INCOME") => {
+  const isExpense = type === "EXPENSE";
+  // Récupérer tous les paid_items du type demandé
   const { data: items, error: fetchError } = await fetchAllRows((from, to) =>
-    supabase.from("paid_items").select("instance_id, label, category, sub_category, account_id").eq("type", "EXPENSE").range(from, to)
+    supabase.from("paid_items").select("instance_id, label, category, sub_category, account_id").eq("type", type).range(from, to)
   );
 
   if (fetchError) return { error: fetchError };
@@ -347,25 +353,23 @@ export const apiImportLabels = async () => {
   items?.forEach((item) => {
     const trimmedLabel = (item.label || "").trim();
     if (!trimmedLabel) return;
-    if (!labelStats[trimmedLabel]) labelStats[trimmedLabel] = {};
+    const statsForLabel = (labelStats[trimmedLabel] ??= {});
     const beneficiaryId = primaryBeneficiaryByInstance[item.instance_id] || "";
     const key = `${item.category}|${item.sub_category || ""}|${item.account_id || ""}|${beneficiaryId}`;
-    if (!labelStats[trimmedLabel][key]) {
-      labelStats[trimmedLabel][key] = {
-        count: 0,
-        subCategory: item.sub_category,
-        accountId: item.account_id,
-        beneficiaryId: beneficiaryId || undefined,
-      };
-    }
-    labelStats[trimmedLabel][key].count++;
+    const combination = (statsForLabel[key] ??= {
+      count: 0,
+      subCategory: item.sub_category,
+      accountId: item.account_id,
+      beneficiaryId: beneficiaryId || undefined,
+    });
+    combination.count++;
   });
 
   const toInsert = Object.keys(labelStats)
     .filter((label) => label && !existingSet.has(label))
     .map((label) => {
       // Trouver la combinaison la plus fréquente pour ce libellé
-      const stats = labelStats[label];
+      const stats = labelStats[label] ?? {};
       let maxCount = 0;
       let mostFrequentCategory = "";
       let mostFrequentSubCategory = "";
@@ -375,7 +379,7 @@ export const apiImportLabels = async () => {
       Object.entries(stats).forEach(([key, data]) => {
         if (data.count > maxCount) {
           maxCount = data.count;
-          const [cat, sub] = key.split("|");
+          const [cat = "", sub = ""] = key.split("|");
           mostFrequentCategory = cat;
           mostFrequentSubCategory = sub;
           mostFrequentAccountId = data.accountId;
@@ -390,10 +394,10 @@ export const apiImportLabels = async () => {
         : null;
 
       return {
-        id: `lbl_imp_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+        id: `${isExpense ? "lbl_imp" : "lbl_vir"}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
         name: label,
         type: "COURANT",
-        is_expense: true,
+        is_expense: isExpense,
         category_id: categoryId || null,
         sub_category_id: subCategoryId || null,
         account_id: mostFrequentAccountId || null,
@@ -408,129 +412,11 @@ export const apiImportLabels = async () => {
   return { error: insertError, count: toInsert.length };
 };
 
-export const apiImportVirLabels = async () => {
-  // Récupérer tous les paid_items de type INCOME
-  const { data: items, error: fetchError } = await fetchAllRows((from, to) =>
-    supabase.from("paid_items").select("instance_id, label, category, sub_category, account_id").eq("type", "INCOME").range(from, to)
-  );
+/** Importe les libellés de dépenses de l'historique */
+export const apiImportLabels = () => importLabelsFromHistory("EXPENSE");
 
-  if (fetchError) return { error: fetchError };
-
-  const instanceIds = Array.from(new Set((items || []).map((item) => item.instance_id).filter(Boolean)));
-
-  let primaryBeneficiaryByInstance: Record<string, string> = {};
-  if (instanceIds.length > 0) {
-    const { data: beneficiaryRows, error: beneficiaryError } = await fetchRowsByPaidItemInstanceIds(instanceIds, (ids, from, to) =>
-      supabase.from("paid_item_beneficiaries").select("paid_item_instance_id, beneficiary_id, amount").in("paid_item_instance_id", ids).range(from, to)
-    );
-
-    if (beneficiaryError) return { error: beneficiaryError };
-
-    const bestByInstance: Record<string, { beneficiaryId: string; amount: number }> = {};
-    (beneficiaryRows || []).forEach((row) => {
-      const current = bestByInstance[row.paid_item_instance_id];
-      const amount = Number(row.amount || 0);
-      if (!current || amount > current.amount) {
-        bestByInstance[row.paid_item_instance_id] = {
-          beneficiaryId: row.beneficiary_id,
-          amount,
-        };
-      }
-    });
-
-    primaryBeneficiaryByInstance = Object.fromEntries(Object.entries(bestByInstance).map(([instanceId, value]) => [instanceId, value.beneficiaryId]));
-  }
-
-  const { data: existing, error: existError } = await supabase.from("saved_labels").select("name");
-
-  if (existError) return { error: existError };
-
-  // Récupérer toutes les catégories pour résoudre les IDs
-  const { data: categories, error: catError } = await supabase.from("categories").select("id, name");
-  if (catError) return { error: catError };
-
-  const { data: subCategories, error: subCatError } = await supabase.from("sub_categories").select("id, name, category_id");
-  if (subCatError) return { error: subCatError };
-
-  const existingSet = new Set(existing?.map((e) => (e.name || "").trim()));
-
-  // Grouper par libellé et compter les occurrences de chaque catégorie ET compte
-  const labelStats: Record<
-    string,
-    Record<
-      string,
-      {
-        count: number;
-        subCategory?: string;
-        accountId?: string;
-        beneficiaryId?: string;
-      }
-    >
-  > = {};
-
-  items?.forEach((item) => {
-    const trimmedLabel = (item.label || "").trim();
-    if (!trimmedLabel) return;
-    if (!labelStats[trimmedLabel]) labelStats[trimmedLabel] = {};
-    const beneficiaryId = primaryBeneficiaryByInstance[item.instance_id] || "";
-    const key = `${item.category}|${item.sub_category || ""}|${item.account_id || ""}|${beneficiaryId}`;
-    if (!labelStats[trimmedLabel][key]) {
-      labelStats[trimmedLabel][key] = {
-        count: 0,
-        subCategory: item.sub_category,
-        accountId: item.account_id,
-        beneficiaryId: beneficiaryId || undefined,
-      };
-    }
-    labelStats[trimmedLabel][key].count++;
-  });
-
-  const toInsert = Object.keys(labelStats)
-    .filter((label) => label && !existingSet.has(label))
-    .map((label) => {
-      // Trouver la combinaison la plus fréquente pour ce libellé
-      const stats = labelStats[label];
-      let maxCount = 0;
-      let mostFrequentCategory = "";
-      let mostFrequentSubCategory = "";
-      let mostFrequentAccountId: string | undefined;
-      let mostFrequentBeneficiaryId: string | undefined;
-
-      Object.entries(stats).forEach(([key, data]) => {
-        if (data.count > maxCount) {
-          maxCount = data.count;
-          const [cat, sub] = key.split("|");
-          mostFrequentCategory = cat;
-          mostFrequentSubCategory = sub;
-          mostFrequentAccountId = data.accountId;
-          mostFrequentBeneficiaryId = data.beneficiaryId;
-        }
-      });
-
-      // Résoudre les IDs à partir des noms
-      const categoryId = categories?.find((c) => c.name === mostFrequentCategory)?.id;
-      const subCategoryId = mostFrequentSubCategory
-        ? subCategories?.find((sc) => sc.name === mostFrequentSubCategory && sc.category_id === categoryId)?.id
-        : null;
-
-      return {
-        id: `lbl_vir_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
-        name: label,
-        type: "COURANT",
-        is_expense: false,
-        category_id: categoryId || null,
-        sub_category_id: subCategoryId || null,
-        account_id: mostFrequentAccountId || null,
-        beneficiary_id: mostFrequentBeneficiaryId || null,
-      };
-    });
-
-  if (toInsert.length === 0) return { count: 0 };
-
-  const { error: insertError } = await supabase.from("saved_labels").insert(toInsert);
-
-  return { error: insertError, count: toInsert.length };
-};
+/** Importe les libellés de revenus (virements reçus) de l'historique */
+export const apiImportVirLabels = () => importLabelsFromHistory("INCOME");
 
 /**
  * Opérations sur les Paramètres (Settings)

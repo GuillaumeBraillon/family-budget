@@ -4,9 +4,7 @@ import { BudgetProgressBar } from "./BudgetProgressBar";
 import { ClickableAmount } from "../../../ui/atoms/ClickableAmount";
 import { buildOperationsFilters } from "../../../../services/financeUtils";
 import { OperationFilters } from "../../../../types";
-import { useAdminView } from "@/contexts/AdminViewContext";
-import { useAuth } from "@/hooks/useAuth";
-import { useBudget } from "@/hooks/useBudget";
+import { useAdminStatus } from "@/contexts/AdminViewContext";
 
 interface SimplifiedFamilyCardProps {
   // Budget variable famille
@@ -29,7 +27,6 @@ export const SimplifiedFamilyCard: React.FC<SimplifiedFamilyCardProps> = ({
   currentDate,
   onNavigateToOperations,
 }) => {
-  const roundTo0 = (n: number) => Math.round(n);
   const invert = (n: number) => -n;
 
   // --- Budget variable famille ---
@@ -41,19 +38,14 @@ export const SimplifiedFamilyCard: React.FC<SimplifiedFamilyCardProps> = ({
   // Même calcul que PendingOperationsCard
   const netPending = invert(totalPendingRecurringAmount);
   const totalRecurringNetAmount = Math.abs(-(paidRecurringNetAmount - netPending));
-  const consumedRecurring = Math.abs(roundTo0(paidRecurringNetAmount));
-  const budgetRecurring = Math.max(1, roundTo0(totalRecurringNetAmount));
+  const consumedRecurring = Math.abs(Math.round(paidRecurringNetAmount));
+  const budgetRecurring = Math.max(1, Math.round(totalRecurringNetAmount));
 
   const rowClass = "flex items-center justify-between text-[11px] gap-3";
   const amountClass = "font-black text-slate-600 whitespace-nowrap";
 
   // Autorisation: rendre l'élément transparent pour les non-admins
-  const { user } = useAuth();
-  const { authorizedUsers } = useBudget();
-  const { viewAsNonAdmin } = useAdminView();
-  const currentEmail = user?.email;
-  const actualIsAdmin = !!authorizedUsers.find((u) => u.email === currentEmail && !!u.isAdmin);
-  const isAdmin = actualIsAdmin && !viewAsNonAdmin;
+  const { isAdmin } = useAdminStatus();
 
   if (isAdmin) return null;
 
@@ -78,9 +70,9 @@ export const SimplifiedFamilyCard: React.FC<SimplifiedFamilyCardProps> = ({
                   as="button"
                   className={amountClass}
                 >
-                  {roundTo0(spentFamily)} €
+                  {Math.round(spentFamily)} €
                 </ClickableAmount>
-                <span className="font-black text-slate-600 whitespace-nowrap">/ {roundTo0(budgetFamily)} €</span>
+                <span className="font-black text-slate-600 whitespace-nowrap">/ {Math.round(budgetFamily)} €</span>
               </span>
             </div>
 

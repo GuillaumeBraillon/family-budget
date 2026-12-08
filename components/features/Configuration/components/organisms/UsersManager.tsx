@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Users, Check, X, Trash2, Edit2, UserCheck, UserX, Calendar, Mail, MessageSquare } from "lucide-react";
 import { AuthorizedUser } from "../../../../../types";
 import { logger } from "../../../../../services/logger";
+import { getSafeAvatarUrl } from "../../../../../services/avatarUtils";
 
 interface UsersManagerProps {
   users: AuthorizedUser[];
@@ -108,9 +109,9 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
             {pendingUsers.map((user) => (
               <div key={user.email} className="bg-white p-4 rounded-lg border border-amber-200 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                  {user.avatarUrl ? (
+                  {getSafeAvatarUrl(user.avatarUrl) ? (
                     <img
-                      src={user.avatarUrl}
+                      src={getSafeAvatarUrl(user.avatarUrl) ?? undefined}
                       alt={user.name || user.email}
                       referrerPolicy="no-referrer"
                       className="w-10 h-10 rounded-full border-2 border-amber-200"
@@ -179,9 +180,9 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
             <div key={user.email} className="p-4 hover:bg-slate-50 transition-colors">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                  {user.avatarUrl ? (
+                  {getSafeAvatarUrl(user.avatarUrl) ? (
                     <img
-                      src={user.avatarUrl}
+                      src={getSafeAvatarUrl(user.avatarUrl) ?? undefined}
                       alt={user.name || user.email}
                       referrerPolicy="no-referrer"
                       className="w-10 h-10 rounded-full border-2 border-slate-200 flex-shrink-0"

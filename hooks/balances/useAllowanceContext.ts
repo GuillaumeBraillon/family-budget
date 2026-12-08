@@ -16,8 +16,8 @@ interface UseAllowanceContextParams {
 /** Génère tous les mois au format YYYY-MM entre start (inclus) et end (exclus). */
 const generateMonthRange = (start: string, end: string): string[] => {
   const result: string[] = [];
-  let [y, m] = start.split("-").map(Number);
-  const [ey, em] = end.split("-").map(Number);
+  let [y = 0, m = 0] = start.split("-").map(Number);
+  const [ey = 0, em = 0] = end.split("-").map(Number);
   while (y < ey || (y === ey && m < em)) {
     result.push(`${y}-${String(m).padStart(2, "0")}`);
     m++;
@@ -127,7 +127,7 @@ export const useAllowanceContext = ({
         const paid = monthlyPaidByBeneficiary[monthKey]?.[beneficiaryId] || 0;
         const unpaidRecurring = monthlyUnpaidRecurringByBeneficiary[monthKey]?.[beneficiaryId] || 0;
         const consumed = paid + unpaidRecurring;
-        const available = allowancePerBeneficiary + carryoverByBeneficiary[beneficiaryId];
+        const available = allowancePerBeneficiary + (carryoverByBeneficiary[beneficiaryId] ?? 0);
         carryoverByBeneficiary[beneficiaryId] = available - consumed;
       });
     });

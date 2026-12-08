@@ -43,9 +43,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      # `npm test` lance Vitest en mode watch : `vitest run` exécute les tests une seule fois
-      - name: Tests
-        run: npx vitest run
+      # `npm test` lance Vitest en mode watch : `test:coverage` exécute les tests une seule fois
+      # et vérifie les seuils de couverture des modules critiques (vitest.config.ts)
+      - name: Tests et couverture
+        run: npm run test:coverage
 
       # Le build ne lit aucune variable d'environnement obligatoire (elles sont lues à l'exécution)
       - name: Build

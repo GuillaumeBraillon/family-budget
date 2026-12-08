@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { User, LogOut, ChevronDown } from "lucide-react";
 import { Session } from "@supabase/supabase-js";
 import { UserInfoCard } from "../features/Configuration/components/molecules/UserInfoCard";
+import { getSafeAvatarUrl } from "../../services/avatarUtils";
 
 interface UserMenuProps {
   userEmail?: string;
@@ -18,7 +19,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ userEmail, onLogout, session
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  const avatarUrl = session?.user?.user_metadata?.avatar_url || session?.user?.user_metadata?.picture;
+  const avatarUrl = getSafeAvatarUrl(session?.user?.user_metadata?.avatar_url || session?.user?.user_metadata?.picture);
   const userName = session?.user?.user_metadata?.full_name || session?.user?.user_metadata?.name;
 
   // Fermer le menu si on clique en dehors
@@ -44,7 +45,12 @@ export const UserMenu: React.FC<UserMenuProps> = ({ userEmail, onLogout, session
         aria-label={`Menu utilisateur ${userName || userEmail?.split("@")[0] || ""}`}
       >
         {avatarUrl ? (
-          <img src={avatarUrl} alt="Avatar" className="w-8 h-8 rounded-full border-2 border-slate-200 hover:border-indigo-400 transition-colors" />
+          <img
+            src={avatarUrl}
+            alt="Avatar"
+            referrerPolicy="no-referrer"
+            className="w-8 h-8 rounded-full border-2 border-slate-200 hover:border-indigo-400 transition-colors"
+          />
         ) : (
           <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200 transition-colors">
             <User size={16} />
@@ -59,7 +65,12 @@ export const UserMenu: React.FC<UserMenuProps> = ({ userEmail, onLogout, session
         aria-label={`Menu utilisateur ${userName || userEmail?.split("@")[0] || ""}`}
       >
         {avatarUrl && (
-          <img src={avatarUrl} alt="Avatar" className="w-8 h-8 rounded-full border-2 border-slate-200 group-hover:border-indigo-400 transition-colors" />
+          <img
+            src={avatarUrl}
+            alt="Avatar"
+            referrerPolicy="no-referrer"
+            className="w-8 h-8 rounded-full border-2 border-slate-200 group-hover:border-indigo-400 transition-colors"
+          />
         )}
         <div className="flex flex-col items-end mr-1">
           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Connecté</span>

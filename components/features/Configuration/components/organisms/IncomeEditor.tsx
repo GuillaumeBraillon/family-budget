@@ -53,7 +53,7 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
   // Déterminer le bénéficiaire par défaut : priorité au displayOrder
   const defaultBeneficiary = useMemo(() => {
     const sortedByOrder = [...people].sort((a, b) => (a.displayOrder ?? Infinity) - (b.displayOrder ?? Infinity));
-    if (sortedByOrder.length > 0) return sortedByOrder[0].id;
+    if (sortedByOrder[0]) return sortedByOrder[0].id;
     return people[0]?.id || "";
   }, [people]);
 
@@ -76,7 +76,7 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
 
   useEffect(() => {
     if (formData.isExtra && durationMode === "duration" && formData.startMonth && durationMonths > 0) {
-      const [year, month] = formData.startMonth.split("-").map(Number);
+      const [year = NaN, month = NaN] = formData.startMonth.split("-").map(Number);
       const startDate = new Date(year, month - 1);
       const endDate = new Date(startDate);
       endDate.setMonth(startDate.getMonth() + durationMonths - 1);

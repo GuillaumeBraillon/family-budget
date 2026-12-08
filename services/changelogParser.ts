@@ -82,9 +82,7 @@ export const getVersionNotes = (version: string): string => {
   let inTechnicalSection = false;
   let skipUntilNextSection = false;
 
-  for (let i = 0; i < versionLines.length; i++) {
-    const line = versionLines[i];
-
+  for (const line of versionLines) {
     // Gestion des blocs de code (à ignorer)
     if (line.trim().startsWith("```")) {
       inCodeBlock = !inCodeBlock;
@@ -188,5 +186,6 @@ export const getLatestVersionNotes = (): string => {
   if (!match) return "### ✨ Nouveautés\n\nAucune note de version disponible.";
 
   const latestVersion = match[1];
+  if (!latestVersion) return "### ✨ Nouveautés\n\nAucune note de version disponible.";
   return getVersionNotes(latestVersion);
 };

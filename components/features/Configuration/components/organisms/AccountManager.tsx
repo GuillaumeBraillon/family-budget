@@ -101,7 +101,10 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
     }
   };
 
-  const sensors = useSensors(useSensor(PointerSensor), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
 
   const handleReorder = (event: DragEndEvent) => {
     const { active, over } = event;
@@ -112,8 +115,10 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
       if (oldIndex !== -1 && newIndex !== -1) {
         const newSorting = [...sortedAndFilteredAccounts].map((acc) => acc.id);
         const [movedId] = newSorting.splice(oldIndex, 1);
-        newSorting.splice(newIndex, 0, movedId);
-        onUpdateAccountsSorting(newSorting);
+        if (movedId !== undefined) {
+          newSorting.splice(newIndex, 0, movedId);
+          onUpdateAccountsSorting(newSorting);
+        }
       }
     }
   };

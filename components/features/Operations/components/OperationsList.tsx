@@ -49,8 +49,8 @@ export const OperationsList: React.FC<OperationsListProps> = ({
     if (active.id !== over?.id && onReorder) {
       const oldIndex = items.findIndex((i) => i.instanceId === active.id);
       const newIndex = items.findIndex((i) => i.instanceId === over?.id);
-      if (oldIndex !== -1 && newIndex !== -1) {
-        const itemToMove = items[oldIndex];
+      const itemToMove = items[oldIndex];
+      if (itemToMove && newIndex !== -1) {
         // On passe simplement les index, le parent calculera la position mathématique
         onReorder(itemToMove, oldIndex, newIndex);
       }

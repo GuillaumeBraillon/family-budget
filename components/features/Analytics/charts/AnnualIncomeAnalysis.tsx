@@ -73,7 +73,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""), // Pas de répétition du mois
         escapeCsv("Revenus récurrents"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period && period.income.recurring > 0.01 ? formatNumberFr(period.income.recurring) : escapeCsv("-");
         }),
@@ -84,7 +84,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("Revenus variables"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period && period.income.variable > 0.01 ? formatNumberFr(period.income.variable) : escapeCsv("-");
         }),
@@ -95,7 +95,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("TOTAL REVENUS"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           // Total SANS salaires pour les périodes (récurrents + variables uniquement)
           const totalPeriod = period ? period.income.recurring + period.income.variable : 0;
@@ -108,7 +108,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("Dépenses récurrentes"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period && period.expenses.recurring > 0.01 ? formatNumberFr(period.expenses.recurring) : escapeCsv("-");
         }),
@@ -119,7 +119,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("Dépenses variables (Standard)"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period && period.expenses.variableStandard > 0.01 ? formatNumberFr(period.expenses.variableStandard) : escapeCsv("-");
         }),
@@ -130,7 +130,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("Dépenses variables (Extra)"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period && period.expenses.variableExtra > 0.01 ? formatNumberFr(period.expenses.variableExtra) : escapeCsv("-");
         }),
@@ -141,7 +141,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("TOTAL Dépenses variables"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period && period.expenses.variable > 0.01 ? formatNumberFr(period.expenses.variable) : escapeCsv("-");
         }),
@@ -152,7 +152,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("TOTAL DÉPENSES"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period ? formatNumberFr(period.expenses.total) : escapeCsv("-");
         }),
@@ -163,7 +163,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
       rows.push([
         escapeCsv(""),
         escapeCsv("SOLDE"),
-        ...periodsHeader.map((p, idx) => {
+        ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
           return period ? formatNumberFr(period.balance) : escapeCsv("-");
         }),
@@ -239,7 +239,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <Briefcase size={10} /> Salaires
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-1.5 text-right text-blue-700">
                         {renderCell(
                           month.periods[idx]?.income.salaries,
@@ -278,7 +278,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <CalendarClock size={10} /> Rev. Récurrents
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-1.5 text-right text-slate-700">
                         {renderCell(
                           month.periods[idx]?.income.recurring,
@@ -301,7 +301,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <ShoppingBag size={10} /> Rev. Variables
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-1.5 text-right text-slate-700">
                         {renderCell(
                           month.periods[idx]?.income.variable,
@@ -324,7 +324,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <ArrowUpRight size={10} /> Total Revenus
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => {
+                    {periodsHeader.map((_p, idx) => {
                       const period = month.periods[idx];
                       // Total SANS salaires pour les périodes (récurrents + variables uniquement)
                       const totalPeriod = period ? period.income.recurring + period.income.variable : 0;
@@ -344,7 +344,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <CalendarClock size={10} /> Dép. Récurrentes
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-1.5 text-right text-slate-700">
                         {renderCell(
                           month.periods[idx]?.expenses.recurring,
@@ -367,7 +367,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <ShoppingBag size={10} /> Dép. Var. Standard
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-1.5 text-right text-slate-500">
                         {renderCell(
                           month.periods[idx]?.expenses.variableStandard,
@@ -393,7 +393,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <ShoppingBag size={10} /> Dép. Var. Extra
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-1.5 text-right text-slate-500">
                         {renderCell(
                           month.periods[idx]?.expenses.variableExtra,
@@ -419,7 +419,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <ShoppingBag size={10} /> Total Variables
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-1.5 text-right text-indigo-700 font-bold">
                         {renderCell(
                           month.periods[idx]?.expenses.variable,
@@ -442,7 +442,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <ArrowDownLeft size={10} /> Total Dépenses
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => (
+                    {periodsHeader.map((_p, idx) => (
                       <td key={idx} className="px-3 py-2 text-right font-bold text-slate-700">
                         {renderCell(month.periods[idx]?.expenses.total, month.dateObj, month.periods[idx]?.period.id, "EXPENSE", "ALL", onNavigateToPlanner)}
                       </td>
@@ -457,7 +457,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         <Scale size={10} /> Solde Net
                       </span>
                     </td>
-                    {periodsHeader.map((p, idx) => {
+                    {periodsHeader.map((_p, idx) => {
                       const val = month.periods[idx]?.balance || 0;
                       const isPos = val >= 0;
                       return (
