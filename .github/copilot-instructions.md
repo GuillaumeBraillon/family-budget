@@ -124,7 +124,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Actions de `useBudget` (2.19.0) : aucune ne lève d'exception. En cas d'échec, l'action affiche elle-même l'erreur (modale, `showError`) et renvoie `{ ok: false, error }` ; sinon `{ ok: true, data }` (`hooks/budget/actionResult.ts`). Un composant teste `ok` seulement pour réagir (garder un formulaire ouvert), sans `try/catch` ni second message.
 - Vues réservées aux admins : `ADMIN_ONLY_VIEWS` / `getAllowedViews` (`constants/navigation.ts`), utilisées par le header, le balayage et `App.tsx`.
 - Fenêtres modales : `Modal` ou `useDialog` (`hooks/ui/useDialog.ts`) pour le rôle dialog, Échap et le focus. Boutons-icônes : `aria-label` en français obligatoire (lint jsx-a11y).
-- Audit de référence : `AUDIT_2026-12-08.md` (priorités P0 à P3).
+- Audit de référence : `AUDIT_2026-12-08.md` (reste à faire, points en veille, risques acceptés, liste des points corrigés P0 à P3 ; rapport complet : `git show c733190:AUDIT_2026-12-08.md`).
 
 ## Modifications de base de données
 

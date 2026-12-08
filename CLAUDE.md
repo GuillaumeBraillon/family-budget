@@ -10,7 +10,7 @@ React 19 + TypeScript (strict) + Vite + Tailwind, backed by Supabase (Postgres, 
 
 `.github/copilot-instructions.md` holds the detailed business rules. Read it before changing financial calculations, filters, permissions or transfers.
 
-The last full audit is `AUDIT_2026-12-08.md`. It lists known security and data-integrity issues by priority. Check it before touching RLS, balances, the bootstrap SQL or CI.
+`AUDIT_2026-12-08.md` tracks what remains from the 2026-12-08 audit (open items, items on hold, accepted risks) and lists the fixed items by id (P0-1…P3-17), which code comments, migrations and tests cite. The full original report is in git history: `git show c733190:AUDIT_2026-12-08.md`. Check it before touching RLS, balances, the bootstrap SQL or CI.
 
 ## Verified stack
 

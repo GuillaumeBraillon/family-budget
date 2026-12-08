@@ -102,7 +102,7 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 - **Connexion Google en PKCE** : le client Supabase utilise le flux `pkce` (code échangé contre la session) au lieu du flux implicite (jetons dans l'URL). Les URL de redirection déclarées dans Supabase restent les mêmes (origine de l'application).
 - **Autorisation revérifiée** : l'accès est relu dans `authorized_users` au retour sur l'onglet (`visibilitychange`, `focus`), au plus toutes les 5 minutes. Un utilisateur dont l'accès est retiré bascule sur l'écran « non autorisé » sans se reconnecter ; une erreur réseau conserve l'état courant. La vérification est aussi refaite quand l'email de session change.
 - **Avatars filtrés** : seules les URL HTTPS de `*.googleusercontent.com` sont affichées (`services/avatarUtils.ts`), avec `referrerPolicy="no-referrer"`.
-- **Captures d'écran retirées** du dépôt public (`public/screencapture-*.png`) : elles montraient des noms, des banques et des montants réels. Elles restent dans l'historique git.
+- **Captures d'écran retirées** du dépôt public (`public/screencapture-*.png`), par précaution. _Correction : elles utilisaient des valeurs fictives et des noms masqués, il n'y avait pas de données réelles._
 
 ### 🛡️ Validation des saisies
 

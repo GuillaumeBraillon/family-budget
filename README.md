@@ -2,6 +2,8 @@
 
 Application web complète de gestion financière pour couples et familles, développée avec React et TypeScript, hébergée sur Vercel avec base de données Supabase.
 
+![Aperçu Desktop](public/screencapture-desktop-non-admin.png)
+
 ---
 
 ## 📑 Table des matières
@@ -57,7 +59,11 @@ Application web complète de gestion financière pour couples et familles, déve
 
 L'application est entièrement responsive et conçue comme une PWA (Progressive Web App) : installable sur l'écran d'accueil, elle s'ouvre même hors ligne (l'interface s'affiche, les données nécessitent une connexion).
 
-> Les captures d'écran ont été retirées en 2.17.0 car elles montraient des données réelles. Toute nouvelle capture doit être faite sur des données fictives.
+<p align="center">
+  <img src="public/screencapture-mobile.png" width="300" alt="Aperçu Mobile">
+</p>
+
+> Captures réalisées avec des valeurs fictives et des noms masqués, avant la version 2.19.0 (l'interface a légèrement évolué depuis). Toute nouvelle capture doit suivre la même règle.
 
 ---
 
@@ -428,7 +434,7 @@ Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appli
 
 **Montants et en-têtes (2.19.0)** : toutes les colonnes de montants sont en `numeric(12,2)` (au centime) ; migration [supabase/migrations/20261208230000_money_two_decimals.sql](./supabase/migrations/20261208230000_money_two_decimals.sql), qui s'arrête sans rien modifier si une valeur a plus de deux décimales. Le fichier [vercel.json](./vercel.json) ajoute une Content Security Policy et des en-têtes de sécurité (anti-iframe, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) ; l'export CSV neutralise les cellules qui commencent par `=`, `+`, `-` ou `@` (injection de formules dans un tableur) ; les vues réservées aux administrateurs ne sont plus accessibles par balayage à un non-administrateur.
 
-Les autres points de sécurité et de fiabilité identifiés sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
+Les points encore ouverts de l'audit du 2026-12-08 (sauvegardes, protection de `main`, archivage…) sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
 ---
 
