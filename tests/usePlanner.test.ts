@@ -53,7 +53,11 @@ const createVariableTransaction = (id: string, projectId?: string): VariableTran
 });
 
 const getFilteredLabels = (filters: OperationFilters) => {
-  const transactions = [createVariableTransaction("sans-projet"), createVariableTransaction("projet-a", "project-a"), createVariableTransaction("projet-b", "project-b")];
+  const transactions = [
+    createVariableTransaction("sans-projet"),
+    createVariableTransaction("projet-a", "project-a"),
+    createVariableTransaction("projet-b", "project-b"),
+  ];
 
   const { result } = renderHook(() =>
     usePlanner(

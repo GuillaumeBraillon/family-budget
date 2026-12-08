@@ -2,26 +2,51 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+# Lecture seule : la CI ne publie rien (la release est faite par release.yml, après une CI réussie)
+permissions:
+  contents: read
+
+# Un nouveau push sur la même branche annule la vérification en cours
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    name: Format, types, lint, tests, build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - name: Use Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v5
         with:
-          node-version: '20'
+          node-version: "22"
+          cache: npm
+
+      # --legacy-peer-deps : @testing-library/react 14 et les plugins ESLint React
+      # déclarent des peer deps incompatibles avec React 19 / ESLint 10
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
+
       - name: Check formatting
         run: npm run format:check
-      - name: TypeScript build
+
+      - name: Type check
         run: npm run tsc
-      - name: Run lint
+
+      - name: Lint
         run: npm run lint
-      - name: Run tests
-        run: npm test --silent
+
+      # `npm test` lance Vitest en mode watch : `vitest run` exécute les tests une seule fois
+      - name: Tests
+        run: npx vitest run
+
+      # Le build ne lit aucune variable d'environnement obligatoire (elles sont lues à l'exécution)
+      - name: Build
+        run: npm run build

@@ -455,8 +455,8 @@ Les visualisations sont réalisées en Tailwind. `recharts` figure dans les dép
 
 - **Vercel** : Déploiement automatique depuis `main` et CDN global
 - **GitHub Actions** :
-  - `ci.yml` : formatage, TypeScript, lint et tests à chaque push / pull request sur `main`
-  - `release.yml` : crée le tag `vX.Y.Z` et la release GitHub à partir du `CHANGELOG.md` quand la version change
+  - `ci.yml` : formatage, TypeScript, lint, tests et build (Node 22) à chaque push / pull request sur `main`
+  - `release.yml` : après une CI réussie sur `main`, crée le tag `vX.Y.Z` et la release GitHub à partir du `CHANGELOG.md` quand la version change
 
 ### Outils de développement
 
@@ -722,7 +722,7 @@ npx vitest run tests/usePlanner.test.ts
 npx vitest run -t "nom du test"
 
 # Vérifications exécutées par la CI
-npm run format:check && npm run tsc && npm run lint && npx vitest run
+npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build
 
 # Build de production
 npm run build

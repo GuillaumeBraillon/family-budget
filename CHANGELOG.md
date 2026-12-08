@@ -7,6 +7,24 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.16.1] - 2026-12-08
+
+### 🧹 Outils (CI/CD)
+
+- **CI de nouveau au vert** (rouge depuis le 2026-08-26) :
+  - `package-lock.json` resynchronisé : `npm ci` échouait (`caniuse-lite` absent). Aucune autre dépendance ne change de version ;
+  - `.prettierignore` ajouté (`package-lock.json`, `dist/`, `supabase/.temp/`, `.claude/`) et 2 fichiers reformatés ;
+  - ESLint : globals Node pour `scripts/**/*.cjs`, import inutilisé retiré de `VariableTransactionForm.tsx`.
+- **CI renforcée** : Node 22 (Node 20 n'est plus maintenu), cache npm, droits en lecture seule, annulation des exécutions dépassées, tests lancés une seule fois (`vitest run`) et **build de production ajouté**.
+- **Release conditionnée à la CI** : `release.yml` se déclenche à la fin de la CI (`workflow_run`) et ne crée le tag et la release que si la CI a réussi sur un push vers `main`, sur le commit exact qu'elle a validé.
+- **Notes de release fiabilisées** : extraction de la section du `CHANGELOG.md` par comparaison exacte du titre (les points de la version ne sont plus interprétés comme une regex) ; la dernière ligne n'est plus tronquée.
+
+### ✅ Tests
+
+- **`tests/apiCrud.test.ts`** : les 2 tests qui exigeaient une catégorie vérifient désormais la règle en vigueur depuis 2.14.3 (catégorie facultative, envoyée vide).
+
+---
+
 ## [2.16.0] - 2026-12-08
 
 ### 🔒 Fiabilité des soldes

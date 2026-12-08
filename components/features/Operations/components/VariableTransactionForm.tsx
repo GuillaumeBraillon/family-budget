@@ -20,7 +20,7 @@
  */
 import React, { useState, useRef } from "react";
 import { useError } from "../../../../contexts/ErrorContext";
-import { TrendingUp, TrendingDown, Calendar, Trash2, Clock, CheckCircle2, Star, MessageSquare, RefreshCcw, Banknote, X, Check } from "lucide-react";
+import { TrendingUp, TrendingDown, Calendar, Trash2, Clock, CheckCircle2, Star, MessageSquare, RefreshCcw, Banknote, Check } from "lucide-react";
 import { VariableTransaction, Account, CategoryDef, Person, SavedLabel, AccountType, Project } from "../../../../types";
 import { CategorySelector } from "../../../ui/molecules/CategorySelector";
 import { TextInput, AmountInput, SearchableTextInput } from "../../../ui/molecules/FormInputs";

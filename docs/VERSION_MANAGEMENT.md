@@ -92,7 +92,7 @@ Le workflow combine un hook Git local et un workflow GitHub Actions.
    ```
 
    - `.github/workflows/release.yml` lit la version de `package.json`. Si le tag `vX.Y.Z` n'existe pas encore, il extrait la section correspondante du `CHANGELOG.md`, crée le tag, le pousse et publie la release GitHub.
-   - `.github/workflows/ci.yml` vérifie formatage, types, lint et tests. Le workflow de release **n'attend pas** la CI : vérifiez localement avant de pousser une nouvelle version.
+   - `.github/workflows/ci.yml` vérifie formatage, types, lint, tests et build (Node 22). Depuis 2.16.1, `release.yml` se déclenche **après** la CI (`workflow_run`) et ne publie que si elle a réussi, sur le commit exact qu'elle a validé. Si la CI échoue, aucune release n'est créée : corrigez et poussez à nouveau, la release suivra.
    - Vercel redéploie l'application en parallèle.
 
 4. **Ne pas créer les tags à la main** : si le tag `vX.Y.Z` existe déjà quand `release.yml` s'exécute, le workflow considère la version comme publiée et **ne crée pas la release**. N'utilisez donc pas `git push --tags` pour une nouvelle version.
@@ -139,10 +139,10 @@ useEffect(() => {
 ### 7. **Limites connues**
 
 - Le hook `pre-commit` n'est pas versionné : il faut le recréer sur chaque nouveau clone.
-- `release.yml` publie même si la CI échoue.
-- L'extraction des notes (`sed` dans `release.yml`) utilise la version comme expression régulière sans échapper les points : un titre de section proche pourrait être capturé.
+- Le hook `pre-commit` ne met à jour que `package.json` : la version racine de `package-lock.json` peut rester en retard. Sans conséquence pour `npm ci`, qui ne vérifie que les dépendances.
+- Vercel déploie sans attendre la CI : seule la release GitHub en dépend.
 
-Voir [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md) (points P1-1 et P3-15).
+Les points P1-1 et P3-15 de [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md) (release publiée malgré une CI rouge, extraction des notes fragile) sont corrigés depuis 2.16.1.
 
 ### 8. **Références**
 

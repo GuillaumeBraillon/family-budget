@@ -1,51 +1,65 @@
 name: CD - Auto Tag & Release
 
+# Se déclenche à la fin du workflow CI. La release n'est publiée que si la CI a réussi
+# sur un push vers main (voir la condition du job). Une CI rouge ne publie donc plus rien.
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
 
 jobs:
   tag-and-release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      # Le commit exact validé par la CI (et non la dernière tête de main)
       - name: Checkout code
         uses: actions/checkout@v5
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           fetch-depth: 0
 
       - name: Get version from package.json
-        id: get_version
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          echo "VERSION=$VERSION" >> $GITHUB_ENV
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - name: Create Tag and Release
+      - name: Create Tag and Release notes
         run: |
-          if git rev-parse "v${{ env.VERSION }}" >/dev/null 2>&1; then
-            echo "Tag v${{ env.VERSION }} déjà présent, on ignore."
-          else
-            # 1. Extraire les notes du CHANGELOG
-            VERSION=${{ env.VERSION }}
-            sed -n "/## \[$VERSION\]/,/## \[/p" CHANGELOG.md | sed '1d;$d' > release_notes.md
-            
-            # 2. Créer le Tag sur GitHub
-            git config user.name "github-actions"
-            git config user.email "github-actions@github.com"
-            git tag -a "v${{ env.VERSION }}" -m "Version ${{ env.VERSION }}"
-            git push origin "v${{ env.VERSION }}"
-            
-            # 3. Marquer qu'une release doit être publiée
-            echo "RELEASE_NEEDED=true" >> $GITHUB_ENV
+          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
+            echo "Tag v$VERSION déjà présent, on ignore."
+            exit 0
           fi
+
+          # 1. Extraire les notes du CHANGELOG : lignes entre « ## [VERSION] » (comparaison
+          #    exacte, sans regex) et le titre de version suivant, séparateurs « --- » exclus
+          awk -v header="## [$VERSION]" '
+            index($0, header) == 1 { found = 1; next }
+            found && /^## \[/ { exit }
+            found && $0 != "---" { print }
+          ' CHANGELOG.md > release_notes.md
+          if ! grep -q '[^[:space:]]' release_notes.md; then
+            echo "Voir CHANGELOG.md" > release_notes.md
+          fi
+
+          # 2. Créer le tag sur le commit validé par la CI
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+          git tag -a "v$VERSION" -m "Version $VERSION"
+          git push origin "v$VERSION"
+
+          # 3. Marquer qu'une release doit être publiée
+          echo "RELEASE_NEEDED=true" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         if: env.RELEASE_NEEDED == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "v${{ env.VERSION }}" \
-            --title "Version ${{ env.VERSION }}" \
+          gh release create "v$VERSION" \
+            --title "Version $VERSION" \
             --notes-file release_notes.md

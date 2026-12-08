@@ -233,11 +233,17 @@ export const ProjectsCostCard: React.FC<ProjectsCostCardProps> = ({ projects, pa
             return (
               <div key={project.id} className="py-2.5">
                 <div className="flex items-center justify-between gap-3">
-                  <button type="button" onClick={() => setExpandedProjectId(isExpanded ? null : project.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedProjectId(isExpanded ? null : project.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2 text-left"
+                  >
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-2 font-bold text-slate-800 truncate">
                         {project.name}
-                        {project.isArchived && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-400">Archivé</span>}
+                        {project.isArchived && (
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-400">Archivé</span>
+                        )}
                       </span>
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
                         <span>

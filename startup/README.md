@@ -188,7 +188,7 @@ https://family-budget.vercel.app
 
 ### Déploiement automatique
 
-Chaque push sur `main` déclenche un redéploiement Vercel. La CI GitHub Actions (`ci.yml`) vérifie formatage, types, lint et tests en parallèle, mais Vercel n'attend pas son résultat. Quand la version du `CHANGELOG.md` change, `release.yml` crée le tag et la release GitHub.
+Chaque push sur `main` déclenche un redéploiement Vercel. La CI GitHub Actions (`ci.yml`) vérifie formatage, types, lint, tests et build en parallèle, mais Vercel n'attend pas son résultat. Quand la version du `CHANGELOG.md` change et que la CI a réussi, `release.yml` crée le tag et la release GitHub.
 
 ```bash
 git add .

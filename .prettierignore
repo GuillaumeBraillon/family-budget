@@ -1,0 +1,8 @@
+# Fichiers générés : leur format est imposé par l'outil qui les écrit
+package-lock.json
+dist/
+coverage/
+
+# Fichiers locaux non versionnés (CLI Supabase, réglages Claude Code)
+supabase/.temp/
+.claude/

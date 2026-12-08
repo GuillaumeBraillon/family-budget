@@ -49,13 +49,13 @@ npx vitest run -t "nom du test"               # by test name
 
 `npm run test:ui` needs `@vitest/ui`, which is not installed.
 
-CI (`.github/workflows/ci.yml`, Node 20) runs `npm ci --legacy-peer-deps`, then `format:check`, `tsc`, `lint` and `test`. It does not run `build`. Run all four, plus `npm run build`, before you consider a change done. Tests live only in `tests/**/*.test.ts(x)` (jsdom, globals, `@testing-library/react`). `vitest.config.ts` does not reuse the Vite config, so the `@/` alias is not available in tests.
+CI (`.github/workflows/ci.yml`, Node 22, npm cache) runs `npm ci --legacy-peer-deps`, then `format:check`, `tsc`, `lint`, `npx vitest run` and `npm run build`. Run the same five checks before you consider a change done: `npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build`. Tests live only in `tests/**/*.test.ts(x)` (jsdom, globals, `@testing-library/react`). `vitest.config.ts` does not reuse the Vite config, so the `@/` alias is not available in tests.
 
-**CI state (2026-12-08):** CI has failed on every push to `main` since 2026-08-26. `npm ci` fails because `package-lock.json` is out of sync, and at HEAD `format:check`, `lint` (`scripts/supabase-project.cjs` has no Node globals) and two tests in `tests/apiCrud.test.ts` also fail. Do not read a red CI as caused by your change without checking; do not assume a green local run means CI passes.
+**CI state:** CI was red from 2026-08-26 to 2.16.1 (2026-12-08), when it was fixed: lockfile resynced, `.prettierignore` added (`package-lock.json`, `supabase/.temp/`, `.claude/`, `dist/`), Node globals for `scripts/**/*.cjs` in `eslint.config.cjs`. Keep it green: after changing dependencies, commit the `package-lock.json` produced by `npm install --legacy-peer-deps`, otherwise `npm ci` fails.
 
 Supabase CLI helpers: `npm run supabase:check` verifies that the folder is linked to the project declared under `"supabase"` in package.json. `supabase:link` links it, `supabase:migrations` lists remote migrations, `supabase:push:dry` shows pending migrations and `supabase:push` applies them to the linked production project (`supabase db push --remote`; with CLI 3.x, `db push` without `--remote` targets the local database). They need the `supabase` CLI installed globally; it is not a project dependency.
 
-Deployment: pushing to `main` deploys through the Vercel Git integration. Nothing gates the deploy on CI.
+Deployment: pushing to `main` deploys through the Vercel Git integration. The Vercel deploy does not wait for CI; only the GitHub release does.
 
 ## Environment variables
 
@@ -194,5 +194,5 @@ Mention the migration in the CHANGELOG entry.
 
 - Add a new `## [X.Y.Z] - YYYY-MM-DD` entry at the top of `CHANGELOG.md`, in French and in Keep a Changelog format with emoji section headings, as in the existing entries.
 - A local, untracked `.git/hooks/pre-commit` copies the top CHANGELOG version into `package.json`. If the hook is missing, bump `package.json` by hand.
-- When a push to `main` carries a new version, `.github/workflows/release.yml` tags `vX.Y.Z` and publishes a GitHub release. The release notes come from that version's CHANGELOG section. The workflow does not wait for CI.
+- When a push to `main` carries a new version, `.github/workflows/release.yml` tags `vX.Y.Z` and publishes a GitHub release. The release notes come from that version's CHANGELOG section. It runs through `workflow_run` after the `CI` workflow and only if CI succeeded on a push to `main`, tagging the exact commit CI validated; a red CI publishes nothing (fix it and push again, the release follows).
 - The Settings screen shows the version, read from `package.json` (`VersionInfoCard`), and the changelog, parsed by `services/changelogParser.ts`.

@@ -108,4 +108,18 @@ module.exports = [
       "prefer-const": "warn",
     },
   },
+  // Scripts Node en CommonJS (ex. : scripts/supabase-project.cjs, outil CLI qui écrit dans la console)
+  {
+    files: ["scripts/**/*.cjs"],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+      },
+      sourceType: "commonjs",
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+      "no-console": "off",
+    },
+  },
 ];

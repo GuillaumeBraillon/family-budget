@@ -235,10 +235,14 @@ describe("apiCrud - apiSetPaidStatus", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
-  it("lève une erreur si catégorie vide", async () => {
-    const details: PaidItemDetails = { ...baseDetails, category: "" };
-    await expect(apiSetPaidStatus(details, details.instanceId)).rejects.toThrow("catégorie est obligatoire");
-    expect(rpcMock).not.toHaveBeenCalled();
+  it("accepte une catégorie vide (facultative depuis 2.14.3) et l'envoie vide", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: null });
+    const details: PaidItemDetails = { ...baseDetails, category: "   " };
+
+    const res = await apiSetPaidStatus(details, details.instanceId);
+
+    expect(res.error).toBeNull();
+    expect(rpcMock).toHaveBeenCalledWith("upsert_paid_item_atomic", expect.objectContaining({ p_category: "" }));
   });
 
   it("journalise l'erreur RPC via logger.error", async () => {
@@ -336,7 +340,7 @@ describe("apiCrud - apiUpsertVariableTransaction (cas complémentaires)", () => 
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
-  it("lève une erreur si catégorie vide", async () => {
+  it("accepte une catégorie vide (facultative depuis 2.14.3) et l'envoie vide", async () => {
     const tx: VariableTransaction = {
       id: "var_no_cat",
       date: "2026-03-15",
@@ -350,7 +354,11 @@ describe("apiCrud - apiUpsertVariableTransaction (cas complémentaires)", () => 
       isExtra: false,
     };
 
-    await expect(apiUpsertVariableTransaction(tx)).rejects.toThrow("catégorie est obligatoire");
-    expect(rpcMock).not.toHaveBeenCalled();
+    rpcMock.mockResolvedValue({ data: null, error: null });
+
+    const res = await apiUpsertVariableTransaction(tx);
+
+    expect(res.error).toBeNull();
+    expect(rpcMock).toHaveBeenCalledWith("upsert_paid_item_atomic", expect.objectContaining({ p_category: "" }));
   });
 });
