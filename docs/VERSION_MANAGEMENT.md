@@ -4,27 +4,27 @@
 
 ### 1. **Source Unique de Vérité**
 
-**Version** : Stockée uniquement dans `package.json`
+**Changelog** : Fichier `CHANGELOG.md` au format [Keep a Changelog](https://keepachangelog.com/), rédigé en français avec des titres de section à emoji. C'est la première entrée `## [X.Y.Z] - AAAA-MM-JJ` qui fixe la version.
+
+```markdown
+## [2.15.0] - 2026-12-08
+
+### 🔒 Sécurité
+
+- **Whitelist appliquée en base (RLS)** : ...
+
+### 🐛 Corrections
+
+- ...
+```
+
+**Version** : Recopiée dans `package.json` (champ `version`) par le hook `pre-commit` local, puis lue par l'application et par la CI.
 
 ```json
 {
   "name": "budget-familiale",
-  "version": "2.5.0"
+  "version": "2.15.0"
 }
-```
-
-**Changelog** : Fichier `CHANGELOG.md` au format [Keep a Changelog](https://keepachangelog.com/)
-
-```markdown
-## [2.5.0] - 2026-01-12
-
-### Added
-
-- Affichage opérations réelles dans BalancesTable
-
-### Fixed
-
-- Balance transfers calculation bug
 ```
 
 ### 2. **Architecture Technique**
@@ -35,14 +35,19 @@
 import packageJson from "../../../../../package.json";
 
 // Accès à la version
-const version = packageJson.version; // "2.5.0"
+const version = packageJson.version; // "2.15.0"
 ```
+
+#### Parser du CHANGELOG
+
+- **Fichier** : `services/changelogParser.ts`
+- **Fonctionnement** : importe `CHANGELOG.md` au moment du build (`import changelogRaw from "../CHANGELOG.md?raw"`) et en extrait les notes de la version la plus récente (`getLatestVersionNotes`)
 
 #### Composant Dédié
 
 - **Fichier** : `components/features/Configuration/components/molecules/VersionInfoCard.tsx`
 - **Responsabilité** : Affichage version + accès changelog
-- **Placement** : GlobalSettings > Actions Système
+- **Placement** : Réglages > onglet **Système** (`components/features/Configuration/components/organisms/SystemSettings.tsx`), avec `LocalStorageManager` et `DatabaseConnectionCard`
 
 ### 3. **Affichage UI**
 
@@ -54,25 +59,22 @@ const version = packageJson.version; // "2.5.0"
 
 #### Boutons d'Action
 
-- **"Quoi de neuf ?"** : Modale avec notes de version récente
-- **"Changelog complet"** : Lien externe vers GitHub
+- **"Quoi de neuf ?"** : Modale avec les notes de la dernière version, extraites de `CHANGELOG.md` par `changelogParser`
+- **"Changelog complet"** : Lien externe vers `CHANGELOG.md` sur GitHub
+- **Releases** : Lien vers la page des releases GitHub (depuis la modale)
 
-#### Modale Changelog
+### 4. **Workflow de Release**
 
-- Format Markdown parsé manuellement
-- Sections structurées (Nouveautés, Corrections, etc.)
-- Lien vers toutes les versions GitHub
+Le workflow combine un hook Git local et un workflow GitHub Actions.
 
-### 4. **Workflow de Release (Automatisé)**
-
-Le processus est entièrement automatisé par des **hooks Git locaux** (`.git/hooks/`).
-
-1. **Update CHANGELOG.md** :
-   Ajouter la nouvelle version en haut du fichier :
+1. **Mettre à jour `CHANGELOG.md`** :
+   Ajouter la nouvelle version en haut du fichier, en français :
 
    ```markdown
-   ## [2.6.0] - 2026-02-05
+   ## [2.16.0] - 2027-01-15
    ```
+
+   Choisir le numéro selon [SemVer](https://semver.org/) : correctif → PATCH, fonctionnalité ou changement de comportement compatible → MINOR, rupture → MAJOR. Si la version contient une migration SQL, la mentionner dans l'entrée.
 
 2. **Commit** :
 
@@ -81,20 +83,25 @@ Le processus est entièrement automatisé par des **hooks Git locaux** (`.git/ho
    git commit -m "feat: ma nouvelle fonctionnalité"
    ```
 
-3. **Automation (Hooks)** :
-   - **Pre-commit** : Lit la version du `CHANGELOG.md` et met à jour automatiquement `package.json` avant de finaliser le commit.
-   - **Post-commit** : Détecte la nouvelle version et crée automatiquement le tag Git correspondant (ex: `v2.6.0`).
+   Le hook **pre-commit** (`.git/hooks/pre-commit`, local et non versionné) lit la première version du `CHANGELOG.md` et met à jour `package.json` si elle diffère, puis l'ajoute au commit. Il ne lance ni lint ni tests. Il n'existe **pas** de hook post-commit.
 
-4. **Push** :
+3. **Push sur `main`** :
+
    ```bash
-   git push origin main --tags
+   git push origin main
    ```
 
-_Note : Si les hooks ne sont pas actifs sur votre machine, assurez-vous de copier les scripts dans `.git/hooks/` et de les rendre exécutables._
+   - `.github/workflows/release.yml` lit la version de `package.json`. Si le tag `vX.Y.Z` n'existe pas encore, il extrait la section correspondante du `CHANGELOG.md`, crée le tag, le pousse et publie la release GitHub.
+   - `.github/workflows/ci.yml` vérifie formatage, types, lint et tests. Le workflow de release **n'attend pas** la CI : vérifiez localement avant de pousser une nouvelle version.
+   - Vercel redéploie l'application en parallèle.
+
+4. **Ne pas créer les tags à la main** : si le tag `vX.Y.Z` existe déjà quand `release.yml` s'exécute, le workflow considère la version comme publiée et **ne crée pas la release**. N'utilisez donc pas `git push --tags` pour une nouvelle version.
+
+_Note : Si le hook n'est pas présent sur votre machine (nouveau clone), mettez à jour `package.json` à la main avec la même version que le `CHANGELOG.md`, ou recréez le script dans `.git/hooks/pre-commit` et rendez-le exécutable._
 
 ### 5. **Fonctionnalités Optionnelles**
 
-#### Badge "Nouveau" (Not Implemented)
+#### Badge "Nouveau" (non implémenté)
 
 ```typescript
 // Stocker dernière version vue dans localStorage
@@ -109,7 +116,7 @@ const showNewBadge = lastSeenVersion !== packageJson.version;
 )}
 ```
 
-#### Modale Auto au Premier Lancement (Not Implemented)
+#### Modale Auto au Premier Lancement (non implémenté)
 
 ```typescript
 useEffect(() => {
@@ -121,27 +128,23 @@ useEffect(() => {
 }, []);
 ```
 
-#### Parser Automatique CHANGELOG.md (Not Implemented)
-
-```typescript
-// Utiliser import dynamique + regex pour extraire sections
-import changelog from "../../../../../CHANGELOG.md?raw";
-
-const parseChangelog = (md: string): Release[] => {
-  // Regex pour extraire versions et notes
-  // ...
-};
-```
-
 ### 6. **Avantages de l'Architecture Actuelle**
 
-✅ **DRY** : Version définie une seule fois (package.json)  
+✅ **DRY** : Version définie une seule fois (CHANGELOG.md, recopiée dans package.json)  
 ✅ **Maintenable** : Changelog externe, facile à mettre à jour  
-✅ **User-Friendly** : Accès rapide aux nouveautés depuis Settings  
-✅ **Scalable** : Facile d'ajouter auto-update checks  
+✅ **User-Friendly** : Notes de version visibles dans l'application  
+✅ **Automatisé** : Tag et release GitHub créés par la CI  
 ✅ **Standard** : Suit les conventions npm/SemVer
 
-### 7. **Références**
+### 7. **Limites connues**
+
+- Le hook `pre-commit` n'est pas versionné : il faut le recréer sur chaque nouveau clone.
+- `release.yml` publie même si la CI échoue.
+- L'extraction des notes (`sed` dans `release.yml`) utilise la version comme expression régulière sans échapper les points : un titre de section proche pourrait être capturé.
+
+Voir [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md) (points P1-1 et P3-15).
+
+### 8. **Références**
 
 - [Semantic Versioning](https://semver.org/) : Format de version MAJOR.MINOR.PATCH
 - [Keep a Changelog](https://keepachangelog.com/) : Format de changelog standard
@@ -151,10 +154,13 @@ const parseChangelog = (md: string): Release[] => {
 
 ## 🛠️ Fichiers Concernés
 
-- `/package.json` : Source de vérité pour la version
-- `/CHANGELOG.md` : Historique des modifications
+- `/CHANGELOG.md` : Historique des modifications, source de la version
+- `/package.json` : Version utilisée par l'application et par `release.yml`
+- `/services/changelogParser.ts` : Extraction des notes de version
 - `/components/features/Configuration/components/molecules/VersionInfoCard.tsx` : Composant UI
-- `/components/features/Configuration/components/organisms/GlobalSettings.tsx` : Intégration
+- `/components/features/Configuration/components/organisms/SystemSettings.tsx` : Intégration (onglet Système)
+- `/.github/workflows/release.yml` : Tag et release GitHub
+- `/.git/hooks/pre-commit` : Synchronisation locale de la version (non versionné)
 
 ## 📸 Capture UI
 
@@ -163,7 +169,7 @@ const parseChangelog = (md: string): Release[] => {
 │ 🔵 Version de l'application            ⓘ   │
 │                                              │
 │ ┌──────────────────────────────────────┐   │
-│ │  v2.5.0   Version actuelle           │   │
+│ │  v2.15.0  Version actuelle           │   │
 │ │  Family Budget                       │   │
 │ │                                       │   │
 │ │  [📄 Quoi de neuf ?]  [🔗 Changelog] │   │
@@ -173,4 +179,4 @@ const parseChangelog = (md: string): Release[] => {
 
 ---
 
-**Note** : Cette architecture privilégie la simplicité et la maintenabilité plutôt que l'automatisation complète. Le changelog reste manuel pour un meilleur contrôle éditorial.
+**Note** : La rédaction du changelog reste manuelle pour garder un bon contrôle éditorial ; la synchronisation de la version, le tag et la release sont automatisés.

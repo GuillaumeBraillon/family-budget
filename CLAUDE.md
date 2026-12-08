@@ -53,7 +53,7 @@ CI (`.github/workflows/ci.yml`, Node 20) runs `npm ci --legacy-peer-deps`, then 
 
 **CI state (2026-12-08):** CI has failed on every push to `main` since 2026-08-26. `npm ci` fails because `package-lock.json` is out of sync, and at HEAD `format:check`, `lint` (`scripts/supabase-project.cjs` has no Node globals) and two tests in `tests/apiCrud.test.ts` also fail. Do not read a red CI as caused by your change without checking; do not assume a green local run means CI passes.
 
-Supabase CLI helpers: `npm run supabase:check` verifies that the folder is linked to the project declared under `"supabase"` in package.json. `supabase:link` links it, and `supabase:migrations` lists remote migrations. They need the `supabase` CLI installed globally; it is not a project dependency.
+Supabase CLI helpers: `npm run supabase:check` verifies that the folder is linked to the project declared under `"supabase"` in package.json. `supabase:link` links it, `supabase:migrations` lists remote migrations, `supabase:push:dry` shows pending migrations and `supabase:push` applies them to the linked production project (`supabase db push --remote`; with CLI 3.x, `db push` without `--remote` targets the local database). They need the `supabase` CLI installed globally; it is not a project dependency.
 
 Deployment: pushing to `main` deploys through the Vercel Git integration. Nothing gates the deploy on CI.
 
@@ -97,7 +97,7 @@ docs/VERSION_MANAGEMENT.md        versioning notes (partly outdated, see the aud
 
 ## Architecture
 
-The app has no router. `App.tsx` gates rendering in this order: env configured (`isSupabaseConfigured`) → auth (`useAuth`) → whitelist (`useAuthorization`) → data loading/error (`useBudget`). It then switches on `currentView` from `useAppNavigation`. Note that `useBudget()` is called unconditionally at the top of `App.tsx`, so `fetchInitialData` starts on mount, in parallel with the whitelist check (the comment at `App.tsx:39` says otherwise). Feature views live in `components/features/<View>/`. Shared UI follows Atomic Design in `components/ui/{atoms,molecules}`. Configuration screens use their own `molecules/organisms` split.
+The app has no router. `App.tsx` gates rendering in this order: env configured (`isSupabaseConfigured`) → auth (`useAuth`) → whitelist (`useAuthorization`) → data loading/error (`useBudget`). It then switches on `currentView` from `useAppNavigation`. Note that `useBudget()` is called unconditionally at the top of `App.tsx`, so `fetchInitialData` starts on mount, in parallel with the whitelist check (the comment at `App.tsx:39` says otherwise). Since 2.15.0, RLS returns empty results to a user who is not approved, so this no longer leaks data. Feature views live in `components/features/<View>/`. Shared UI follows Atomic Design in `components/ui/{atoms,molecules}`. Configuration screens use their own `molecules/organisms` split.
 
 ### Data flow (strict layering)
 
@@ -137,9 +137,16 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 - 13 tables in `public`: `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`. Ids are `text`. Amounts are unscaled `numeric`.
 - Single-tenant: no household or user column. Settings are one `app_settings` row with `id = 'global'`. `accounts.owner_id` points to `people`, not to `auth.users`.
 - Many foreign keys are `ON DELETE CASCADE` towards `people` and `accounts`: deleting a person deletes their accounts and all related paid items, rules and transfers.
-- RPC: `upsert_paid_item_atomic` (SECURITY INVOKER, `search_path = public`). `suggest_category_from_label` is called by `hooks/useCategoryAutoSuggest.ts` but is not defined anywhere in the repo.
-- **RLS reality:** every table has RLS on, but every policy is `USING (auth.role() = 'authenticated')`. The whitelist (`authorized_users.is_allowed`) and the admin role are enforced **only in React**. Any signed-in account can read and write everything through the API, including its own `authorized_users` row. Never rely on a client-side admin check as a security boundary; the fix belongs in SQL policies (audit P0-1/P0-2).
-- New users: on first Google login, `useAuthorization` inserts `{ email, is_allowed: false }` into `authorized_users`; an admin approves them in Configuration > Users.
+- RPC: `upsert_paid_item_atomic` (SECURITY INVOKER, `search_path = public`, so RLS applies: admins only). Authorization helpers: `is_allowed_user()`, `is_admin_user()` and `touch_authorized_user_login(p_name, p_avatar_url)` (SECURITY DEFINER, empty `search_path`). `suggest_category_from_label` is called by `hooks/useCategoryAutoSuggest.ts` but is not defined anywhere in the repo.
+- **RLS (since 2.15.0, migration `supabase/migrations/20261208173704_secure_rls_whitelist.sql`):**
+  - the 12 business tables: `SELECT` for approved users (`(SELECT public.is_allowed_user())`), `INSERT`/`UPDATE`/`DELETE` for approved admins (`(SELECT public.is_admin_user())`);
+  - `authorized_users`: a user reads only their own row and may insert only their own pending request (`is_allowed = false`, `is_admin = false`); admins read all rows and are the only ones who update or delete;
+  - `anon` has no grant on tables or functions;
+  - the helpers match `auth.jwt() ->> 'email'` (lower-cased) against `authorized_users`.
+
+  So a non-admin is read-only at the database level: any write from a non-admin session fails with an RLS error. Keep hiding write actions in the UI, and give every new table the same four policies (migration + `database_complete.sql`). It was applied to production on 2026-12-08 and verified (anonymous requests get `401 permission denied` on all 13 tables).
+
+- New users: on first Google login, `useAuthorization` inserts `{ email, is_allowed: false }` into `authorized_users`; an admin approves them in Configuration > Users. Last login is recorded through the RPC `touch_authorized_user_login`, never by a direct `UPDATE`. The admin role cannot be granted from the UI: set `is_admin = true` in SQL. At least one row must have `is_allowed` and `is_admin`, otherwise nobody can write.
 
 ### Conventions
 
@@ -154,7 +161,7 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 
 - **Dates:** `new Date().toISOString().split("T")[0]` returns the UTC date, which is yesterday in France between midnight and 01:00/02:00. Several views still do this. Build local `YYYY-MM-DD` strings from `getFullYear/getMonth/getDate` in new code. `new Date("YYYY-MM-DD")` parses as UTC midnight.
 - **Money:** amounts are JS floats; there is no central rounding or currency formatter (`toFixed(2) + " €"` and `toLocaleString` coexist). Round to cents before persisting.
-- **Bootstrap SQL is out of sync** with the code and the production schema: `public.transaction_type` is used but never created, and `people.display_order`, `transfers.is_interest`, `authorized_users.is_admin`, `saved_labels.is_extra/is_refund` are missing. The base migration `supabase/migrations/20260830113931_remote_schema.sql` is empty. When you add a DB change, do not assume `database_complete.sql` reflects production.
+- **Bootstrap SQL is out of sync** with the code and the production schema: `public.transaction_type` is used but never created, and `people.display_order`, `transfers.is_interest`, `saved_labels.is_extra/is_refund` and `suggest_category_from_label` are missing. The base migration `supabase/migrations/20260830113931_remote_schema.sql` is empty. When you add a DB change, do not assume `database_complete.sql` reflects production.
 - `apiUpsertCategory` deletes then re-inserts sub-categories without a transaction, and skips the delete when the list is empty.
 - `loadData` has no request ordering; two quick mutations can resolve out of order.
 - Releases: pushing a `vX.Y.Z` tag yourself makes `release.yml` skip the release. Let the workflow create tags.
@@ -165,8 +172,8 @@ App.tsx → views receive data/actions as props → feature hooks (hooks/<domain
 
 - Do not call Supabase or `services/*` from components.
 - Do not add a money mutation without a matching `balanceHandlers.*` call, and do not ignore the `error` of any Supabase request.
-- Do not use or add a `service_role` key, and do not treat client-side admin/whitelist checks as security.
-- Do not loosen RLS further (no `USING (true)`, no grants to `anon`).
+- Do not use or add a `service_role` key, and do not treat client-side admin/whitelist checks as the only protection: every rule must also exist in RLS.
+- Do not loosen RLS (no `USING (true)`, no `auth.role() = 'authenticated'` policies, no grants to `anon`), and do not write to `authorized_users` from the client outside the admin functions in `apiCrud.ts`.
 - Do not convert snake_case/camelCase outside `apiMappers.ts`.
 - Do not reintroduce the tags system.
 - Do not commit `.env`, `supabase/.temp/` or `dist/`.

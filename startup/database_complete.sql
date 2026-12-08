@@ -64,7 +64,8 @@ CREATE TABLE IF NOT EXISTS authorized_users (
   notes text,
   avatar_url text,
   last_login_at timestamptz,
-  is_allowed boolean DEFAULT false NOT NULL
+  is_allowed boolean DEFAULT false NOT NULL,
+  is_admin boolean DEFAULT false NOT NULL
 );
 
 -- Table: app_settings
@@ -248,47 +249,150 @@ ALTER TABLE paid_item_beneficiaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transfers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 
--- Politique par défaut : Tous les utilisateurs authentifiés peuvent tout faire
--- Note: Adapter ces politiques selon vos besoins de sécurité
+-- Politiques (identiques à la migration 20261208173704_secure_rls_whitelist.sql) :
+--   - lecture des tables métier : utilisateurs approuvés (authorized_users.is_allowed) ;
+--   - écriture des tables métier : administrateurs approuvés (is_allowed + is_admin) ;
+--   - authorized_users : chacun lit sa ligne et crée sa demande d'accès ;
+--     les admins lisent tout, approuvent, modifient et suppriment ;
+--   - aucun accès pour le rôle anon.
+-- Après exécution, créez le premier administrateur (voir NOTES D'IMPLÉMENTATION).
 
-CREATE POLICY "Enable all for authenticated users" ON people
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+-- 3.a Fonctions d'autorisation
+-- SECURITY DEFINER : elles lisent authorized_users sans dépendre de ses policies
+-- (évite toute récursion). search_path vide : noms entièrement qualifiés.
+CREATE OR REPLACE FUNCTION public.is_allowed_user()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+	SELECT EXISTS (
+		SELECT 1
+		FROM public.authorized_users u
+		WHERE lower(u.email) = lower(auth.jwt() ->> 'email')
+			AND u.is_allowed
+	);
+$$;
 
-CREATE POLICY "Enable all for authenticated users" ON accounts
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+CREATE OR REPLACE FUNCTION public.is_admin_user()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+	SELECT EXISTS (
+		SELECT 1
+		FROM public.authorized_users u
+		WHERE lower(u.email) = lower(auth.jwt() ->> 'email')
+			AND u.is_allowed
+			AND u.is_admin
+	);
+$$;
 
-CREATE POLICY "Enable all for authenticated users" ON categories
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+-- Mise à jour des informations de connexion de l'utilisateur courant uniquement
+CREATE OR REPLACE FUNCTION public.touch_authorized_user_login(p_name text, p_avatar_url text)
+RETURNS void
+LANGUAGE sql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+	UPDATE public.authorized_users
+	SET last_login_at = now(),
+		name = COALESCE(p_name, name),
+		avatar_url = COALESCE(p_avatar_url, avatar_url)
+	WHERE lower(email) = lower(auth.jwt() ->> 'email')
+		AND is_allowed;
+$$;
 
-CREATE POLICY "Enable all for authenticated users" ON sub_categories
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+-- 3.b Suppression de toutes les policies existantes des 13 tables
+-- (quel que soit leur nom : une policy permissive oubliée annulerait les nouvelles)
+DO $$
+DECLARE
+	pol record;
+BEGIN
+	FOR pol IN
+		SELECT schemaname, tablename, policyname
+		FROM pg_policies
+		WHERE schemaname = 'public'
+			AND tablename IN (
+				'people', 'accounts', 'categories', 'sub_categories', 'authorized_users',
+				'app_settings', 'saved_labels', 'expense_configs', 'income_configs',
+				'paid_items', 'paid_item_beneficiaries', 'transfers', 'projects'
+			)
+	LOOP
+		EXECUTE format('DROP POLICY %I ON %I.%I', pol.policyname, pol.schemaname, pol.tablename);
+	END LOOP;
+END;
+$$;
 
-CREATE POLICY "Enable all for authenticated users" ON authorized_users
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+-- 3.c Tables métier : lecture = utilisateur approuvé, écriture = admin approuvé
+DO $$
+DECLARE
+	t text;
+BEGIN
+	FOREACH t IN ARRAY ARRAY[
+		'people', 'accounts', 'categories', 'sub_categories', 'app_settings',
+		'saved_labels', 'expense_configs', 'income_configs', 'paid_items',
+		'paid_item_beneficiaries', 'transfers', 'projects'
+	]
+	LOOP
+		EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
 
-CREATE POLICY "Enable all for authenticated users" ON app_settings
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+		EXECUTE format(
+			'CREATE POLICY "Lecture utilisateurs autorises" ON public.%I FOR SELECT TO authenticated USING ((SELECT public.is_allowed_user()))',
+			t
+		);
+		EXECUTE format(
+			'CREATE POLICY "Ajout admins" ON public.%I FOR INSERT TO authenticated WITH CHECK ((SELECT public.is_admin_user()))',
+			t
+		);
+		EXECUTE format(
+			'CREATE POLICY "Modification admins" ON public.%I FOR UPDATE TO authenticated USING ((SELECT public.is_admin_user())) WITH CHECK ((SELECT public.is_admin_user()))',
+			t
+		);
+		EXECUTE format(
+			'CREATE POLICY "Suppression admins" ON public.%I FOR DELETE TO authenticated USING ((SELECT public.is_admin_user()))',
+			t
+		);
+	END LOOP;
+END;
+$$;
 
-CREATE POLICY "Enable all for authenticated users" ON saved_labels
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+-- 3.d authorized_users
+ALTER TABLE public.authorized_users ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Enable all for authenticated users" ON expense_configs
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Lecture de sa ligne ou admin" ON public.authorized_users
+	FOR SELECT TO authenticated
+	USING (
+		lower(email) = lower(auth.jwt() ->> 'email')
+		OR (SELECT public.is_admin_user())
+	);
 
-CREATE POLICY "Enable all for authenticated users" ON income_configs
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+-- Demande d'accès : uniquement pour son propre email, non approuvée, non admin
+CREATE POLICY "Demande d'acces pour soi" ON public.authorized_users
+	FOR INSERT TO authenticated
+	WITH CHECK (
+		lower(email) = lower(auth.jwt() ->> 'email')
+		AND is_allowed = false
+		AND is_admin = false
+	);
 
-CREATE POLICY "Enable all for authenticated users" ON paid_items
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Ajout par un admin" ON public.authorized_users
+	FOR INSERT TO authenticated
+	WITH CHECK ((SELECT public.is_admin_user()));
 
-CREATE POLICY "Enable all for authenticated users" ON paid_item_beneficiaries
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Modification par un admin" ON public.authorized_users
+	FOR UPDATE TO authenticated
+	USING ((SELECT public.is_admin_user()))
+	WITH CHECK ((SELECT public.is_admin_user()));
 
-CREATE POLICY "Enable all for authenticated users" ON transfers
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
+CREATE POLICY "Suppression par un admin" ON public.authorized_users
+	FOR DELETE TO authenticated
+	USING ((SELECT public.is_admin_user()));
 
-CREATE POLICY "Enable all for authenticated users" ON projects
-  FOR ALL USING (auth.role() = 'authenticated') WITH CHECK (auth.role() = 'authenticated');
 
 -- =====================================
 -- 3.1 FONCTIONS RPC TRANSACTIONNELLES
@@ -419,6 +523,11 @@ GRANT EXECUTE ON FUNCTION public.upsert_paid_item_atomic(
   public.transaction_type, boolean, boolean, boolean, boolean, boolean, text, jsonb, text
 ) TO authenticated;
 
+-- Droits : aucun accès anonyme (après la création de toutes les fonctions)
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
+REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
+
 -- =====================================
 -- 4. COMMENTAIRES DE DOCUMENTATION
 -- =====================================
@@ -484,7 +593,13 @@ DÉPLOIEMENT :
 
 3. Configuration Auth :
    - Activer Google Auth dans Authentication > Providers
-   - Configurer les Redirect URLs
+   - Désactiver le provider Email (l'application n'utilise que Google)
+   - Configurer Site URL et Redirect URLs (origine de l'application, sans chemin)
+
+3 bis. Premier administrateur (obligatoire, sinon personne ne peut écrire) :
+   INSERT INTO authorized_users (email, is_allowed, is_admin)
+   VALUES ('votre.email@gmail.com', true, true)
+   ON CONFLICT (email) DO UPDATE SET is_allowed = true, is_admin = true;
 
 4. Données initiales (optionnel) :
    - Insérer un enregistrement dans app_settings (id='global')
@@ -501,6 +616,8 @@ Ce schéma inclut déjà toutes les migrations jusqu'à v2.6.5 :
 Les ajouts récents (tri manuel + RPC transactionnelle) sont désormais intégrés directement
 dans ce schéma complet pour faciliter les déploiements manuels sans rejouer les migrations.
 
-Pour les futures modifications, créer de nouvelles migrations numérotées
-dans le dossier migrations/ et les documenter dans CHANGELOG.md.
+Pour les futures modifications, créer une migration horodatée dans
+supabase/migrations/, la reporter dans ce fichier et la documenter dans CHANGELOG.md.
+Toute nouvelle table doit activer RLS et recevoir les mêmes policies
+(lecture : is_allowed_user(), écriture : is_admin_user()).
 */

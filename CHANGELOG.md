@@ -7,6 +7,34 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.15.0] - 2026-12-08
+
+### 🔒 Sécurité
+
+- **Whitelist appliquée en base (RLS)** : les policies `Enable all for authenticated users` sont remplacées sur les 13 tables. La lecture des données est réservée aux utilisateurs approuvés (`authorized_users.is_allowed`), l'écriture aux administrateurs approuvés (`is_admin`). Un compte Google connecté mais non approuvé ne voit plus aucune donnée via l'API Supabase.
+- **`authorized_users` verrouillée** : un utilisateur ne lit que sa propre ligne et ne peut créer que sa demande d'accès (non approuvée, non admin). Seuls les administrateurs voient toutes les lignes, approuvent, modifient et suppriment. Il n'est plus possible de s'auto-approuver ni de se promouvoir administrateur.
+- **Nouvelles fonctions SQL** : `is_allowed_user()`, `is_admin_user()` et `touch_authorized_user_login()` (SECURITY DEFINER, `search_path` vide).
+- **Rôle `anon`** : plus aucun droit sur les tables ni sur les fonctions du schéma `public`.
+- **Connexion** : `useAuthorization` enregistre la dernière connexion via la RPC `touch_authorized_user_login` au lieu d'un `UPDATE` direct, et journalise les erreurs d'enregistrement de la demande d'accès.
+- **Migration** : `supabase/migrations/20261208173704_secure_rls_whitelist.sql`, reportée dans `startup/database_complete.sql` (désormais rejouable sans erreur sur les policies, colonne `authorized_users.is_admin` ajoutée).
+
+> ⚠️ Avant d'appliquer la migration, vérifier qu'au moins un compte a `is_allowed = true` et `is_admin = true` dans `authorized_users` : sans administrateur, plus personne ne peut modifier les données.
+
+### 📝 Documentation
+
+- **Audit** : ajout de `AUDIT_2026-12-08.md` (audit technique complet, priorités P0 à P3).
+- **Guides** : mise à jour de `README.md`, `CLAUDE.md`, `.github/copilot-instructions.md`, `docs/VERSION_MANAGEMENT.md` et des guides `startup/` (13 tables, Node ≥ 20.19, `--legacy-peer-deps`, URL de redirection OAuth, premier administrateur, sécurité RLS).
+
+### 🧹 Outils
+
+- **Scripts Supabase** : `npm run supabase:push:dry` affiche les migrations en attente et `npm run supabase:push` les applique au projet de production lié (`supabase db push --remote`). Avec la CLI 3.x, `supabase db push` sans `--remote` cible la base locale.
+
+### ✅ Tests
+
+- **`tests/useAuthorization.test.ts`** : demande d'accès, utilisateur approuvé (RPC de connexion), utilisateur en attente, échec non bloquant de la RPC.
+
+---
+
 ## [2.14.3] - 2026-10-28
 
 ### 🐛 Corrections (Fixes)

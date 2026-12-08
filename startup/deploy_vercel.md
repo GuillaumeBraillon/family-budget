@@ -6,7 +6,7 @@ Guide complet pour déployer l'application React sur Vercel avec connexion à Su
 
 - Un compte Vercel (gratuit) : [vercel.com](https://vercel.com)
 - Un repository GitHub avec le projet
-- Les identifiants Supabase (voir [deploy_supabase.md](./deploy_supabase.md))
+- Les identifiants Supabase et le premier administrateur créés (voir [deploy_supabase.md](./deploy_supabase.md))
 
 ## Étape 1 : Préparer le repository GitHub
 
@@ -25,6 +25,7 @@ Guide complet pour déployer l'application React sur Vercel avec connexion à Su
    - Le `.env` ne doit PAS être commit (déjà dans `.gitignore`)
    - Les `node_modules/` doivent être ignorés
    - Le dossier `dist/` de build doit être ignoré
+   - Ne commitez pas de captures d'écran contenant des données réelles : si le repository est public, elles le sont aussi
 
 ## Étape 2 : Créer le projet Vercel
 
@@ -33,31 +34,39 @@ Guide complet pour déployer l'application React sur Vercel avec connexion à Su
    - Connectez-vous avec GitHub
 
 2. **Import du projet**
-   - Cliquez sur "Import Project"
    - Sélectionnez votre repository `family-budget`
    - Cliquez sur "Import"
 
 3. **Configuration Build**
    Vercel détecte automatiquement Vite. Vérifiez les paramètres :
+
    ```
    Framework Preset: Vite
    Build Command: npm run build
    Output Directory: dist
-   Install Command: npm install
+   Install Command: npm install --legacy-peer-deps
    ```
+
+   `--legacy-peer-deps` est nécessaire : `@testing-library/react` 14 et les plugins ESLint React déclarent des versions de React et d'ESLint plus anciennes que celles du projet, et `npm install` échoue sinon avec une erreur `ERESOLVE`.
+
+4. **Version de Node.js**
+   - Dans "Settings" > "General" > "Node.js Version", choisissez **22.x**
+   - Vite 7 exige Node 20.19 ou plus récent
 
 ## Étape 3 : Configurer les variables d'environnement
 
 1. **Dans l'interface Vercel**
-   - Avant de déployer, cliquez sur "Environment Variables"
-   - Ajoutez les 2 variables suivantes :
+   - Avant de déployer, ouvrez "Environment Variables"
+   - Ajoutez les 2 variables obligatoires :
 
    ```env
    VITE_SUPABASE_PROJECT_ID=abcdefghijklmnop
-   VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+   VITE_SUPABASE_ANON_KEY=votre_anon_key
    ```
 
-   > ⚠️ **Important** : Les variables Vite doivent commencer par `VITE_`
+   - Optionnel : `VITE_ENABLE_DEBUG_LOGS=true` active les logs de debug en production (à désactiver ensuite)
+
+   > ⚠️ **Important** : Les variables Vite doivent commencer par `VITE_`. Elles sont intégrées au code JavaScript au moment du build : n'y mettez jamais de secret (pas de clé `service_role`). Après modification d'une variable, redéployez pour qu'elle soit prise en compte.
 
 2. **Environnements**
    - Production : ✅
@@ -72,8 +81,8 @@ Guide complet pour déployer l'application React sur Vercel avec connexion à Su
 
 2. **Vérification**
    - Une fois terminé, cliquez sur "Visit"
-   - L'application devrait s'ouvrir
-   - Testez la connexion Google
+   - L'application devrait s'ouvrir sur l'écran de connexion
+   - Testez la connexion Google après l'Étape 6
 
 ## Étape 5 : Configurer le domaine (optionnel)
 
@@ -86,22 +95,25 @@ Guide complet pour déployer l'application React sur Vercel avec connexion à Su
    - Cliquez sur "Add"
    - Entrez votre domaine (ex: `budget.monsite.com`)
    - Suivez les instructions DNS
+   - Ajoutez ce domaine aux URLs Supabase (Étape 6)
 
-## Étape 6 : Configurer les Redirect URLs Supabase
+## Étape 6 : Configurer les URLs dans Supabase
 
 1. **Retour sur Supabase**
    - Allez dans "Authentication" > "URL Configuration"
-   - Ajoutez votre URL Vercel dans "Site URL" :
+   - **Site URL** : votre URL Vercel de production
      ```
      https://family-budget-xxx.vercel.app
      ```
 
 2. **Redirect URLs**
-   - Ajoutez dans "Redirect URLs" :
+   - Ajoutez l'origine de chaque environnement qui doit permettre la connexion :
      ```
-     https://family-budget-xxx.vercel.app/**
-     https://family-budget-xxx.vercel.app/auth/callback
+     https://family-budget-xxx.vercel.app
+     http://localhost:3000
      ```
+   - L'application redirige vers sa propre origine après connexion : il n'y a pas de route `/auth/callback`
+   - Pour autoriser les déploiements de preview, ajoutez leur motif (par exemple `https://family-budget-*-votre-equipe.vercel.app`), en sachant que tout déploiement correspondant pourra alors recevoir une session
 
 ## Déploiement automatique
 
@@ -114,6 +126,12 @@ git commit -m "feat: nouvelle fonctionnalité"
 git push
 
 # Vercel détecte le push et redéploie automatiquement
+```
+
+Le déploiement Vercel n'attend pas le résultat de la CI GitHub Actions. Vérifiez localement avant de pousser :
+
+```bash
+npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build
 ```
 
 ## Preview Deployments
@@ -130,48 +148,40 @@ Chaque Pull Request crée un déploiement de preview :
 2. **Ouvrir une PR sur GitHub**
    - Vercel crée automatiquement un déploiement de test
    - URL unique : `family-budget-git-feature-xxx.vercel.app`
+   - Les previews utilisent la même base Supabase que la production si les mêmes variables sont configurées pour l'environnement Preview
 
 3. **Tester avant de merger**
    - Vérifiez le déploiement de preview
    - Mergez si OK → déploiement en production
 
-## Optimisations Performance
+## En-têtes HTTP et cache (`vercel.json`)
 
-### 1. Activer la compression
-
-Dans `vercel.json` (créer à la racine) :
+Le repository ne contient pas de `vercel.json` : Vercel applique ses valeurs par défaut, adaptées à une application Vite. Si vous en créez un, voici une base sûre :
 
 ```json
 {
   "headers": [
     {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
       "source": "/(.*)",
       "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
       ]
     }
   ]
 }
 ```
 
-### 2. Configurer les redirections
+- ⚠️ Ne mettez **jamais** de cache long ni `immutable` sur `/(.*)` : `index.html` et `sw.js` seraient conservés un an par les navigateurs, et plus aucune mise à jour (y compris de sécurité) n'atteindrait les utilisateurs. Seuls les fichiers de `/assets/`, dont le nom contient un hash, peuvent être mis en cache longtemps.
+- Une `Content-Security-Policy` stricte est recommandée, mais `index.html` contient aujourd'hui des scripts inline (enregistrement du service worker, `importmap` hérité) et charge Google Fonts : ils doivent être retirés ou autorisés explicitement avant d'activer une CSP.
 
-```json
-{
-  "redirects": [
-    {
-      "source": "/old-path",
-      "destination": "/new-path",
-      "permanent": true
-    }
-  ]
-}
-```
-
-### 3. Activer Analytics
+### Analytics
 
 - Allez dans "Analytics" (onglet du projet)
 - Activez "Web Analytics"
@@ -186,17 +196,21 @@ Dans `vercel.json` (créer à la racine) :
    - Cliquez sur un déploiement
    - Onglet "Build Logs"
 
-2. **Logs runtime**
-   - Onglet "Functions" (si vous utilisez des serverless functions)
-   - Logs en temps réel
+2. **Erreurs côté navigateur**
+   - L'application est entièrement statique (pas de serverless functions)
+   - Les erreurs d'accès aux données apparaissent dans la console du navigateur et dans Supabase > "Logs" > "API"
 
 ### Alertes
 
 - Allez dans "Settings" > "Notifications"
-- Configurez les alertes par email/Slack
-- Activez "Deployment Failed" et "Error Rate"
+- Activez au minimum "Deployment Failed"
 
 ## Dépannage
+
+### ❌ Build Failed: `ERESOLVE unable to resolve dependency tree`
+
+**Cause** : Conflits de peer dependencies  
+**Solution** : Install Command `npm install --legacy-peer-deps` (Étape 2)
 
 ### ❌ Build Failed: "Cannot find module"
 
@@ -204,37 +218,36 @@ Dans `vercel.json` (créer à la racine) :
 **Solution** :
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 git add package.json package-lock.json
 git commit -m "fix: update dependencies"
 git push
 ```
 
-### ❌ "VITE_SUPABASE_PROJECT_ID is not defined"
+### ❌ Build Failed: version de Node
 
-**Cause** : Variables d'environnement non configurées  
-**Solution** : Vérifiez dans "Settings" > "Environment Variables"
+**Cause** : Node.js antérieur à 20.19  
+**Solution** : Choisissez Node 22.x dans "Settings" > "General"
 
-### ❌ 404 Not Found sur les routes
+### ❌ L'application affiche un écran de configuration Supabase
 
-**Cause** : React Router nécessite une config SPA  
-**Solution** : Créer `vercel.json` :
+**Cause** : `VITE_SUPABASE_PROJECT_ID` ou `VITE_SUPABASE_ANON_KEY` absente au moment du build  
+**Solution** : Vérifiez "Settings" > "Environment Variables", puis redéployez
 
-```json
-{
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
-  ]
-}
-```
+### ❌ Retour sur la page de connexion après Google, ou erreur de redirection
 
-### ❌ Erreur CORS depuis Supabase
+**Cause** : L'URL du déploiement n'est pas dans les Redirect URLs Supabase  
+**Solution** : Ajoutez l'origine exacte (Étape 6)
 
-**Cause** : URL non autorisée dans Supabase  
-**Solution** : Ajoutez l'URL Vercel dans les Redirect URLs de Supabase
+### ❌ "Accès refusé" ou données vides après connexion
+
+**Cause** : L'utilisateur n'est pas approuvé dans `authorized_users`  
+**Solution** : Voir [deploy_supabase.md](./deploy_supabase.md), Étapes 5 et 8
+
+### ❌ 404 sur une URL autre que `/`
+
+**Cause** : L'application n'a pas de routeur : toutes les vues sont servies par `/`  
+**Solution** : Utilisez l'URL racine. Aucune règle de réécriture n'est nécessaire.
 
 ## Rollback en cas de problème
 
@@ -251,20 +264,17 @@ Si un déploiement cause des problèmes :
    git push
    ```
 
+Un rollback Vercel ne revient pas en arrière sur la base de données : une migration SQL appliquée reste en place.
+
 ## Limites du plan gratuit
 
-- **Bandwidth** : 100 GB/mois
-- **Builds** : 100 heures/mois
-- **Serverless Functions** : 100 GB-Hrs
-- **Concurrent Builds** : 1
-
-Pour plus, passer au plan Pro (~$20/mois).
+Les limites du plan Hobby (bande passante, minutes de build…) évoluent : consultez [vercel.com/pricing](https://vercel.com/pricing). Pour un usage familial, le plan gratuit suffit largement.
 
 ## Ressources
 
 - [Documentation Vercel](https://vercel.com/docs)
-- [Vite Deployment Guide](https://vitejs.dev/guide/static-deploy.html#vercel)
-- [Environment Variables Best Practices](https://vercel.com/docs/concepts/projects/environment-variables)
+- [Vite Deployment Guide](https://vite.dev/guide/static-deploy.html#vercel)
+- [Environment Variables](https://vercel.com/docs/environment-variables)
 
 ---
 

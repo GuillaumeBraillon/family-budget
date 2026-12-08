@@ -5,7 +5,9 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 ## Objectif et périmètre
 
-- Stack: React 19, TypeScript strict, Tailwind, Supabase (PostgreSQL), Vitest.
+- Stack: React 19, TypeScript strict, Vite 7, Tailwind 3.4, Supabase (PostgreSQL + Auth Google + RLS), Vitest.
+- Prérequis: Node ≥ 20.19, installation avec `npm install --legacy-peer-deps`.
+- Application mono-foyer : une seule base Supabase par foyer, réglages dans la ligne `app_settings` `id = 'global'`.
 - Version actuelle : voir `package.json` (synchronisée depuis `CHANGELOG.md`).
 - Architecture front en Atomic Design + hooks métier.
 - Tu dois modifier le minimum nécessaire et préserver les conventions existantes.
@@ -17,8 +19,10 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - `npm run preview` : preview locale
 - `npm run lint` / `npm run lint:fix` : lint
 - `npm run tsc` : vérification TypeScript
-- `npm run test` : tests Vitest
-- `npm run "check commit"` : format + lint fix + tsc + tests
+- `npm run format:check` : vérification Prettier
+- `npm run test` : tests Vitest en mode **watch** (exécution unique : `npx vitest run`)
+- `npm run "check commit"` : format + lint fix + tsc + tests (le dernier step est en mode watch)
+- Avant de considérer une modification terminée : `npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build`
 
 ## Source de vérité des données
 
@@ -59,6 +63,8 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 - `AdminViewContext` gère le mode "voir comme non-admin".
 - Les actions sensibles (édition/réordonnancement) doivent rester réservées aux admins effectifs.
+- La base applique aussi ces règles (RLS, migration `20261208173704_secure_rls_whitelist.sql`) : lecture réservée aux utilisateurs approuvés (`is_allowed_user()`), écriture réservée aux admins (`is_admin_user()`). Un non-admin qui tente une écriture reçoit une erreur RLS : masquer l'action dans l'UI reste nécessaire.
+- `authorized_users` : un utilisateur ne lit que sa ligne et ne peut créer que sa demande d'accès ; la dernière connexion passe par la RPC `touch_authorized_user_login`. Ne jamais écrire directement dans cette table hors fonctions admin.
 - Vérifier l'impact UI dans Dashboard/Operations/Navigation.
 
 ### 5) Virements épargne (règle pivot)
@@ -70,6 +76,8 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 ### 6) Tri manuel
 
 - Operations: tri persistant via `operations_sorting`.
+- Comptes: tri persistant via `accounts_sorting`.
+- `sanitizeOperationsSorting` (`hooks/useBudget.ts`) garde ces tableaux synchronisés à la création d'éléments.
 - Les interactions DnD doivent respecter le mode de tri manuel et les permissions.
 
 ## Fichiers pivots à consulter avant modification
@@ -97,12 +105,25 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Si tu touches opérations/filtres: vérifier cas Standard/Extra/Salaire + actif vide.
 - Si tu touches balances: vérifier standard vs extra vs pending et exclusions de virements internes.
 
-## Points d'attention récents (2.10.x)
+## Points d'attention récents (2.15.x)
 
 - Suppression complète du système de tags (ne pas réintroduire de types ou logique tags).
 - RPC de référence pour pointage: `upsert_paid_item_atomic`.
 - `isSalary` existe aussi sur les transactions variables.
-- Ajustements UX récents sur FilterBar et responsive mobile (safe-area bottom padding).
+- Projets : table `projects`, `paid_items.project_id`, gestion dans Réglages > Projets, coûts dans la vue Analytics (`ProjectsCostCard`). Un projet archivé reste visible dans l'historique.
+- Libellés sauvegardés : `saved_labels.is_extra` / `is_refund` mémorisent les toggles Extra/Remboursement.
+- Catégorie facultative sur une opération (stockée vide) depuis 2.14.3.
+- Sécurité RLS (2.15.0) : toute nouvelle table doit activer RLS et recevoir les policies lecture `is_allowed_user()` / écriture `is_admin_user()`, dans la migration et dans `startup/database_complete.sql`.
+- Soldes stockés : l'ajustement (`balanceHandlers.*`) est fait côté client, avant l'opération et hors transaction. Toujours vérifier `error` après chaque appel Supabase ; ne pas ajouter de nouveau chemin d'écriture de solde sans test.
+- Dates : `toISOString().split("T")[0]` renvoie la date UTC (veille en France après minuit). Construire les dates locales avec `getFullYear/getMonth/getDate`.
+- Audit de référence : `AUDIT_2026-12-08.md` (priorités P0 à P3).
+
+## Modifications de base de données
+
+- Ajouter une migration horodatée dans `supabase/migrations/`.
+- Reporter le changement dans `startup/database_complete.sql` (script de bootstrap, doit rester complet).
+- Ajouter colonne : `services/dbTypes.ts` + `services/apiMappers.ts` + `types.ts` + tests `tests/apiMappers.test.ts`.
+- Mentionner la migration dans l'entrée du `CHANGELOG.md`.
 
 ## Documentation à lier (ne pas dupliquer)
 
@@ -110,6 +131,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - README produit/architecture: [README.md](../README.md)
 - Versioning: [docs/VERSION_MANAGEMENT.md](../docs/VERSION_MANAGEMENT.md)
 - Setup DB: [startup/README.md](../startup/README.md)
+- Audit technique: [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md)
 - Script SQL global: [startup/database_complete.sql](../startup/database_complete.sql)
 
 ## Anti-patterns interdits
@@ -118,4 +140,6 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Conversion `snake_case/camelCase` faite hors mappers.
 - Contournement du typage strict avec casts non justifiés.
 - Régression des permissions admin/non-admin.
+- Assouplissement des policies RLS (`USING (true)`, droits pour `anon`) ou usage d'une clé `service_role` côté client.
+- Ignorer le champ `error` d'une réponse Supabase.
 - Régression sur les règles métiers de budget (extra, salaires, virements internes, pivot épargne).

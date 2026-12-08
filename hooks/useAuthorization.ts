@@ -38,15 +38,21 @@ export const useAuthorization = (session: Session | null) => {
           throw dbError;
         }
 
-        // Si l'utilisateur n'existe pas, le créer avec is_allowed = false
+        // Si l'utilisateur n'existe pas, créer sa demande d'accès (is_allowed = false).
+        // La RLS n'autorise que sa propre ligne, non approuvée et non admin.
         if (!data) {
-          await supabase.from("authorized_users").insert({
+          const { error: insertError } = await supabase.from("authorized_users").insert({
             email: userEmail,
             name: userName,
             avatar_url: avatarUrl,
             is_allowed: false,
             added_at: new Date().toISOString(),
           });
+
+          // Une demande déjà existante (23505) n'est pas une erreur bloquante
+          if (insertError && insertError.code !== "23505") {
+            logger.warn("Demande d'accès non enregistrée :", insertError.message);
+          }
 
           setIsAuthorized(false);
           setLoading(false);
@@ -59,16 +65,19 @@ export const useAuthorization = (session: Session | null) => {
 
         setIsAuthorized(authorized);
 
-        // Mettre à jour last_login_at et les infos si autorisé
+        // Mettre à jour last_login_at et les infos si autorisé.
+        // Passe par une RPC : la RLS réserve l'UPDATE de authorized_users aux admins,
+        // et la RPC ne modifie que last_login_at / name / avatar_url de l'utilisateur courant.
         if (authorized) {
-          await supabase
-            .from("authorized_users")
-            .update({
-              last_login_at: new Date().toISOString(),
-              name: userName,
-              avatar_url: avatarUrl,
-            })
-            .eq("email", userEmail);
+          const { error: touchError } = await supabase.rpc("touch_authorized_user_login", {
+            p_name: userName ?? null,
+            p_avatar_url: avatarUrl ?? null,
+          });
+
+          // Non bloquant : l'accès est accordé même si la date de connexion n'est pas enregistrée
+          if (touchError) {
+            logger.warn("Mise à jour de la dernière connexion impossible :", touchError.message);
+          }
         }
 
         setLoading(false);

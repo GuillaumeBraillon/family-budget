@@ -327,17 +327,18 @@ L'application sera accessible sur `http://localhost:3000`. Le serveur écoute au
 
 ### Scripts npm
 
-| Script                                                             | Rôle                                                                                          |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `npm run dev`                                                      | Serveur de développement Vite (port 3000)                                                     |
-| `npm run build`                                                    | Build de production dans `dist/`                                                              |
-| `npm run preview`                                                  | Sert le build de production en local                                                          |
-| `npm run tsc`                                                      | Vérification TypeScript (`tsc --noEmit`)                                                      |
-| `npm run lint` / `npm run lint:fix`                                | ESLint (zéro warning toléré) / correction automatique                                         |
-| `npm run format` / `npm run format:check`                          | Prettier : formatage / vérification                                                           |
-| `npm test`                                                         | Vitest en mode watch (`npx vitest run` pour une exécution unique)                             |
-| `npm run "check commit"`                                           | Format + lint:fix + tsc + tests (les tests tournent en mode watch)                            |
-| `npm run supabase:check` / `supabase:link` / `supabase:migrations` | Vérifie le projet Supabase lié, le lie, liste les migrations distantes (CLI Supabase requise) |
+| Script                                                             | Rôle                                                                                                       |
+| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                                                      | Serveur de développement Vite (port 3000)                                                                  |
+| `npm run build`                                                    | Build de production dans `dist/`                                                                           |
+| `npm run preview`                                                  | Sert le build de production en local                                                                       |
+| `npm run tsc`                                                      | Vérification TypeScript (`tsc --noEmit`)                                                                   |
+| `npm run lint` / `npm run lint:fix`                                | ESLint (zéro warning toléré) / correction automatique                                                      |
+| `npm run format` / `npm run format:check`                          | Prettier : formatage / vérification                                                                        |
+| `npm test`                                                         | Vitest en mode watch (`npx vitest run` pour une exécution unique)                                          |
+| `npm run "check commit"`                                           | Format + lint:fix + tsc + tests (les tests tournent en mode watch)                                         |
+| `npm run supabase:check` / `supabase:link` / `supabase:migrations` | Vérifie le projet Supabase lié, le lie, liste les migrations distantes (CLI Supabase requise)              |
+| `npm run supabase:push:dry` / `supabase:push`                      | Affiche / applique les migrations en attente sur le projet de production lié (`supabase db push --remote`) |
 
 ### Déploiement complet
 
@@ -348,7 +349,7 @@ Suivez le guide de déploiement complet : **[startup/README.md](./startup/README
 1. [Configurer Supabase](./startup/deploy_supabase.md) (~15 min)
 2. [Déployer sur Vercel](./startup/deploy_vercel.md) (~10 min)
 
-> ⚠️ Ces guides contiennent des passages périmés (Node 18, URL `/auth/callback`, seed SQL des catégories, 12 tables). Les points à corriger sont listés dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
+> ⚠️ Le script `database_complete.sql` présente encore une limite connue (type `transaction_type` et colonnes manquantes) : voir la section [Base de données](#base-de-données) ci-dessous.
 
 ---
 
@@ -378,7 +379,7 @@ L'URL Supabase est construite automatiquement à partir du Project ID. Sur Verce
 1. Dans Google Cloud Console, créez un identifiant OAuth 2.0 (application Web) et ajoutez l'URL de callback Supabase comme URI de redirection autorisée : `https://<project-id>.supabase.co/auth/v1/callback`.
 2. Dans Supabase > Authentication > Providers, activez **Google** avec le Client ID et le Client Secret.
 3. Dans Supabase > Authentication > URL Configuration, renseignez l'URL de l'application (ex. `https://votre-app.vercel.app`) comme **Site URL** et ajoutez-la aux **Redirect URLs**, ainsi que `http://localhost:3000` pour le développement. L'application redirige vers sa propre origine après connexion : il n'y a pas de route `/auth/callback`.
-4. Désactivez le provider **Email** si vous ne l'utilisez pas : l'interface ne propose que Google.
+4. Désactivez le provider **Email** si vous ne l'utilisez pas : l'interface ne propose que Google, et laisser l'inscription par email ouverte permettrait de créer un compte avec l'adresse d'un utilisateur autorisé.
 
 **Premier accès** : à la première connexion, l'utilisateur est ajouté à `authorized_users` avec `is_allowed = false` et voit l'écran "Accès refusé". Un administrateur l'approuve dans Réglages > Utilisateurs. Le premier administrateur doit être créé directement en SQL (`is_allowed = true`, `is_admin = true`).
 
@@ -395,10 +396,10 @@ Le script crée :
 
 - ✅ 13 tables : `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`
 - ✅ Les index de performance
-- ✅ Les politiques Row Level Security
+- ✅ Les politiques Row Level Security (lecture : utilisateurs approuvés, écriture : administrateurs)
 - ✅ Contraintes, colonnes de tri manuel (`operations_sorting` / `accounts_sorting`) et fonction RPC transactionnelle des opérations (`upsert_paid_item_atomic`)
 
-> ⚠️ **État au 2026-12-08** : `database_complete.sql` n'est plus synchronisé avec le code. Il utilise le type `transaction_type` sans le créer et il manque plusieurs colonnes (`people.display_order`, `transfers.is_interest`, `authorized_users.is_admin`, `saved_labels.is_extra` / `is_refund`) ainsi que la fonction `suggest_category_from_label`. Une installation neuve échoue tant qu'il n'est pas corrigé (voir l'audit, point P1-4).
+> ⚠️ **État au 2026-12-08** : `database_complete.sql` n'est plus synchronisé avec le code. Il utilise le type `transaction_type` sans le créer et il manque plusieurs colonnes (`people.display_order`, `transfers.is_interest`, `saved_labels.is_extra` / `is_refund`) ainsi que la fonction `suggest_category_from_label`. Une installation neuve échoue tant qu'il n'est pas corrigé (voir l'audit, point P1-4).
 
 Les évolutions de schéma sont versionnées dans [supabase/migrations/](./supabase/migrations/) (migrations horodatées) et reportées dans `database_complete.sql`.
 
@@ -408,7 +409,21 @@ L'application est **mono-foyer** : toutes les données d'un projet Supabase appa
 
 ### 🔐 Sécurité
 
-> ⚠️ Les politiques RLS actuelles autorisent **tout utilisateur authentifié**. La liste blanche (`authorized_users`) et le rôle administrateur ne sont appliqués que dans l'interface : un compte Google non approuvé peut accéder aux données via l'API Supabase. Corrigez les politiques avant toute ouverture de l'application, en suivant les recommandations P0-1 et P0-2 de [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
+Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appliqués **dans la base** par les politiques Row Level Security, et plus seulement dans l'interface :
+
+| Qui                                                 | Lecture des données                      | Écriture des données             |
+| --------------------------------------------------- | ---------------------------------------- | -------------------------------- |
+| Visiteur non connecté                               | ❌                                       | ❌                               |
+| Compte Google non approuvé (en attente)             | ❌ (seulement sa propre demande d'accès) | ❌                               |
+| Utilisateur approuvé (`is_allowed`)                 | ✅                                       | ❌                               |
+| Administrateur approuvé (`is_allowed` + `is_admin`) | ✅                                       | ✅ (et gestion des utilisateurs) |
+
+- Migration : [supabase/migrations/20261208173704_secure_rls_whitelist.sql](./supabase/migrations/20261208173704_secure_rls_whitelist.sql), également intégrée à `database_complete.sql`.
+- **Avant d'appliquer la migration** sur une base existante, vérifiez qu'au moins un compte a `is_allowed = true` et `is_admin = true` : sans administrateur, plus personne ne peut modifier les données.
+- Le rôle administrateur se donne en SQL : `UPDATE authorized_users SET is_admin = true WHERE email = '...';`
+- Désactivez le provider Email dans Supabase si vous ne l'utilisez pas.
+
+Les autres points de sécurité et de fiabilité identifiés sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
 ---
 
