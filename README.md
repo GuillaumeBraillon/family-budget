@@ -319,13 +319,13 @@ cp default.env.txt .env
 npm run dev
 ```
 
-L'application sera accessible sur `http://localhost:3000`. Le serveur écoute aussi sur le réseau local (`host: 0.0.0.0`), ce qui permet de tester sur mobile ; évitez de le lancer sur un réseau public.
+L'application sera accessible sur `http://localhost:3000`. Le serveur n'écoute que sur la machine ; pour tester sur mobile, lancez `npm run dev:lan` (accessible depuis le réseau local, à éviter sur un réseau public).
 
 ### Scripts npm
 
 | Script                                                             | Rôle                                                                                                       |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `npm run dev`                                                      | Serveur de développement Vite (port 3000)                                                                  |
+| `npm run dev` / `npm run dev:lan`                                  | Serveur de développement Vite (port 3000), local seulement / accessible depuis le réseau local             |
 | `npm run build`                                                    | Build de production dans `dist/`                                                                           |
 | `npm run preview`                                                  | Sert le build de production en local                                                                       |
 | `npm run tsc`                                                      | Vérification TypeScript (`tsc --noEmit`)                                                                   |
@@ -336,6 +336,7 @@ L'application sera accessible sur `http://localhost:3000`. Le serveur écoute au
 | `npm run "check commit"`                                           | Format + lint:fix + tsc + tests (les tests tournent en mode watch)                                         |
 | `npm run supabase:check` / `supabase:link` / `supabase:migrations` | Vérifie le projet Supabase lié, le lie, liste les migrations distantes (CLI Supabase requise)              |
 | `npm run supabase:push:dry` / `supabase:push`                      | Affiche / applique les migrations en attente sur le projet de production lié (`supabase db push --remote`) |
+| `npm run supabase:types`                                           | Régénère `services/database.types.ts` depuis le schéma de production (après chaque migration appliquée)    |
 
 ### Déploiement complet
 
@@ -423,6 +424,8 @@ Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appli
 **Soldes des comptes (2.16.0)** : les soldes sont ajustés par la base elle-même (triggers sur `paid_items` et `transfers`), dans la même transaction que l'opération. Le navigateur n'écrit jamais un solde ; une régularisation manuelle passe par la fonction `set_account_balance`, réservée aux administrateurs. Migration : [supabase/migrations/20261208180207_atomic_account_balances.sql](./supabase/migrations/20261208180207_atomic_account_balances.sql), à appliquer avant de déployer la 2.16.0.
 
 **Saisies et accès (2.17.0)** : montants, dates et libellés sont validés dans les formulaires et bornés en base (montant ≤ 1 000 000 €, libellé non vide de 500 caractères au plus) ; la règle pivot de l'épargne (tout virement depuis ou vers l'épargne passe par le compte joint) est aussi appliquée par un trigger. La connexion Google utilise le flux PKCE et l'autorisation est revérifiée au retour sur l'onglet (au plus toutes les 5 minutes). Migration : [supabase/migrations/20261208211040_input_constraints.sql](./supabase/migrations/20261208211040_input_constraints.sql).
+
+**Intégrité (2.18.0)** : les données ne sont chargées qu'après l'autorisation ; un compte ou une personne encore utilisé par une opération, un virement, une ventilation ou une règle ne peut plus être supprimé (l'historique n'est jamais effacé en cascade) ; catégories et sous-catégories sont enregistrées en une seule transaction ; les montants sont arrondis au centime avant écriture. Migration : [supabase/migrations/20261208213138_data_integrity.sql](./supabase/migrations/20261208213138_data_integrity.sql), à appliquer avant de déployer la 2.18.0. Le script `startup/database_complete.sql` reproduit désormais le schéma de production.
 
 Les autres points de sécurité et de fiabilité identifiés sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
@@ -543,10 +546,16 @@ services/
 ├── api.ts              # Chargement des données (READ)
 ├── apiCrud.ts          # Opérations CRUD (CREATE/UPDATE/DELETE) et appels RPC
 ├── apiMappers.ts       # Conversion DB ↔ App (snake_case ↔ camelCase)
-├── dbTypes.ts          # Types PostgreSQL (snake_case)
-├── financeUtils.ts     # Règles de calcul partagées (exclusions, extra/standard, parts bénéficiaires)
+├── database.types.ts   # Types générés depuis le schéma (npm run supabase:types, ne pas modifier)
+├── supabaseSchema.ts   # Corrections des limites du générateur (arguments nullables, RPC récentes)
+├── dbTypes.ts          # Types des lignes lues (snake_case), dérivés des types générés
+├── financeUtils.ts     # Règles de calcul partagées (exclusions, extra/standard, parts bénéficiaires, centimes)
+├── dateUtils.ts        # Date du jour en heure locale
+├── validation.ts       # Validation des saisies (montant, date, libellé)
+├── transferRules.ts    # Règle pivot de l'épargne pour les virements
+├── avatarUtils.ts      # Filtrage des URL d'avatar
 ├── changelogParser.ts  # Lecture du CHANGELOG pour l'écran Système
-├── supabase.ts         # Client Supabase
+├── supabase.ts         # Client Supabase typé
 ├── logger.ts           # Logs développement
 └── errorFormatter.ts   # Messages d'erreur utilisateur
 ```
@@ -711,7 +720,7 @@ git push -u origin feature/nouvelle-fonction
 
 ### Tests
 
-Les tests Vitest se trouvent dans `tests/` (environnement jsdom). Ils couvrent les règles de calcul (`financeUtils`, budgets, écarts, enveloppe famille), les variations de solde, les mappers, l'appel RPC de pointage, l'autorisation et la validation des saisies. Des seuils de couverture sont fixés dans `vitest.config.ts` pour les fichiers les plus sensibles.
+Les tests Vitest se trouvent dans `tests/` (environnement jsdom). Ils couvrent les règles de calcul (`financeUtils`, budgets, écarts, enveloppe famille, montants au centime), les variations de solde et les soldes à date, les filtres des opérations (dont le filtre actif mais vide), la règle pivot de l'épargne, les mappers, les appels RPC, l'autorisation, la validation des saisies et les rechargements concurrents. Des seuils de couverture sont fixés dans `vitest.config.ts` pour les fichiers les plus sensibles.
 
 ```bash
 # Tous les tests, une seule exécution

@@ -1,4 +1,5 @@
 import React from "react";
+import type { Session } from "@supabase/supabase-js";
 import { Loader2, AlertCircle } from "lucide-react";
 import { useBudget } from "./hooks/useBudget";
 import { useAuth } from "./hooks/useAuth";
@@ -24,50 +25,11 @@ import { isSupabaseConfigured } from "./services/supabase";
 import { AnalyticsView } from "./components/features/Analytics/AnalyticsView";
 
 const AppContent: React.FC = () => {
-  const { currentError, clearError } = useError();
-
   // 1. Authentification
   const { session, loading: authLoading, signInWithGoogle, signOut, error: authError } = useAuth();
 
   // 2. Autorisation (whitelist)
   const { isAuthorized, loading: authzLoading } = useAuthorization(session);
-
-  // 3. UI State & Navigation
-  const { activeTab, setActiveTab } = useConfigurationUI();
-  const { currentView, setCurrentView, plannerContext, navigateToConfig, navigateToPlannerWithContext, touchHandlers } = useAppNavigation(setActiveTab);
-
-  // 4. Données Budget (ne chargent que si authentifié ET autorisé)
-  const {
-    accounts,
-    configs,
-    incomeConfigs,
-    categories,
-    people,
-    paidItems,
-    settings,
-    transfers,
-    variableTransactions,
-    savedLabels,
-    authorizedUsers,
-    projects,
-    loading: budgetLoading,
-    error: budgetError,
-    isDbEmpty,
-    actions,
-  } = useBudget();
-
-  // 5. Imports automatiques
-  const { setPendingLabelImports, autoImportToast, setAutoImportToast } = useAutoImport(currentView, actions);
-
-  const currentUserIsAdmin = React.useMemo(() => {
-    try {
-      const email = session?.user?.email;
-      if (!email) return false;
-      return !!authorizedUsers.find((u) => u.email === email && !!u.isAdmin);
-    } catch {
-      return false;
-    }
-  }, [authorizedUsers, session]);
 
   // --- RENDU CONDITIONNEL ---
 
@@ -116,6 +78,70 @@ const AppContent: React.FC = () => {
   if (isAuthorized === false) {
     return <UnauthorizedView userEmail={session.user.email} onLogout={signOut} />;
   }
+
+  // 5 bis. Autorisation pas encore établie (état transitoire)
+  if (isAuthorized !== true) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-400 gap-4">
+        <Loader2 size={48} className="animate-spin text-indigo-600" />
+        <p className="text-sm font-medium animate-pulse">Vérification des autorisations...</p>
+      </div>
+    );
+  }
+
+  // 6. Les données métier ne sont chargées qu'à partir d'ici : AuthorizedApp (et donc useBudget)
+  // n'est monté qu'une fois l'utilisateur connecté ET approuvé. Un changement de compte le
+  // démonte puis le remonte, ce qui recharge les données du nouvel utilisateur.
+  return <AuthorizedApp session={session} signOut={signOut} />;
+};
+
+type AuthorizedAppProps = {
+  session: Session;
+  signOut: () => Promise<void> | void;
+};
+
+/** Application principale, rendue uniquement pour un utilisateur connecté et approuvé. */
+const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
+  const { currentError, clearError } = useError();
+
+  // 3. UI State & Navigation
+  const { activeTab, setActiveTab } = useConfigurationUI();
+  const { currentView, setCurrentView, plannerContext, navigateToConfig, navigateToPlannerWithContext, touchHandlers } = useAppNavigation(setActiveTab);
+
+  // Données Budget : ce composant n'est rendu qu'après authentification ET autorisation
+  const {
+    accounts,
+    configs,
+    incomeConfigs,
+    categories,
+    people,
+    paidItems,
+    settings,
+    transfers,
+    variableTransactions,
+    savedLabels,
+    authorizedUsers,
+    projects,
+    loading: budgetLoading,
+    error: budgetError,
+    isDbEmpty,
+    actions,
+  } = useBudget();
+
+  // 5. Imports automatiques
+  const { setPendingLabelImports, autoImportToast, setAutoImportToast } = useAutoImport(currentView, actions);
+
+  const currentUserIsAdmin = React.useMemo(() => {
+    try {
+      const email = session?.user?.email;
+      if (!email) return false;
+      return !!authorizedUsers.find((u) => u.email === email && !!u.isAdmin);
+    } catch {
+      return false;
+    }
+  }, [authorizedUsers, session]);
+
+  // --- RENDU CONDITIONNEL ---
 
   // 6. Chargement des données métier (après auth + autorisation)
   if (budgetLoading) {

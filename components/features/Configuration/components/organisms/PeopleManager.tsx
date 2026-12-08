@@ -90,7 +90,8 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
           <span>
             Voulez-vous vraiment supprimer <strong>{deleteConfirm?.name}</strong> ?<br />
             <br />
-            Attention : Cela peut affecter les règles de budget liées à cette personne.
+            La suppression est refusée tant que cette personne possède des comptes, ou qu'elle est bénéficiaire d'opérations ou de règles : l'historique n'est
+            jamais effacé.
           </span>
         }
         onConfirm={handleDelete}

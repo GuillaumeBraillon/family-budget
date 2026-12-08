@@ -1,62 +1,84 @@
 -- =====================================================
 -- SCHÉMA COMPLET - FAMILY BUDGET
 -- Base de données PostgreSQL pour Supabase
--- Version: 2.0.0
--- Date: 2026-01-07
+-- Version: 2.18.0
+-- Date: 2026-12-08
 -- =====================================================
+--
+-- Sections 0 à 2 réécrites le 2026-12-08 à partir du schéma de production exporté
+-- (`supabase db dump`, structure seule), augmenté des migrations du dépôt. Le script est
+-- rejouable : objets créés seulement s'ils manquent, contraintes et policies recréées.
+-- Pour une base créée avec une ancienne version de ce script, les colonnes ajoutées depuis
+-- sont rattrapées par des ALTER TABLE ... ADD COLUMN IF NOT EXISTS (fin de la section 1).
 
 -- =====================================
--- 0. EXTENSIONS
+-- 0. EXTENSIONS ET TYPES
 -- =====================================
 
-CREATE EXTENSION IF NOT EXISTS pg_trgm; -- Recherche full-text
+CREATE EXTENSION IF NOT EXISTS pg_trgm; -- Index de recherche ILIKE (gin_trgm_ops)
+
+DO $$
+BEGIN
+  IF to_regtype('public.account_type') IS NULL THEN
+    CREATE TYPE public.account_type AS ENUM ('COURANT', 'EPARGNE', 'VIREMENT');
+  END IF;
+  IF to_regtype('public.period_type') IS NULL THEN
+    CREATE TYPE public.period_type AS ENUM ('FIXED_DAYS', 'CALENDAR_WEEKS', 'CUSTOM_SPLIT');
+  END IF;
+  IF to_regtype('public.transaction_type') IS NULL THEN
+    CREATE TYPE public.transaction_type AS ENUM ('EXPENSE', 'INCOME');
+  END IF;
+END
+$$;
 
 -- =====================================
 -- 1. TABLES PRINCIPALES
 -- =====================================
+-- Suppressions : un compte ou une personne encore utilisé par une opération, un virement, une
+-- ventilation ou une règle ne peut pas être supprimé (ON DELETE RESTRICT). Seuls les liens sans
+-- historique sont en cascade ou SET NULL (voir la migration 20261208213138_data_integrity.sql).
 
 -- Table: people
 -- Membres du foyer
-CREATE TABLE IF NOT EXISTS people (
+CREATE TABLE IF NOT EXISTS public.people (
   id text PRIMARY KEY,
   name text NOT NULL,
-  is_child boolean DEFAULT false NOT NULL
+  is_child boolean DEFAULT false,
+  display_order smallint
 );
 
 -- Table: accounts
--- Comptes bancaires (courants, épargne)
-CREATE TABLE IF NOT EXISTS accounts (
+-- Comptes bancaires (courants, épargne). current_balance est ajusté par la base (section 3.2).
+CREATE TABLE IF NOT EXISTS public.accounts (
   id text PRIMARY KEY,
   name text NOT NULL,
-  owner_id text NOT NULL REFERENCES people(id) ON DELETE CASCADE,
-  current_balance numeric DEFAULT 0 NOT NULL,
+  owner_id text NOT NULL CONSTRAINT accounts_owner_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
+  current_balance numeric DEFAULT 0,
   bank_name text,
-  is_joint boolean DEFAULT false NOT NULL,
-  type text NOT NULL CHECK (type IN ('COURANT', 'EPARGNE', 'VIREMENT'))
+  is_joint boolean DEFAULT false,
+  type public.account_type NOT NULL
 );
 
 -- Table: categories
--- Catégories de dépenses/revenus (structure relationnelle via sub_categories)
-CREATE TABLE IF NOT EXISTS categories (
+-- Catégories de dépenses/revenus (sous-catégories dans sub_categories)
+CREATE TABLE IF NOT EXISTS public.categories (
   id text PRIMARY KEY,
   name text NOT NULL,
-  type text NOT NULL CHECK (type IN ('EXPENSE', 'INCOME'))
+  type public.transaction_type
 );
 
 -- Table: sub_categories
--- Sous-catégories liées aux catégories principales
-CREATE TABLE IF NOT EXISTS sub_categories (
+CREATE TABLE IF NOT EXISTS public.sub_categories (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
   name text NOT NULL,
-  category_id text NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
+  category_id text NOT NULL CONSTRAINT sub_categories_category_id_fkey REFERENCES public.categories(id) ON DELETE CASCADE,
   created_at timestamptz DEFAULT now(),
-  
-  CONSTRAINT unique_sub_category UNIQUE(category_id, name)
+  CONSTRAINT unique_sub_category_per_category UNIQUE (category_id, name)
 );
 
 -- Table: authorized_users
--- Whitelist des utilisateurs autorisés
-CREATE TABLE IF NOT EXISTS authorized_users (
+-- Whitelist des utilisateurs (demande d'accès, approbation, rôle admin)
+CREATE TABLE IF NOT EXISTS public.authorized_users (
   email text PRIMARY KEY,
   name text,
   added_at timestamptz DEFAULT now(),
@@ -69,67 +91,75 @@ CREATE TABLE IF NOT EXISTS authorized_users (
 );
 
 -- Table: app_settings
--- Paramètres globaux de l'application
-CREATE TABLE IF NOT EXISTS app_settings (
+-- Une seule ligne, id = 'global'. monthly_envelope, carryover_strategy et budget_mode existent en
+-- production mais ne sont plus lus par l'application.
+CREATE TABLE IF NOT EXISTS public.app_settings (
   id text PRIMARY KEY,
+  monthly_envelope numeric DEFAULT 2000,
+  period_value integer DEFAULT 4 CONSTRAINT check_period_value_positive CHECK (period_value > 0),
+  period_type public.period_type NOT NULL,
+  carryover_strategy text DEFAULT 'NEXT_PERIOD' NOT NULL CHECK (carryover_strategy IN ('NEXT_PERIOD', 'SPREAD_REMAINING')),
+  operations_sorting text[] DEFAULT '{}' NOT NULL,
+  accounts_sorting text[] DEFAULT '{}' NOT NULL,
+  budget_mode text DEFAULT 'ENVELOPE' NOT NULL CHECK (budget_mode IN ('ENVELOPE', 'PERSONAL')),
   personal_budget_amount numeric DEFAULT 350 NOT NULL CHECK (personal_budget_amount >= 0),
-  family_variable_budget numeric DEFAULT 0 NOT NULL CHECK (family_variable_budget >= 0),
-  period_value integer DEFAULT 4 NOT NULL CHECK (period_value > 0),
-  period_type text DEFAULT 'FIXED_DAYS' NOT NULL CHECK (period_type IN ('FIXED_DAYS', 'CALENDAR_WEEKS', 'CUSTOM_SPLIT')),
-  operations_sorting text[] NOT NULL DEFAULT '{}',
-  accounts_sorting text[] NOT NULL DEFAULT '{}'
+  family_variable_budget numeric DEFAULT 0 NOT NULL CHECK (family_variable_budget >= 0)
 );
 
 -- Table: saved_labels
--- Libellés suggérés pour la saisie rapide avec association catégorie
-CREATE TABLE IF NOT EXISTS saved_labels (
+-- Libellés enregistrés pour la saisie rapide et l'auto-suggestion de catégorie
+CREATE TABLE IF NOT EXISTS public.saved_labels (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  name text NOT NULL UNIQUE,
+  name text NOT NULL CONSTRAINT unique_name UNIQUE,
   type text NOT NULL,
-  is_expense boolean DEFAULT true NOT NULL,
-  category_id text REFERENCES categories(id) ON DELETE SET NULL,
-  sub_category_id text REFERENCES sub_categories(id) ON DELETE SET NULL,
-  account_id text REFERENCES accounts(id) ON DELETE SET NULL,
-  beneficiary_id text REFERENCES people(id) ON DELETE SET NULL
+  is_expense boolean DEFAULT true,
+  category_id text CONSTRAINT saved_labels_category_id_fkey REFERENCES public.categories(id) ON DELETE SET NULL,
+  sub_category_id text CONSTRAINT saved_labels_sub_category_id_fkey REFERENCES public.sub_categories(id) ON DELETE SET NULL,
+  account_id text CONSTRAINT saved_labels_account_id_fkey REFERENCES public.accounts(id) ON DELETE SET NULL,
+  beneficiary_id text CONSTRAINT saved_labels_beneficiary_id_fkey REFERENCES public.people(id) ON DELETE SET NULL,
+  is_extra boolean DEFAULT false NOT NULL,
+  is_refund boolean DEFAULT false NOT NULL
 );
 
 -- Table: expense_configs
--- Modèles de dépenses récurrentes
-CREATE TABLE IF NOT EXISTS expense_configs (
+-- Règles de dépenses récurrentes
+CREATE TABLE IF NOT EXISTS public.expense_configs (
   id text PRIMARY KEY,
   label text NOT NULL,
-  amount numeric NOT NULL CHECK (amount > 0),
+  amount numeric NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
   category text NOT NULL,
   sub_category text,
-  beneficiary_id text NOT NULL REFERENCES people(id) ON DELETE CASCADE,
-  account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  day_of_month integer NOT NULL CHECK (day_of_month >= 1 AND day_of_month <= 31),
-  start_month text, -- Format: YYYY-MM
-  end_month text,   -- Format: YYYY-MM
-  is_extra boolean DEFAULT false NOT NULL
+  beneficiary_id text NOT NULL CONSTRAINT expense_configs_beneficiary_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
+  account_id text NOT NULL CONSTRAINT expense_configs_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
+  day_of_month integer NOT NULL CONSTRAINT check_day_of_month_valid CHECK (day_of_month >= 1 AND day_of_month <= 31),
+  start_month text CONSTRAINT check_month_format_start CHECK (start_month IS NULL OR start_month ~ '^\d{4}-\d{2}$'),
+  end_month text CONSTRAINT check_month_format_end CHECK (end_month IS NULL OR end_month ~ '^\d{4}-\d{2}$'),
+  is_extra boolean DEFAULT false,
+  CONSTRAINT check_month_order CHECK (start_month IS NULL OR end_month IS NULL OR start_month <= end_month)
 );
 
 -- Table: income_configs
--- Modèles de revenus récurrents
-CREATE TABLE IF NOT EXISTS income_configs (
+-- Règles de revenus récurrents
+CREATE TABLE IF NOT EXISTS public.income_configs (
   id text PRIMARY KEY,
   label text NOT NULL,
-  amount numeric NOT NULL CHECK (amount > 0),
-  account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  day_of_month integer NOT NULL CHECK (day_of_month >= 1 AND day_of_month <= 31),
+  amount numeric NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
+  account_id text NOT NULL CONSTRAINT income_configs_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
+  day_of_month integer NOT NULL CONSTRAINT check_day_of_month_valid CHECK (day_of_month >= 1 AND day_of_month <= 31),
   category text NOT NULL,
-  beneficiary_id text NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  beneficiary_id text NOT NULL CONSTRAINT income_configs_beneficiary_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
   sub_category text,
-  is_extra boolean DEFAULT false NOT NULL,
-  is_salary boolean DEFAULT false NOT NULL,
-  start_month text, -- Format: YYYY-MM
-  end_month text    -- Format: YYYY-MM
+  is_extra boolean DEFAULT false,
+  is_salary boolean DEFAULT false,
+  start_month text CONSTRAINT check_month_format_start CHECK (start_month IS NULL OR start_month ~ '^\d{4}-\d{2}$'),
+  end_month text CONSTRAINT check_month_format_end CHECK (end_month IS NULL OR end_month ~ '^\d{4}-\d{2}$'),
+  CONSTRAINT check_month_order CHECK (start_month IS NULL OR end_month IS NULL OR start_month <= end_month)
 );
 
 -- Table: projects
 -- Regroupements libres d'opérations (ex: "Vacances été 2026") pour calculer un coût réel
 -- transverse aux catégories. Une opération pointée appartient à au plus un projet.
-CREATE TABLE IF NOT EXISTS projects (
+CREATE TABLE IF NOT EXISTS public.projects (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
   name text NOT NULL,
   is_archived boolean DEFAULT false NOT NULL,
@@ -137,98 +167,94 @@ CREATE TABLE IF NOT EXISTS projects (
 );
 
 -- Table: paid_items
--- Opérations pointées (récurrentes + variables)
--- Note: le bénéficiaire n'est PAS stocké ici — il est dans paid_item_beneficiaries.
-CREATE TABLE IF NOT EXISTS paid_items (
-  id text DEFAULT gen_random_uuid()::text, -- ID technique (compatibilité)
+-- Opérations pointées (récurrentes + variables). Le bénéficiaire est dans paid_item_beneficiaries.
+-- Contraintes de montant et de libellé : section 3.3.
+CREATE TABLE IF NOT EXISTS public.paid_items (
   instance_id text PRIMARY KEY,
   amount numeric NOT NULL,
   payment_date date NOT NULL,
-  account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id text NOT NULL CONSTRAINT paid_items_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
   label text NOT NULL,
   category text NOT NULL,
   sub_category text,
-  is_variable boolean DEFAULT false NOT NULL,
-  is_extra boolean DEFAULT false NOT NULL,
-  is_refund boolean DEFAULT false NOT NULL,
-  is_salary boolean DEFAULT false NOT NULL,
-  is_waiting boolean DEFAULT false NOT NULL,
+  is_variable boolean DEFAULT false,
+  is_extra boolean DEFAULT false,
+  is_waiting boolean DEFAULT false,
   comments text,
+  is_salary boolean DEFAULT false,
   position bigint DEFAULT 0,
-  type text NOT NULL CHECK (type IN ('EXPENSE', 'INCOME'))
+  type public.transaction_type,
+  is_refund boolean DEFAULT false NOT NULL,
+  project_id text CONSTRAINT paid_items_project_id_fkey REFERENCES public.projects(id) ON DELETE SET NULL
 );
 
--- Colonne ajoutée après la création initiale de la table (installations existantes) :
--- ré-exécutable sans risque, y compris juste après le CREATE TABLE ci-dessus.
-ALTER TABLE paid_items ADD COLUMN IF NOT EXISTS project_id text REFERENCES projects(id) ON DELETE SET NULL;
-
 -- Table: paid_item_beneficiaries
--- Ventilation des montants par bénéficiaire
-CREATE TABLE IF NOT EXISTS paid_item_beneficiaries (
+-- Ventilation des montants par bénéficiaire (supprimée avec l'opération)
+CREATE TABLE IF NOT EXISTS public.paid_item_beneficiaries (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  paid_item_instance_id text NOT NULL REFERENCES paid_items(instance_id) ON DELETE CASCADE,
-  beneficiary_id text NOT NULL REFERENCES people(id) ON DELETE CASCADE,
+  paid_item_instance_id text NOT NULL CONSTRAINT paid_item_beneficiaries_paid_item_instance_id_fkey REFERENCES public.paid_items(instance_id) ON DELETE CASCADE,
+  beneficiary_id text NOT NULL CONSTRAINT paid_item_beneficiaries_beneficiary_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
   amount numeric NOT NULL CHECK (amount > 0),
   created_at timestamptz DEFAULT now(),
-
-  CONSTRAINT unique_paid_item_beneficiary UNIQUE(paid_item_instance_id, beneficiary_id)
+  CONSTRAINT unique_paid_item_beneficiary UNIQUE (paid_item_instance_id, beneficiary_id)
 );
 
 -- Table: transfers
--- Virements internes entre comptes
-CREATE TABLE IF NOT EXISTS transfers (
+-- Virements internes entre comptes (hors budget). Contraintes de saisie et règle pivot : section 3.3.
+CREATE TABLE IF NOT EXISTS public.transfers (
   id text PRIMARY KEY,
   date date NOT NULL,
   label text NOT NULL,
-  amount numeric NOT NULL CHECK (amount > 0),
-  source_account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  destination_account_id text NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  amount numeric NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
+  source_account_id text NOT NULL CONSTRAINT transfers_source_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
+  destination_account_id text NOT NULL CONSTRAINT transfers_destination_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
   created_at timestamptz DEFAULT now(),
-  position bigint DEFAULT 0,
-  
-  CONSTRAINT no_self_transfer CHECK (source_account_id != destination_account_id)
+  is_interest boolean DEFAULT false,
+  CONSTRAINT check_no_self_transfer CHECK (source_account_id <> destination_account_id)
 );
 
+-- Rattrapage des bases créées avec une ancienne version de ce script (sans effet sinon)
+ALTER TABLE public.people ADD COLUMN IF NOT EXISTS display_order smallint;
+ALTER TABLE public.authorized_users ADD COLUMN IF NOT EXISTS is_admin boolean DEFAULT false NOT NULL;
+ALTER TABLE public.saved_labels ADD COLUMN IF NOT EXISTS is_extra boolean DEFAULT false NOT NULL;
+ALTER TABLE public.saved_labels ADD COLUMN IF NOT EXISTS is_refund boolean DEFAULT false NOT NULL;
+ALTER TABLE public.paid_items ADD COLUMN IF NOT EXISTS is_refund boolean DEFAULT false NOT NULL;
+ALTER TABLE public.paid_items ADD COLUMN IF NOT EXISTS project_id text CONSTRAINT paid_items_project_id_fkey REFERENCES public.projects(id) ON DELETE SET NULL;
+ALTER TABLE public.transfers ADD COLUMN IF NOT EXISTS is_interest boolean DEFAULT false;
+
 -- =====================================
--- 2. INDEX DE PERFORMANCE
+-- 2. INDEX
 -- =====================================
 
--- Index sur les clés étrangères (PostgreSQL ne les crée pas automatiquement)
-CREATE INDEX IF NOT EXISTS idx_accounts_owner ON accounts(owner_id);
-CREATE INDEX IF NOT EXISTS idx_expense_configs_beneficiary ON expense_configs(beneficiary_id);
-CREATE INDEX IF NOT EXISTS idx_expense_configs_account ON expense_configs(account_id);
-CREATE INDEX IF NOT EXISTS idx_income_configs_account ON income_configs(account_id);
-CREATE INDEX IF NOT EXISTS idx_income_configs_beneficiary ON income_configs(beneficiary_id);
-CREATE INDEX IF NOT EXISTS idx_paid_items_account ON paid_items(account_id);
-CREATE INDEX IF NOT EXISTS idx_paid_items_project ON paid_items(project_id);
-CREATE INDEX IF NOT EXISTS idx_transfers_source ON transfers(source_account_id);
-CREATE INDEX IF NOT EXISTS idx_transfers_dest ON transfers(destination_account_id);
-CREATE INDEX IF NOT EXISTS idx_paid_item_beneficiaries_instance ON paid_item_beneficiaries(paid_item_instance_id);
-CREATE INDEX IF NOT EXISTS idx_paid_item_beneficiaries_beneficiary ON paid_item_beneficiaries(beneficiary_id);
-CREATE INDEX IF NOT EXISTS idx_sub_categories_category ON sub_categories(category_id);
-CREATE INDEX IF NOT EXISTS idx_saved_labels_category ON saved_labels(category_id);
-CREATE INDEX IF NOT EXISTS idx_saved_labels_sub_category ON saved_labels(sub_category_id);
+-- Clés étrangères (PostgreSQL ne les indexe pas automatiquement)
+CREATE INDEX IF NOT EXISTS idx_accounts_owner ON public.accounts(owner_id);
+CREATE INDEX IF NOT EXISTS idx_expense_configs_beneficiary ON public.expense_configs(beneficiary_id);
+CREATE INDEX IF NOT EXISTS idx_expense_configs_account ON public.expense_configs(account_id);
+CREATE INDEX IF NOT EXISTS idx_income_configs_account ON public.income_configs(account_id);
+CREATE INDEX IF NOT EXISTS idx_income_configs_beneficiary ON public.income_configs(beneficiary_id);
+CREATE INDEX IF NOT EXISTS idx_paid_items_account ON public.paid_items(account_id);
+CREATE INDEX IF NOT EXISTS idx_paid_items_project ON public.paid_items(project_id);
+CREATE INDEX IF NOT EXISTS idx_transfers_source ON public.transfers(source_account_id);
+CREATE INDEX IF NOT EXISTS idx_transfers_dest ON public.transfers(destination_account_id);
+CREATE INDEX IF NOT EXISTS idx_paid_item_beneficiaries_instance ON public.paid_item_beneficiaries(paid_item_instance_id);
+CREATE INDEX IF NOT EXISTS idx_paid_item_beneficiaries_beneficiary ON public.paid_item_beneficiaries(beneficiary_id);
+CREATE INDEX IF NOT EXISTS idx_sub_categories_category_id ON public.sub_categories(category_id);
+CREATE INDEX IF NOT EXISTS idx_saved_labels_category ON public.saved_labels(category_id);
+CREATE INDEX IF NOT EXISTS idx_saved_labels_sub_category ON public.saved_labels(sub_category_id);
+-- idx_saved_labels_account_id et idx_saved_labels_beneficiary_id : section 3.3
 
--- Index sur les colonnes de tri (drag & drop)
-CREATE INDEX IF NOT EXISTS idx_paid_items_position ON paid_items(position);
-CREATE INDEX IF NOT EXISTS idx_transfers_position ON transfers(position);
+-- Tri et filtres
+CREATE INDEX IF NOT EXISTS idx_paid_items_position ON public.paid_items(position);
+CREATE INDEX IF NOT EXISTS idx_paid_items_date ON public.paid_items(payment_date DESC);
+CREATE INDEX IF NOT EXISTS idx_transfers_date ON public.transfers(date DESC);
+CREATE INDEX IF NOT EXISTS idx_transfers_is_interest ON public.transfers(is_interest) WHERE is_interest = true;
+CREATE INDEX IF NOT EXISTS idx_authorized_users_allowed ON public.authorized_users(is_allowed) WHERE is_allowed = true;
+CREATE INDEX IF NOT EXISTS idx_sub_categories_name ON public.sub_categories(name);
 
--- Index composite optimisé pour le planner mensuel
-CREATE INDEX IF NOT EXISTS idx_paid_items_planner 
-  ON paid_items(payment_date, account_id, is_waiting)
-  INCLUDE (position, amount, type, label, category);
-
--- Index pour tri chronologique
-CREATE INDEX IF NOT EXISTS idx_transfers_date ON transfers(date DESC);
-CREATE INDEX IF NOT EXISTS idx_paid_items_date ON paid_items(payment_date DESC);
-
--- Index pour filtres spécifiques
-CREATE INDEX IF NOT EXISTS idx_authorized_users_allowed ON authorized_users(is_allowed) WHERE is_allowed = false;
-
--- Index de recherche full-text (ILIKE)
-CREATE INDEX IF NOT EXISTS idx_expense_configs_label_trgm ON expense_configs USING gin(label gin_trgm_ops);
-CREATE INDEX IF NOT EXISTS idx_income_configs_label_trgm ON income_configs USING gin(label gin_trgm_ops);
-CREATE INDEX IF NOT EXISTS idx_paid_items_label_trgm ON paid_items USING gin(label gin_trgm_ops);
+-- Recherche ILIKE
+CREATE INDEX IF NOT EXISTS idx_expense_configs_label_trgm ON public.expense_configs USING gin (label gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_income_configs_label_trgm ON public.income_configs USING gin (label gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_paid_items_label_trgm ON public.paid_items USING gin (label gin_trgm_ops);
 
 -- =====================================
 -- 3. ROW LEVEL SECURITY (RLS)
@@ -527,6 +553,12 @@ GRANT EXECUTE ON FUNCTION public.upsert_paid_item_atomic(
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
+-- Droits de table explicites (Supabase les accorde déjà par défaut aux nouvelles tables ; les
+-- écrire rend le script autonome). La RLS décide ensuite ligne par ligne, et la section 3.2
+-- retire à authenticated la modification de accounts.current_balance.
+GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 
 -- =====================================
 -- 3.2 SOLDES DES COMPTES (triggers atomiques)
@@ -797,6 +829,207 @@ CREATE INDEX IF NOT EXISTS idx_saved_labels_account_id ON public.saved_labels(ac
 CREATE INDEX IF NOT EXISTS idx_saved_labels_beneficiary_id ON public.saved_labels(beneficiary_id);
 
 -- =====================================
+-- 3.4 INTÉGRITÉ DES DONNÉES
+-- =====================================
+-- Identique à la migration 20261208213138_data_integrity.sql (audit P1-4, P1-5, P1-6).
+-- Sur une installation neuve, les clés étrangères de la section 1 sont déjà en RESTRICT ;
+-- le bloc 2 ci-dessous met à niveau une base créée avec une version antérieure.
+
+-- -----------------------------------------------------
+-- 1. upsert_category_with_sub_categories (P1-5)
+-- -----------------------------------------------------
+-- Avant : le client supprimait toutes les sous-catégories puis réinsérait la liste, en deux
+-- requêtes, sans vérifier l'erreur de la suppression, et ne faisait rien quand la liste était
+-- vide. Une insertion en échec effaçait les sous-catégories, et les libellés enregistrés
+-- (saved_labels.sub_category_id, ON DELETE SET NULL) perdaient leur sous-catégorie même
+-- quand elle était réinsérée avec le même id.
+--
+-- Désormais : une seule fonction, donc une seule transaction. Les sous-catégories conservées
+-- gardent leur ligne (et leurs références), seules celles retirées de la liste sont
+-- supprimées, y compris quand la liste est vide.
+--
+-- SECURITY INVOKER : la RLS s'applique (écriture réservée aux administrateurs).
+
+CREATE OR REPLACE FUNCTION public.upsert_category_with_sub_categories(
+	p_id text,
+	p_name text,
+	p_type text,
+	p_sub_categories jsonb
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+	v_ids text[];
+BEGIN
+	IF p_id IS NULL OR btrim(p_id) = '' THEN
+		RAISE EXCEPTION 'Identifiant de catégorie requis' USING ERRCODE = '22023';
+	END IF;
+	IF p_name IS NULL OR btrim(p_name) = '' THEN
+		RAISE EXCEPTION 'Le nom de la catégorie est obligatoire' USING ERRCODE = '22023';
+	END IF;
+	IF p_sub_categories IS NULL OR jsonb_typeof(p_sub_categories) <> 'array' THEN
+		RAISE EXCEPTION 'p_sub_categories doit être un tableau JSON' USING ERRCODE = '22023';
+	END IF;
+	IF EXISTS (
+		SELECT 1
+		FROM jsonb_array_elements(p_sub_categories) AS e
+		WHERE coalesce(btrim(e->>'id'), '') = '' OR coalesce(btrim(e->>'name'), '') = ''
+	) THEN
+		RAISE EXCEPTION 'Chaque sous-catégorie doit avoir un identifiant et un nom' USING ERRCODE = '22023';
+	END IF;
+
+	INSERT INTO public.categories (id, name, type)
+	VALUES (p_id, btrim(p_name), p_type::public.transaction_type)
+	ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, type = EXCLUDED.type;
+
+	SELECT coalesce(array_agg(e->>'id'), ARRAY[]::text[])
+	INTO v_ids
+	FROM jsonb_array_elements(p_sub_categories) AS e;
+
+	-- Supprimer d'abord celles qui ont été retirées (libère leurs noms pour l'unicité par catégorie)
+	DELETE FROM public.sub_categories
+	WHERE category_id = p_id
+		AND NOT (id = ANY (v_ids));
+
+	INSERT INTO public.sub_categories (id, name, category_id)
+	SELECT e->>'id', btrim(e->>'name'), p_id
+	FROM jsonb_array_elements(p_sub_categories) AS e
+	ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, category_id = EXCLUDED.category_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.upsert_category_with_sub_categories(text, text, text, jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.upsert_category_with_sub_categories(text, text, text, jsonb) TO authenticated;
+
+-- -----------------------------------------------------
+-- 2. Clés étrangères : RESTRICT sur l'historique (P1-6)
+-- -----------------------------------------------------
+-- État constaté en production (schéma exporté le 2026-12-08) :
+--   - transfers.source_account_id / destination_account_id → accounts : ON DELETE CASCADE.
+--     Supprimer un compte sans opération pointée effaçait tous ses virements ;
+--   - paid_item_beneficiaries.beneficiary_id → people : ON DELETE CASCADE (ventilations perdues) ;
+--   - expense_configs.account_id / income_configs.account_id : ON DELETE SET NULL sur une
+--     colonne NOT NULL (suppression refusée par une erreur peu lisible) ;
+--   - income_configs.beneficiary_id : aucune clé étrangère.
+-- Les autres liens (accounts.owner_id, paid_items.account_id, expense_configs.beneficiary_id)
+-- bloquaient déjà la suppression (NO ACTION) ; ils passent en RESTRICT explicite.
+--
+-- Résultat : une personne ou un compte encore utilisé par une opération, un virement, une
+-- ventilation ou une règle ne peut plus être supprimé. Restent en cascade ou SET NULL les liens
+-- qui ne détruisent pas d'historique : ventilations d'une opération supprimée, sous-catégories
+-- d'une catégorie supprimée, libellés enregistrés, projet d'une opération.
+
+ALTER TABLE public.accounts DROP CONSTRAINT IF EXISTS accounts_owner_id_fkey;
+ALTER TABLE public.accounts
+	ADD CONSTRAINT accounts_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.people(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.paid_items DROP CONSTRAINT IF EXISTS paid_items_account_id_fkey;
+ALTER TABLE public.paid_items
+	ADD CONSTRAINT paid_items_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.transfers DROP CONSTRAINT IF EXISTS transfers_source_account_id_fkey;
+ALTER TABLE public.transfers
+	ADD CONSTRAINT transfers_source_account_id_fkey FOREIGN KEY (source_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.transfers DROP CONSTRAINT IF EXISTS transfers_destination_account_id_fkey;
+ALTER TABLE public.transfers
+	ADD CONSTRAINT transfers_destination_account_id_fkey FOREIGN KEY (destination_account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.paid_item_beneficiaries DROP CONSTRAINT IF EXISTS paid_item_beneficiaries_beneficiary_id_fkey;
+ALTER TABLE public.paid_item_beneficiaries
+	ADD CONSTRAINT paid_item_beneficiaries_beneficiary_id_fkey FOREIGN KEY (beneficiary_id) REFERENCES public.people(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.expense_configs DROP CONSTRAINT IF EXISTS expense_configs_account_id_fkey;
+ALTER TABLE public.expense_configs
+	ADD CONSTRAINT expense_configs_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.expense_configs DROP CONSTRAINT IF EXISTS expense_configs_beneficiary_id_fkey;
+ALTER TABLE public.expense_configs
+	ADD CONSTRAINT expense_configs_beneficiary_id_fkey FOREIGN KEY (beneficiary_id) REFERENCES public.people(id) ON DELETE RESTRICT;
+
+ALTER TABLE public.income_configs DROP CONSTRAINT IF EXISTS income_configs_account_id_fkey;
+ALTER TABLE public.income_configs
+	ADD CONSTRAINT income_configs_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts(id) ON DELETE RESTRICT;
+
+-- Nouvelle : NOT VALID, l'historique n'est pas revérifié (seules les nouvelles écritures le sont).
+ALTER TABLE public.income_configs DROP CONSTRAINT IF EXISTS income_configs_beneficiary_id_fkey;
+ALTER TABLE public.income_configs
+	ADD CONSTRAINT income_configs_beneficiary_id_fkey FOREIGN KEY (beneficiary_id) REFERENCES public.people(id) ON DELETE RESTRICT NOT VALID;
+
+CREATE INDEX IF NOT EXISTS idx_income_configs_beneficiary ON public.income_configs(beneficiary_id);
+
+-- Index en double constatés en production (mêmes colonnes que idx_saved_labels_category et
+-- idx_saved_labels_sub_category) : ils ralentissent les écritures sans servir aux lectures.
+DROP INDEX IF EXISTS public.idx_saved_labels_category_id;
+DROP INDEX IF EXISTS public.idx_saved_labels_sub_category_id;
+
+-- -----------------------------------------------------
+-- 3. Fonctions hors dépôt (P1-4)
+-- -----------------------------------------------------
+-- is_authorized_user() : SECURITY DEFINER sans search_path, et vraie pour toute ligne de
+-- authorized_users, y compris une demande non approuvée. Utilisée nulle part (ni code, ni policy).
+DROP FUNCTION IF EXISTS public.is_authorized_user();
+
+-- get_sub_categories(text) : utilisée nulle part.
+DROP FUNCTION IF EXISTS public.get_sub_categories(text);
+
+-- suggest_category_from_label(text) : appelée par hooks/useCategoryAutoSuggest.ts.
+-- Recréée à l'identique (SECURITY INVOKER, donc soumise à la RLS) avec un search_path fixé.
+CREATE OR REPLACE FUNCTION public.suggest_category_from_label(p_label_name text)
+RETURNS TABLE (category_id text, category_name text, sub_category_id text, sub_category_name text)
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+BEGIN
+	RETURN QUERY
+	SELECT c.id, c.name, sl.sub_category_id, sc.name
+	FROM public.saved_labels sl
+	LEFT JOIN public.categories c ON c.id = sl.category_id
+	LEFT JOIN public.sub_categories sc ON sc.id = sl.sub_category_id
+	WHERE sl.name ILIKE p_label_name
+	LIMIT 1;
+END;
+$$;
+
+COMMENT ON FUNCTION public.suggest_category_from_label(text) IS 'Suggère catégorie et sous-catégorie à partir d''un libellé enregistré';
+REVOKE ALL ON FUNCTION public.suggest_category_from_label(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.suggest_category_from_label(text) TO authenticated;
+
+-- sync_user_on_login() : fonction trigger SECURITY DEFINER sans search_path. Aucun trigger du
+-- schéma public ne l'utilise, mais elle peut être attachée à auth.users (schéma absent de
+-- l'export). Elle est donc conservée, avec un search_path vide (son corps n'utilise que des noms
+-- qualifiés) et sans droit d'exécution direct pour les rôles de l'API (un trigger n'en a pas besoin).
+DO $$
+BEGIN
+	IF to_regprocedure('public.sync_user_on_login()') IS NOT NULL THEN
+		ALTER FUNCTION public.sync_user_on_login() SET search_path = '';
+		REVOKE ALL ON FUNCTION public.sync_user_on_login() FROM PUBLIC, anon, authenticated;
+	END IF;
+END
+$$;
+
+-- -----------------------------------------------------
+-- 4. Privilèges par défaut (P1-4)
+-- -----------------------------------------------------
+-- En production, ALTER DEFAULT PRIVILEGES accorde encore ALL à anon sur toute table, séquence ou
+-- fonction créée plus tard par postgres dans public. La migration 2.15.0 a retiré les droits
+-- existants, mais chaque nouvelle table les retrouvait (la RLS restait la seule protection).
+-- L'application n'utilise jamais le rôle anon.
+--
+-- Limite : PostgreSQL accorde aussi EXECUTE à PUBLIC sur toute nouvelle fonction, de façon
+-- globale ; une révocation limitée au schéma public ne l'annule pas, et une révocation globale
+-- toucherait aussi les extensions installées plus tard. Chaque migration qui crée une fonction
+-- doit donc continuer à faire REVOKE ... FROM PUBLIC, anon puis GRANT ... TO authenticated.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon;
+
+-- =====================================
 -- 4. COMMENTAIRES DE DOCUMENTATION
 -- =====================================
 
@@ -875,14 +1108,11 @@ DÉPLOIEMENT :
 
 MIGRATIONS FUTURES :
 
-Ce schéma inclut déjà toutes les migrations jusqu'à v2.6.5 :
-- 001_add_critical_indexes.sql : Index de performance
-- 002_add_types_and_validations.sql : Contraintes et validations
-- 004_refactor_categories_to_relational.sql : Structure relationnelle sous-catégories
-- 005_finalize_relational_structure.sql : Suppression colonnes obsolètes + saved_labels
-
-Les ajouts récents (tri manuel + RPC transactionnelle) sont désormais intégrés directement
-dans ce schéma complet pour faciliter les déploiements manuels sans rejouer les migrations.
+Ce schéma reproduit la production au 2026-12-08 (export du schéma public) et intègre
+toutes les migrations de supabase/migrations/ jusqu'à 20261208213138_data_integrity.sql.
+Il a été testé sur PostgreSQL 17 (installation neuve, puis rejoué une seconde fois).
+Hors de ce script : les triggers éventuels sur auth.users (schéma géré par Supabase) et la
+configuration Auth (provider Google seul, provider Email désactivé).
 
 Pour les futures modifications, créer une migration horodatée dans
 supabase/migrations/, la reporter dans ce fichier et la documenter dans CHANGELOG.md.

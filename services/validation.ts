@@ -4,6 +4,8 @@
  * 20261208211040_input_constraints.sql) : le client donne un message clair, la base garantit.
  */
 
+import { roundMoney } from "./financeUtils";
+
 /** Montant maximal d'une opération ou d'un virement (garde-fou contre les fautes de frappe) */
 export const MAX_OPERATION_AMOUNT = 1_000_000;
 
@@ -17,7 +19,7 @@ export const MAX_LABEL_LENGTH = 200;
 export const parseAmountInput = (value: string): number | null => {
   const parsed = parseFloat(value);
   if (!Number.isFinite(parsed)) return null;
-  return Math.round(parsed * 100) / 100;
+  return roundMoney(parsed);
 };
 
 /** Vrai pour une date `YYYY-MM-DD` qui existe dans le calendrier (refuse 2026-02-30) */

@@ -35,21 +35,21 @@ import {
 export const mapDbPerson = (person: DbPerson): Person => ({
   id: person.id,
   name: person.name,
-  isChild: person.is_child,
-  displayOrder: person.display_order,
+  isChild: !!person.is_child,
+  displayOrder: person.display_order ?? undefined,
 });
 
 export const mapDbAuthorizedUser = (user: DbAuthorizedUser): AuthorizedUser => {
   return {
     email: user.email,
-    name: user.name,
-    avatarUrl: user.avatar_url,
+    name: user.name ?? undefined,
+    avatarUrl: user.avatar_url ?? undefined,
     isAllowed: !!user.is_allowed,
-    addedAt: user.added_at,
-    addedBy: user.added_by,
-    lastLoginAt: user.last_login_at,
+    addedAt: user.added_at ?? undefined,
+    addedBy: user.added_by ?? undefined,
+    lastLoginAt: user.last_login_at ?? undefined,
     isAdmin: !!user.is_admin,
-    notes: user.notes,
+    notes: user.notes ?? undefined,
   };
 };
 
@@ -58,10 +58,16 @@ export const mapDbBeneficiaryAmount = (beneficiaryAmount: DbPaidItemBeneficiary)
   amount: Number(beneficiaryAmount.amount),
 });
 
+const ACCOUNT_TYPES: Record<DbAccount["type"], AccountType> = {
+  COURANT: AccountType.CHECKING,
+  EPARGNE: AccountType.SAVINGS,
+  VIREMENT: AccountType.TRANSFER,
+};
+
 export const mapDbAccount = (account: DbAccount): Account => ({
   id: account.id,
   name: account.name,
-  type: account.type as AccountType,
+  type: ACCOUNT_TYPES[account.type],
   ownerId: account.owner_id,
   currentBalance: account.current_balance ?? 0,
   bankName: account.bank_name ?? undefined,
@@ -72,13 +78,13 @@ export const mapDbSubCategory = (subCategory: DbSubCategory): SubCategory => ({
   id: subCategory.id,
   name: subCategory.name,
   categoryId: subCategory.category_id,
-  createdAt: subCategory.created_at,
+  createdAt: subCategory.created_at ?? undefined,
 });
 
 export const mapDbCategory = (category: DbCategory, subCategories: DbSubCategory[] = []): CategoryDef => ({
   id: category.id,
   name: category.name,
-  type: (category.type as "EXPENSE" | "INCOME") || "EXPENSE",
+  type: category.type ?? "EXPENSE",
   subCategories: subCategories.filter((sc) => sc.category_id === category.id).map(mapDbSubCategory),
 });
 
@@ -87,10 +93,10 @@ export const mapDbSavedLabel = (label: DbSavedLabel): SavedLabel => ({
   name: label.name,
   type: label.type as AccountType,
   isExpense: label.is_expense !== false, // Default true si null/undefined pour rétrocompatibilité
-  categoryId: label.category_id,
-  subCategoryId: label.sub_category_id,
-  accountId: label.account_id,
-  beneficiaryId: label.beneficiary_id,
+  categoryId: label.category_id ?? undefined,
+  subCategoryId: label.sub_category_id ?? undefined,
+  accountId: label.account_id ?? undefined,
+  beneficiaryId: label.beneficiary_id ?? undefined,
   isExtra: !!label.is_extra,
   isRefund: !!label.is_refund,
 });
@@ -147,27 +153,33 @@ export const mapDbTransfer = (transfer: DbTransfer): Transfer => ({
   date: transfer.date,
   label: transfer.label,
   amount: Number(transfer.amount),
-  sourceAccountId: transfer.source_account_id ?? "",
+  sourceAccountId: transfer.source_account_id,
   destinationAccountId: transfer.destination_account_id,
-  createdAt: transfer.created_at,
+  createdAt: transfer.created_at ?? undefined,
   isInterest: !!transfer.is_interest,
 });
 
-export const mapDbVariableTransaction = (transaction: DbPaidItem): VariableTransaction => ({
-  id: transaction.id || transaction.instance_id, // Utiliser id si disponible, sinon instance_id
-  date: transaction.date || transaction.payment_date, // Utiliser date si disponible, sinon payment_date
-  label: transaction.label,
-  amount: Number(transaction.amount),
-  category: transaction.category,
-  subCategory: transaction.sub_category ?? undefined,
-  accountId: transaction.account_id,
-  type: transaction.type || "EXPENSE",
-  isRefund: !!transaction.is_refund,
-  isSalary: !!transaction.is_salary,
-  isWaiting: !!transaction.is_waiting,
-  isExtra: !!transaction.is_extra,
-  comments: transaction.comments || undefined,
-  projectId: transaction.project_id ?? undefined,
+/**
+ * Transaction variable à partir d'une opération pointée déjà convertie (`is_variable = true`).
+ * Source unique : `fetchInitialData` l'utilise au lieu de reconstruire l'objet à la main.
+ */
+export const paidItemToVariableTransaction = (item: PaidItemDetails): VariableTransaction => ({
+  id: item.instanceId,
+  date: item.paymentDate,
+  label: item.label,
+  amount: item.amount,
+  category: item.category,
+  subCategory: item.subCategory,
+  accountId: item.accountId,
+  beneficiaryId: item.beneficiaryAmounts?.[0]?.beneficiaryId,
+  beneficiaryAmounts: item.beneficiaryAmounts,
+  type: item.type,
+  isRefund: !!item.isRefund,
+  isSalary: !!item.isSalary,
+  isWaiting: item.isWaiting,
+  isExtra: item.isExtra,
+  comments: item.comments,
+  projectId: item.projectId,
 });
 
 export const mapDbProject = (project: DbProject): Project => ({
@@ -182,7 +194,7 @@ export const mapDbSettings = (data: DbSettings | null): AppSettings => {
   return {
     personal_budget_amount: Number(data.personal_budget_amount || 350),
     family_variable_budget: Number(data.family_variable_budget || 0),
-    period_type: (data.period_type || "FIXED_DAYS") as "FIXED_DAYS" | "CALENDAR_WEEKS" | "CUSTOM_SPLIT",
+    period_type: data.period_type || "FIXED_DAYS",
     period_value: Number(data.period_value || 7),
     operations_sorting: data.operations_sorting || [],
     accounts_sorting: data.accounts_sorting || [],

@@ -187,26 +187,7 @@ export const fetchInitialData = async () => {
     paidItems[item.instance_id] = mapped;
 
     // Si c'est une opération VARIABLE (is_variable = true)
-    if (mapped.isVariable) {
-      variableTransactions.push({
-        id: mapped.instanceId,
-        date: mapped.paymentDate,
-        label: mapped.label,
-        amount: mapped.amount,
-        category: mapped.category,
-        subCategory: mapped.subCategory,
-        accountId: mapped.accountId,
-        beneficiaryId: mapped.beneficiaryAmounts?.[0]?.beneficiaryId,
-        beneficiaryAmounts: mapped.beneficiaryAmounts,
-        type: mapped.type,
-        isRefund: !!mapped.isRefund,
-        isSalary: !!mapped.isSalary,
-        isWaiting: mapped.isWaiting,
-        isExtra: mapped.isExtra,
-        comments: mapped.comments,
-        projectId: mapped.projectId,
-      });
-    }
+    if (mapped.isVariable) variableTransactions.push(mappers.paidItemToVariableTransaction(mapped));
   });
 
   return { people, accounts, categories, configs, incomeConfigs, paidItems, settings, transfers, variableTransactions, savedLabels, authorizedUsers, projects };

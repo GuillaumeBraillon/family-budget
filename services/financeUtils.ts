@@ -36,6 +36,39 @@ export interface HasExtraInfo {
 }
 
 // ---------------------------------------------------------------------------
+// Montants (centimes)
+// ---------------------------------------------------------------------------
+
+/**
+ * Montant en centimes entiers, arrondi au plus proche (demi-centime arrondi en s'éloignant de zéro).
+ * `toPrecision(15)` neutralise les erreurs de représentation : 1.005 * 100 = 100.49999999999999.
+ */
+export const toCents = (value: number): number => {
+  if (!Number.isFinite(value)) return 0;
+  const scaled = Number((Math.abs(value) * 100).toPrecision(15));
+  return Math.sign(value) * Math.round(scaled);
+};
+
+/** Arrondit un montant au centime. À appliquer avant toute écriture en base. */
+export const roundMoney = (value: number): number => toCents(value) / 100;
+
+/** Somme exacte au centime (additionne des centimes entiers, pas des flottants). */
+export const sumMoney = (values: number[]): number => values.reduce((cents, value) => cents + toCents(value), 0) / 100;
+
+/**
+ * Répartit un montant en `parts` parts égales au centime près, sans perdre de centime :
+ * les centimes restants vont aux premières parts (100 € / 3 → 33,34 + 33,33 + 33,33).
+ */
+export const splitMoneyEvenly = (total: number, parts: number): number[] => {
+  if (!Number.isInteger(parts) || parts <= 0) return [];
+  const totalCents = toCents(total);
+  const base = Math.trunc(totalCents / parts);
+  const remainder = totalCents - base * parts;
+  const step = Math.sign(remainder);
+  return Array.from({ length: parts }, (_, index) => (base + (index < Math.abs(remainder) ? step : 0)) / 100);
+};
+
+// ---------------------------------------------------------------------------
 // Bénéficiaires
 // ---------------------------------------------------------------------------
 

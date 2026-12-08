@@ -7,6 +7,48 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.18.0] - 2026-12-08
+
+### 🔒 Sécurité et accès
+
+- **Données chargées seulement après l'autorisation** : l'application principale (et donc le chargement des 13 tables) n'est montée qu'une fois l'utilisateur connecté ET approuvé. Un changement de compte recharge les données du nouvel utilisateur (auparavant, le premier chargement n'était jamais refait).
+- **Connexion par email/mot de passe** : vérifié en production, seul le provider Google est actif. La configuration locale (`supabase/config.toml`) est alignée : provider Email désactivé, confirmation exigée s'il est réactivé.
+- **Fonctions présentes seulement en production** : `is_authorized_user()` (SECURITY DEFINER sans `search_path`, vraie même pour une demande non approuvée) et `get_sub_categories()`, inutilisées, sont supprimées ; `suggest_category_from_label()` est versionnée avec un `search_path` fixé ; `sync_user_on_login()` perd son droit d'exécution direct.
+- **Privilèges par défaut** : les nouvelles tables, séquences et fonctions créées dans `public` ne sont plus accordées automatiquement au rôle `anon`.
+- **Serveur de développement** : écoute sur `localhost` par défaut (`npm run dev:lan` pour tester sur mobile) ; Vite 7.3.8 et Vitest 4.1.12 corrigent les failles du serveur de dev (`npm audit fix`, sans mise à jour majeure).
+
+### 🛡️ Intégrité des données
+
+- **Plus de suppression en cascade de l'historique** : une personne ou un compte encore utilisé par une opération, un virement, une ventilation ou une règle ne peut plus être supprimé. En production, supprimer un compte sans opération pointée effaçait tous ses virements, et supprimer une personne effaçait ses ventilations. Un message explique désormais pourquoi la suppression est refusée.
+- **Catégories enregistrées en une transaction** : nouvelle RPC `upsert_category_with_sub_categories`. Une erreur n'efface plus les sous-catégories, les libellés enregistrés gardent leur sous-catégorie, et retirer la dernière sous-catégorie fonctionne enfin.
+- **Règle de revenu** : clé étrangère ajoutée sur `income_configs.beneficiary_id` (elle n'existait pas en production).
+- **Migration** : `supabase/migrations/20261208213138_data_integrity.sql`.
+- **Script d'installation réparé** : les tables et index de `startup/database_complete.sql` sont réécrits à partir du schéma de production (types `account_type`, `period_type` et `transaction_type`, colonnes manquantes, contraintes nommées, index réels). Testé sur PostgreSQL 17 : installation neuve rejouée deux fois sans erreur, schéma identique à la production.
+
+### 💶 Montants et dates
+
+- **Arrondi au centime avant chaque écriture** (opérations, ventilations, virements, règles, budgets, soldes) avec des helpers communs (`toCents`, `roundMoney`, `sumMoney`, `splitMoneyEvenly` dans `services/financeUtils.ts`).
+- **Répartition égale exacte** : 100 € entre 3 bénéficiaires donne 33,34 + 33,33 + 33,33 au lieu de 3 × 33,33.
+- **Date du jour en heure locale** (`services/dateUtils.ts`) : entre minuit et 1 h (2 h l'été), une opération saisie ou un export CSV prenait la date de la veille.
+- **Soldes d'un mois passé (tableau de bord)** : les opérations variables étaient retirées deux fois et les opérations en attente ignorées. Le calcul annule désormais exactement les ajustements faits par la base.
+
+### ⚡ Fiabilité
+
+- **Rechargements concurrents** : seule la réponse du dernier rechargement est appliquée ; deux mutations rapprochées ne peuvent plus afficher un état ancien.
+
+### 🧹 Qualité du code
+
+- **Types Supabase générés** (`services/database.types.ts`, `npm run supabase:types`) et client typé : un nom de colonne ou de fonction erroné ne compile plus. `services/dbTypes.ts` en dérive ; les limites du générateur sont corrigées dans `services/supabaseSchema.ts`. Le typage a révélé des tests qui utilisaient des valeurs de type de compte inexistantes en base.
+- **Logique extraite en fonctions pures testées** : filtres des opérations (`filterPlannedItems`), règle pivot de l'épargne (`services/transferRules.ts`), nettoyage du tri manuel, soldes à date, conversion en transaction variable.
+
+### ✅ Tests
+
+- 227 tests (contre 177) : filtres Standard / Extra / Salaire et filtre actif mais vide, règle pivot, tri manuel, soldes à date, dates locales (fuseau Europe/Paris), montants au centime, messages d'erreur, RPC de catégories, rechargements concurrents. Nouveaux seuils de couverture sur ces modules.
+
+> ⚠️ Appliquer la migration `20261208213138_data_integrity.sql` (`npm run supabase:push`) **avant** de déployer cette version : le client 2.18.0 enregistre les catégories via la nouvelle RPC. Ensuite, régénérer les types avec `npm run supabase:types`.
+
+---
+
 ## [2.17.0] - 2026-12-08
 
 ### 🔒 Sécurité

@@ -20,6 +20,7 @@
  */
 import { supabase } from "./supabase";
 import { logger } from "./logger";
+import { roundMoney } from "./financeUtils";
 import {
   Person,
   Account,
@@ -73,19 +74,23 @@ async function fetchRowsByPaidItemInstanceIds<T>(
   return { data: allRows, error: null };
 }
 
-const normalizeBeneficiaryAmountsForRpc = (beneficiaryAmounts: BeneficiaryAmount[] | undefined): BeneficiaryAmount[] | null => {
+/** Ventilation envoyée à la RPC (type objet littéral : compatible avec le type `Json` du client typé). */
+type RpcBeneficiaryAmount = { beneficiaryId: string; amount: number };
+
+const normalizeBeneficiaryAmountsForRpc = (beneficiaryAmounts: BeneficiaryAmount[] | undefined): RpcBeneficiaryAmount[] | null => {
   if (beneficiaryAmounts === undefined) return null;
 
   return beneficiaryAmounts
     .filter((beneficiaryAmount) => Boolean(beneficiaryAmount.beneficiaryId) && Number.isFinite(beneficiaryAmount.amount) && beneficiaryAmount.amount > 0)
     .map((beneficiaryAmount) => ({
       beneficiaryId: beneficiaryAmount.beneficiaryId,
-      amount: beneficiaryAmount.amount,
-    }));
+      amount: roundMoney(beneficiaryAmount.amount),
+    }))
+    .filter((beneficiaryAmount) => beneficiaryAmount.amount > 0);
 };
 
 const normalizePaidItemForRpc = (amount: number, type: "EXPENSE" | "INCOME") => {
-  const normalizedAmount = Math.abs(Number(amount));
+  const normalizedAmount = roundMoney(Math.abs(Number(amount)));
   const normalizedType = amount < 0 && type === "EXPENSE" ? "INCOME" : type;
 
   return {
@@ -197,7 +202,7 @@ export const apiUpsertAccount = async (account: Account) => {
   // Aucune ligne modifiée : le compte n'existe pas encore → création avec son solde initial
   return supabase
     .from("accounts")
-    .insert({ id: account.id, ...fields, current_balance: Math.round(account.currentBalance * 100) / 100 })
+    .insert({ id: account.id, ...fields, current_balance: roundMoney(account.currentBalance) })
     .select("id");
 };
 
@@ -206,7 +211,7 @@ export const apiUpsertAccount = async (account: Account) => {
  * RPC réservée aux administrateurs ; la base arrondit au centime et renvoie le solde enregistré.
  */
 export const apiSetAccountBalance = async (accountId: string, balance: number) =>
-  supabase.rpc("set_account_balance", { p_account_id: accountId, p_balance: balance });
+  supabase.rpc("set_account_balance", { p_account_id: accountId, p_balance: roundMoney(balance) });
 
 export const apiDeleteAccount = async (id: string) => supabase.from("accounts").delete().eq("id", id);
 
@@ -216,36 +221,17 @@ export const apiDeleteAccount = async (id: string) => supabase.from("accounts").
 export const apiUpsertCategory = async (categoryOrList: CategoryDef | CategoryDef[]) => {
   const categories = Array.isArray(categoryOrList) ? categoryOrList : [categoryOrList];
 
-  // Pour chaque catégorie, on doit :
-  // 1. Upsert la catégorie elle-même (sans sub_categories)
-  // 2. Gérer les sous-catégories dans la table séparée
-
+  // Une RPC par catégorie : la catégorie et ses sous-catégories sont enregistrées dans une seule
+  // transaction (migration 20261208213138_data_integrity.sql). Les sous-catégories conservées gardent
+  // leur ligne et leurs références ; celles absentes de la liste sont supprimées, liste vide comprise.
   for (const category of categories) {
-    // 1. Upsert la catégorie
-    const categoryPayload = {
-      id: category.id,
-      name: category.name,
-      type: category.type,
-    };
-
-    const { error: catError } = await supabase.from("categories").upsert(categoryPayload);
-    if (catError) return { error: catError };
-
-    // 2. Gérer les sous-catégories
-    if (category.subCategories && category.subCategories.length > 0) {
-      // Supprimer les anciennes sous-catégories
-      await supabase.from("sub_categories").delete().eq("category_id", category.id);
-
-      // Insérer les nouvelles
-      const subCategoriesPayload = category.subCategories.map((sc) => ({
-        id: sc.id,
-        name: sc.name,
-        category_id: category.id,
-      }));
-
-      const { error: subError } = await supabase.from("sub_categories").insert(subCategoriesPayload);
-      if (subError) return { error: subError };
-    }
+    const { error } = await supabase.rpc("upsert_category_with_sub_categories", {
+      p_id: category.id,
+      p_name: category.name,
+      p_type: category.type,
+      p_sub_categories: (category.subCategories ?? []).map((sc) => ({ id: sc.id, name: sc.name })),
+    });
+    if (error) return { data: null, error };
   }
 
   return { data: null, error: null };
@@ -358,7 +344,7 @@ const importLabelsFromHistory = async (type: "EXPENSE" | "INCOME") => {
     const key = `${item.category}|${item.sub_category || ""}|${item.account_id || ""}|${beneficiaryId}`;
     const combination = (statsForLabel[key] ??= {
       count: 0,
-      subCategory: item.sub_category,
+      subCategory: item.sub_category ?? undefined,
       accountId: item.account_id,
       beneficiaryId: beneficiaryId || undefined,
     });
@@ -424,8 +410,8 @@ export const apiImportVirLabels = () => importLabelsFromHistory("INCOME");
 export const apiUpdateSettings = async (settings: AppSettings) =>
   supabase.from("app_settings").upsert({
     id: "global",
-    personal_budget_amount: Number(settings.personal_budget_amount || 350),
-    family_variable_budget: Number(settings.family_variable_budget || 0),
+    personal_budget_amount: roundMoney(Number(settings.personal_budget_amount || 350)),
+    family_variable_budget: roundMoney(Number(settings.family_variable_budget || 0)),
     period_type: settings.period_type,
     period_value: Math.floor(Number(settings.period_value)),
     operations_sorting: settings.operations_sorting || [],
@@ -439,7 +425,7 @@ export const apiUpsertConfig = async (config: ExpenseConfig) =>
   supabase.from("expense_configs").upsert({
     id: config.id,
     label: config.label,
-    amount: config.amount,
+    amount: roundMoney(config.amount),
     category: config.category,
     sub_category: config.subCategory,
     beneficiary_id: config.beneficiaryId,
@@ -459,7 +445,7 @@ export const apiUpsertIncome = async (income: IncomeConfig) =>
   supabase.from("income_configs").upsert({
     id: income.id,
     label: income.label,
-    amount: income.amount,
+    amount: roundMoney(income.amount),
     account_id: income.accountId,
     beneficiary_id: income.beneficiaryId,
     day_of_month: income.dayOfMonth,
@@ -560,7 +546,7 @@ export const apiUpsertTransfer = async (transfer: Transfer) =>
     id: transfer.id,
     date: transfer.date,
     label: transfer.label,
-    amount: transfer.amount,
+    amount: roundMoney(transfer.amount),
     source_account_id: transfer.sourceAccountId,
     destination_account_id: transfer.destinationAccountId,
     is_interest: transfer.isInterest || false,

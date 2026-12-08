@@ -48,6 +48,7 @@ import { SortableRow } from "../../ui/molecules/SortableRow";
 // Imports Feature Components
 import { TransferForm } from "./components/TransferForm";
 import { TransfersKPIs } from "./components/TransfersKPIs";
+import { toLocalISODate } from "../../../services/dateUtils";
 
 interface TransfersViewProps {
   transfers: Transfer[];
@@ -197,7 +198,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   };
 
   const getAccountName = (id: string | undefined) => (id && accounts.find((a) => a.id === id)?.name) || "Inconnu";
-  const defaultDate = new Date().toISOString().slice(0, 10);
+  const defaultDate = toLocalISODate();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

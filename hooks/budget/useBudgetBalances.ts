@@ -20,6 +20,7 @@ import { useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { Account, PaidItemDetails, Transfer } from "../../types";
 import { fetchAccounts } from "../../services/api";
+import { roundMoney } from "../../services/financeUtils";
 
 /** Variation de solde par compte (clé : id du compte, valeur : delta en euros) */
 export type BalanceDeltas = Record<string, number>;
@@ -28,8 +29,6 @@ export type BalanceDeltas = Record<string, number>;
 export type BalanceImpactItem = Pick<PaidItemDetails, "accountId" | "amount" | "type">;
 
 type BalanceImpactTransfer = Pick<Transfer, "sourceAccountId" | "destinationAccountId" | "amount">;
-
-const roundToCents = (value: number) => Math.round(value * 100) / 100;
 
 const addDelta = (deltas: BalanceDeltas, accountId: string | undefined, delta: number) => {
   if (!accountId || !Number.isFinite(delta) || delta === 0) return;
@@ -82,7 +81,7 @@ export const applyBalanceDeltas = (accounts: Account[], deltas: BalanceDeltas): 
   accounts.map((account) => {
     const delta = deltas[account.id];
     if (delta === undefined || Math.abs(delta) < 0.005) return account;
-    return { ...account, currentBalance: roundToCents(account.currentBalance + delta) };
+    return { ...account, currentBalance: roundMoney(account.currentBalance + delta) };
   });
 
 /**

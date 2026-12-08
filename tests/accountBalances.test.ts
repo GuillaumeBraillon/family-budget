@@ -190,9 +190,9 @@ describe("apiUpsertAccount", () => {
 });
 
 describe("apiSetAccountBalance", () => {
-  it("appelle la RPC set_account_balance", async () => {
+  it("appelle la RPC set_account_balance avec un solde arrondi au centime", async () => {
     rpcMock.mockResolvedValue({ data: 12.35, error: null });
     await apiSetAccountBalance("a1", 12.345);
-    expect(rpcMock).toHaveBeenCalledWith("set_account_balance", { p_account_id: "a1", p_balance: 12.345 });
+    expect(rpcMock).toHaveBeenCalledWith("set_account_balance", { p_account_id: "a1", p_balance: 12.35 });
   });
 });

@@ -48,7 +48,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 ### 2) Filtres Operations
 
-- Les filtres sont centralisés dans `hooks/filterBar/useFilterBarLogic.tsx` et `hooks/operations/*`.
+- Les filtres sont centralisés dans `hooks/filterBar/useFilterBarLogic.tsx` (état de la barre) et `hooks/operations/operationFilters.ts` (`filterPlannedItems`, logique appliquée par `usePlanner`, testée dans `tests/operationFilters.test.ts`).
 - Sémantique importante: un filtre "actif mais vide" doit exclure tout résultat (ex: tout décoché).
 - Les catégories/sous-catégories proposées doivent être contextualisées au mois courant.
 
@@ -71,7 +71,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 - Depuis épargne -> destination compte joint obligatoire.
 - Vers épargne -> source compte joint obligatoire.
-- Référence: `hooks/transfers/useTransferForm.ts`.
+- Référence: `services/transferRules.ts` (utilisé par `hooks/transfers/useTransferForm.ts`), testé dans `tests/transferRules.test.ts`.
 - Appliquée aussi en base depuis 2.17.0 (trigger `trg_transfers_check_savings_pivot`, migration `20261208211040_input_constraints.sql`).
 - Saisies : valider montant, date et libellé avec `services/validation.ts` (montant arrondi au centime, ≤ 1 000 000 €).
 
@@ -116,6 +116,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Libellés sauvegardés : `saved_labels.is_extra` / `is_refund` mémorisent les toggles Extra/Remboursement.
 - Catégorie facultative sur une opération (stockée vide) depuis 2.14.3.
 - Sécurité RLS (2.15.0) : toute nouvelle table doit activer RLS et recevoir les policies lecture `is_allowed_user()` / écriture `is_admin_user()`, dans la migration et dans `startup/database_complete.sql`.
+- Intégrité (2.18.0) : aucune cascade de l'historique vers `people`/`accounts` (clés en `ON DELETE RESTRICT`) ; montants arrondis avec `roundMoney` avant écriture ; date du jour via `toLocalISODate()` ; types Supabase générés (`npm run supabase:types`), jamais modifiés à la main.
 - Soldes stockés (2.16.0) : `accounts.current_balance` est ajusté par des triggers SQL sur `paid_items` et `transfers`, dans la même transaction que l'opération (migration `20261208180207_atomic_account_balances.sql`). Le client n'écrit jamais de solde : `useBudgetBalances` ne sert qu'à l'affichage optimiste (fonctions pures `getPaidItemBalanceDeltas` / `getTransferBalanceDeltas`, testées). Le rôle `authenticated` n'a pas le droit UPDATE sur `current_balance` ; `apiUpsertAccount` ne l'envoie qu'à la création. Toujours vérifier `error` après chaque appel Supabase.
 - Dates : `toISOString().split("T")[0]` renvoie la date UTC (veille en France après minuit). Construire les dates locales avec `getFullYear/getMonth/getDate`.
 - Audit de référence : `AUDIT_2026-12-08.md` (priorités P0 à P3).

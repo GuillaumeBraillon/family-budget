@@ -1,71 +1,60 @@
 import { useMemo } from "react";
-import { Account, PaidItemDetails, Transfer, VariableTransaction } from "../../types";
+import { Account, PaidItemDetails, Transfer } from "../../types";
+import { roundMoney } from "../../services/financeUtils";
+import { toLocalISODate } from "../../services/dateUtils";
 
 /**
- * Formate une Date en string "YYYY-MM-DD" (format ISO sans heure).
+ * Soldes des comptes à une date passée, reconstitués à partir du solde stocké.
+ *
+ * Le solde stocké (`currentBalance`) est ajusté par la base (triggers de la migration
+ * 20261208180207_atomic_account_balances.sql) pour CHAQUE ligne de `paid_items` et de `transfers` :
+ * - opération EXPENSE : solde - montant ; INCOME : solde + montant, quel que soit `is_waiting` ;
+ * - virement : source - montant, destination + montant.
+ *
+ * Pour revenir à la date de coupure, on annule exactement ces ajustements pour les lignes
+ * datées APRÈS la coupure (la coupure elle-même est incluse dans le solde).
+ *
+ * `paidItems` contient toutes les opérations pointées, variables comprises : les transactions
+ * variables ne doivent pas être ajoutées une seconde fois (elles l'étaient avant 2.18.0, et les
+ * opérations en attente étaient ignorées alors que la base les compte).
+ *
+ * @param cutoffKey date de coupure locale `YYYY-MM-DD`
  */
-const toDateKey = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+export const getAccountBalancesAtDate = (
+  accounts: Account[],
+  paidItems: Record<string, PaidItemDetails>,
+  transfers: Transfer[],
+  cutoffKey: string
+): Account[] => {
+  const deltas: Record<string, number> = {};
+  const add = (id: string, amount: number) => {
+    deltas[id] = (deltas[id] ?? 0) + amount;
+  };
 
-/**
- * Calcule les soldes des comptes à la fin de la période/date sélectionnée.
- *
- * Principe : currentBalance = solde aujourd'hui = "tout inclus jusqu'à maintenant".
- * Pour remonter à la date de coupure, on annule rétroactivement toutes les
- * opérations STRICTEMENT POSTÉRIEURES à cutoffDate.
- *
- * @param cutoffDate - Dernier jour inclus (fin de période ou fin de mois)
- * @returns accounts avec currentBalance ajusté
- */
+  Object.values(paidItems).forEach((item) => {
+    if (item.paymentDate <= cutoffKey) return;
+    if (item.type === "EXPENSE") add(item.accountId, item.amount);
+    if (item.type === "INCOME") add(item.accountId, -item.amount);
+  });
+
+  transfers.forEach((t) => {
+    if (t.date <= cutoffKey) return;
+    add(t.sourceAccountId, t.amount);
+    add(t.destinationAccountId, -t.amount);
+  });
+
+  return accounts.map((acc) => {
+    const delta = deltas[acc.id];
+    return delta === undefined ? acc : { ...acc, currentBalance: roundMoney(acc.currentBalance + delta) };
+  });
+};
+
+/** Version mémoïsée pour les vues (coupure = fin de la période ou du mois sélectionné). */
 export const useAccountBalancesAtDate = (
   accounts: Account[],
   paidItems: Record<string, PaidItemDetails>,
-  variableTransactions: VariableTransaction[],
   transfers: Transfer[],
   cutoffDate: Date
 ): Account[] => {
-  return useMemo(() => {
-    const cutoffKey = toDateKey(cutoffDate);
-
-    const deltas: Record<string, number> = {};
-    const ensure = (id: string) => {
-      if (deltas[id] === undefined) deltas[id] = 0;
-    };
-    const add = (id: string, amount: number) => {
-      deltas[id] = (deltas[id] ?? 0) + amount;
-    };
-
-    // 1. PaidItems pointés (hors en attente) postérieurs à la date de coupure
-    Object.values(paidItems).forEach((item) => {
-      // paymentDate est "YYYY-MM-DD"
-      if (item.paymentDate <= cutoffKey) return;
-      if (item.isWaiting) return;
-      ensure(item.accountId);
-      if (item.type === "EXPENSE") add(item.accountId, item.amount);
-      if (item.type === "INCOME") add(item.accountId, -item.amount);
-    });
-
-    // 2. VariableTransactions pointées (hors en attente et hors virements internes) postérieures
-    variableTransactions.forEach((tx) => {
-      if (tx.date <= cutoffKey) return;
-      if (tx.isWaiting) return;
-      if (tx.category === "Virement Interne") return;
-      ensure(tx.accountId);
-      if (tx.type === "EXPENSE") add(tx.accountId, tx.amount);
-      if (tx.type === "INCOME") add(tx.accountId, -tx.amount);
-    });
-
-    // 3. Transfers postérieurs
-    transfers.forEach((t) => {
-      if (t.date <= cutoffKey) return;
-      ensure(t.sourceAccountId);
-      ensure(t.destinationAccountId);
-      add(t.sourceAccountId, t.amount);
-      add(t.destinationAccountId, -t.amount);
-    });
-
-    return accounts.map((acc) => ({
-      ...acc,
-      currentBalance: acc.currentBalance + (deltas[acc.id] || 0),
-    }));
-  }, [accounts, paidItems, variableTransactions, transfers, cutoffDate]);
+  return useMemo(() => getAccountBalancesAtDate(accounts, paidItems, transfers, toLocalISODate(cutoffDate)), [accounts, paidItems, transfers, cutoffDate]);
 };

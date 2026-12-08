@@ -5,7 +5,9 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   server: {
     port: 3000,
-    host: "0.0.0.0",
+    // localhost par défaut : le serveur de dev ne doit pas être joignable depuis le réseau.
+    // Pour tester sur mobile : `npm run dev:lan` (équivaut à --host).
+    host: "localhost",
   },
   plugins: [react()],
   resolve: {

@@ -40,7 +40,7 @@ Guide complet pour configurer et déployer la base de données PostgreSQL avec S
    - Cliquez sur "Run" (ou Ctrl+Enter)
    - ✅ Vérifiez qu'aucune erreur n'apparaît
 
-   > ⚠️ **Limite connue (décembre 2026)** : le script utilise le type `public.transaction_type` sans le créer, et il lui manque des colonnes lues par l'application (`people.display_order`, `transfers.is_interest`) ainsi que la fonction `suggest_category_from_label`. Une installation neuve échoue ou reste incomplète tant que ce point n'est pas corrigé (voir [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md), point P1-4).
+   > ℹ️ Depuis la version 2.18.0, le script reproduit le schéma de production (types, colonnes, contraintes, fonctions). Il est rejouable : le réexécuter sur une base existante ne supprime aucune donnée.
 
 4. **Vérification**
    - Allez dans "Table Editor"
@@ -194,8 +194,8 @@ Les politiques RLS sont créées par le script SQL. Elles s'appuient sur la tabl
 
 ### ❌ Erreur "type public.transaction_type does not exist"
 
-**Cause** : Limite connue du script `database_complete.sql` (voir l'Étape 2)  
-**Solution** : Voir le point P1-4 de [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md)
+**Cause** : Script `database_complete.sql` antérieur à la version 2.18.0  
+**Solution** : Réexécutez la version actuelle du script (elle crée les types manquants)
 
 ### ❌ Erreur "relation does not exist"
 

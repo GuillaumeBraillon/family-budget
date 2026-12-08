@@ -4,6 +4,8 @@
  * avec gestion du BOM UTF-8 pour Excel et échappement des caractères spéciaux.
  */
 
+import { toLocalISODate } from "../services/dateUtils";
+
 /**
  * Hook d'export CSV générique.
  *
@@ -96,7 +98,7 @@ export const useCsvExport = () => {
     const link = document.createElement("a");
     if (link.download !== undefined) {
       const url = URL.createObjectURL(blob);
-      const today = new Date().toISOString().slice(0, 10);
+      const today = toLocalISODate();
       link.setAttribute("href", url);
       link.setAttribute("download", `${filename}_${today}.csv`);
       link.style.visibility = "hidden";

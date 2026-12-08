@@ -2,6 +2,7 @@
 package-lock.json
 dist/
 coverage/
+services/database.types.ts
 
 # Fichiers locaux non versionnés (CLI Supabase, réglages Claude Code)
 supabase/.temp/

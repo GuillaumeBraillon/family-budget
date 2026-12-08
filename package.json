@@ -1,10 +1,11 @@
 {
   "name": "budget-familiale",
   "private": true,
-  "version": "2.17.0",
+  "version": "2.18.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:lan": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
     "check commit": "npm run fix && npm run test",
@@ -21,7 +22,8 @@
     "supabase:link": "node scripts/supabase-project.cjs link",
     "supabase:migrations": "node scripts/supabase-project.cjs check && supabase migration list --remote",
     "supabase:push:dry": "node scripts/supabase-project.cjs check && supabase db push --remote --dry-run",
-    "supabase:push": "node scripts/supabase-project.cjs check && supabase db push --remote"
+    "supabase:push": "node scripts/supabase-project.cjs check && supabase db push --remote",
+    "supabase:types": "node scripts/supabase-project.cjs check && supabase gen types typescript --remote --schema public > services/database.types.ts.tmp && mv services/database.types.ts.tmp services/database.types.ts"
   },
   "supabase": {
     "default": "prod",
@@ -55,7 +57,7 @@
     "@typescript-eslint/eslint-plugin": "^8.56.0",
     "@typescript-eslint/parser": "^8.56.0",
     "@vitejs/plugin-react": "^5.1.4",
-    "@vitest/coverage-v8": "^4.0.18",
+    "@vitest/coverage-v8": "^4.1.12",
     "autoprefixer": "^10.4.24",
     "eslint": "^10.0.0",
     "eslint-plugin-react": "^7.33.2",
@@ -67,7 +69,7 @@
     "prettier": "^3.8.1",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.9.3",
-    "vite": "^7.3.0",
-    "vitest": "^4.0.18"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
   }
 }

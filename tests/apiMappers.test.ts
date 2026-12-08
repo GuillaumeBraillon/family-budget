@@ -13,6 +13,10 @@ import {
   mapDbTransfer,
   mapDbSettings,
   mapDbProject,
+  paidItemToVariableTransaction,
+  mapDbAuthorizedUser,
+  mapDbSavedLabel,
+  mapDbCategory,
 } from "../services/apiMappers";
 import type { DbPerson, DbAccount, DbExpenseConfig, DbIncomeConfig, DbPaidItem, DbTransfer, DbSettings, DbProject } from "../services/dbTypes";
 
@@ -54,7 +58,7 @@ describe("apiMappers - Conversions DB vers App", () => {
       const dbAccount: DbAccount = {
         id: "acc-1",
         name: "Compte Courant",
-        type: "CHECKING",
+        type: "COURANT",
         owner_id: "person-1",
         current_balance: 1500.5,
         bank_name: "BNP Paribas",
@@ -66,7 +70,7 @@ describe("apiMappers - Conversions DB vers App", () => {
       expect(result).toEqual({
         id: "acc-1",
         name: "Compte Courant",
-        type: "CHECKING",
+        type: "COURANT",
         ownerId: "person-1",
         currentBalance: 1500.5,
         bankName: "BNP Paribas",
@@ -78,7 +82,7 @@ describe("apiMappers - Conversions DB vers App", () => {
       const dbAccount: DbAccount = {
         id: "acc-2",
         name: "Livret A",
-        type: "SAVINGS",
+        type: "EPARGNE",
         owner_id: "person-2",
         current_balance: 5000,
         bank_name: null,
@@ -87,7 +91,7 @@ describe("apiMappers - Conversions DB vers App", () => {
 
       const result = mapDbAccount(dbAccount);
 
-      expect(result.type).toBe("SAVINGS");
+      expect(result.type).toBe("EPARGNE");
       expect(result.isJoint).toBe(true);
     });
 
@@ -95,7 +99,7 @@ describe("apiMappers - Conversions DB vers App", () => {
       const dbAccount: DbAccount = {
         id: "acc-3",
         name: "Nouveau Compte",
-        type: "CHECKING",
+        type: "COURANT",
         owner_id: "person-1",
         current_balance: null,
         bank_name: null,
@@ -144,7 +148,7 @@ describe("apiMappers - Conversions DB vers App", () => {
       const dbConfig: DbExpenseConfig = {
         id: "exp-2",
         label: "Courses",
-        amount: null,
+        amount: 120,
         category: "Alimentation",
         sub_category: null,
         beneficiary_id: "person-2",
@@ -157,7 +161,7 @@ describe("apiMappers - Conversions DB vers App", () => {
 
       const result = mapDbExpenseConfig(dbConfig);
 
-      expect(result.amount).toBe(0);
+      expect(result.amount).toBe(120);
       expect(result.subCategory).toBeUndefined();
       expect(result.startMonth).toBeUndefined();
       expect(result.endMonth).toBeUndefined();
@@ -256,6 +260,7 @@ describe("apiMappers - Conversions DB vers App", () => {
         is_refund: false,
         is_salary: false,
         comments: "Paiement OK",
+        project_id: null,
       };
 
       const result = mapDbPaidItem(dbItem);
@@ -292,6 +297,9 @@ describe("apiMappers - Conversions DB vers App", () => {
         is_waiting: false,
         is_extra: false,
         comments: null,
+        is_refund: false,
+        is_salary: false,
+        project_id: null,
       };
 
       const result = mapDbPaidItem(dbItem);
@@ -312,6 +320,9 @@ describe("apiMappers - Conversions DB vers App", () => {
         is_waiting: false,
         is_extra: false,
         comments: null,
+        is_refund: false,
+        is_salary: false,
+        project_id: null,
       };
 
       const result = mapDbPaidItem(dbItem);
@@ -333,6 +344,8 @@ describe("apiMappers - Conversions DB vers App", () => {
         is_extra: false,
         comments: null,
         project_id: "proj-vacances-ete",
+        is_refund: false,
+        is_salary: false,
       };
 
       expect(mapDbPaidItem(withProject).projectId).toBe("proj-vacances-ete");
@@ -359,9 +372,10 @@ describe("apiMappers - Conversions DB vers App", () => {
       });
     });
 
-    it("gère is_archived null/undefined comme false", () => {
-      const dbProject: DbProject = { id: "proj-2", name: "Travaux" };
+    it("gère created_at null comme undefined", () => {
+      const dbProject: DbProject = { id: "proj-2", name: "Travaux", is_archived: false, created_at: null };
       expect(mapDbProject(dbProject).isArchived).toBe(false);
+      expect(mapDbProject(dbProject).createdAt).toBeUndefined();
     });
   });
 
@@ -398,7 +412,7 @@ describe("apiMappers - Conversions DB vers App", () => {
         date: "2026-02-28",
         label: "Intérêts Livret A",
         amount: 5.5,
-        source_account_id: null,
+        source_account_id: "acc-1",
         destination_account_id: "acc-2",
         created_at: "2026-02-28T00:00:00Z",
         is_interest: true,
@@ -480,6 +494,126 @@ describe("apiMappers - Conversions DB vers App", () => {
 
       expect(result.period_value).toBe(7);
       expect(typeof result.period_value).toBe("number");
+    });
+  });
+
+  describe("paidItemToVariableTransaction", () => {
+    it("reprend l'opération pointée, son premier bénéficiaire et ses indicateurs", () => {
+      const item = mapDbPaidItem({
+        instance_id: "var-1",
+        amount: 42.5,
+        payment_date: "2026-12-01",
+        account_id: "acc-1",
+        label: "Pharmacie",
+        category: "Santé",
+        sub_category: null,
+        type: "EXPENSE",
+        is_variable: true,
+        is_waiting: true,
+        is_extra: false,
+        is_refund: true,
+        is_salary: null,
+        comments: null,
+        project_id: "proj-1",
+      });
+      item.beneficiaryAmounts = [
+        { beneficiaryId: "p2", amount: 30 },
+        { beneficiaryId: "p1", amount: 12.5 },
+      ];
+
+      expect(paidItemToVariableTransaction(item)).toEqual({
+        id: "var-1",
+        date: "2026-12-01",
+        label: "Pharmacie",
+        amount: 42.5,
+        category: "Santé",
+        subCategory: undefined,
+        accountId: "acc-1",
+        beneficiaryId: "p2",
+        beneficiaryAmounts: item.beneficiaryAmounts,
+        type: "EXPENSE",
+        isRefund: true,
+        isSalary: false,
+        isWaiting: true,
+        isExtra: false,
+        comments: undefined,
+        projectId: "proj-1",
+      });
+    });
+  });
+
+  describe("colonnes nullables (types générés)", () => {
+    it("mapDbAuthorizedUser : null devient undefined, booléens forcés", () => {
+      expect(
+        mapDbAuthorizedUser({
+          email: "a@b.fr",
+          name: null,
+          avatar_url: null,
+          is_allowed: true,
+          added_at: null,
+          added_by: null,
+          last_login_at: null,
+          notes: null,
+          is_admin: false,
+        })
+      ).toEqual({
+        email: "a@b.fr",
+        name: undefined,
+        avatarUrl: undefined,
+        isAllowed: true,
+        addedAt: undefined,
+        addedBy: undefined,
+        lastLoginAt: undefined,
+        isAdmin: false,
+        notes: undefined,
+      });
+      expect(
+        mapDbAuthorizedUser({
+          email: "c@d.fr",
+          name: "Camille",
+          avatar_url: "https://lh3.googleusercontent.com/x",
+          is_allowed: false,
+          added_at: "2026-12-01",
+          added_by: "admin",
+          last_login_at: "2026-12-02",
+          notes: "note",
+          is_admin: true,
+        })
+      ).toMatchObject({ name: "Camille", addedBy: "admin", notes: "note", isAdmin: true });
+    });
+
+    it("mapDbSavedLabel : références optionnelles et is_expense null traité comme vrai", () => {
+      const base = { id: "l1", name: "EDF", type: "EXPENSE", is_expense: null, is_extra: false, is_refund: true };
+      expect(mapDbSavedLabel({ ...base, category_id: null, sub_category_id: null, account_id: null, beneficiary_id: null })).toMatchObject({
+        isExpense: true,
+        categoryId: undefined,
+        subCategoryId: undefined,
+        accountId: undefined,
+        beneficiaryId: undefined,
+        isRefund: true,
+      });
+      expect(mapDbSavedLabel({ ...base, is_expense: false, category_id: "c1", sub_category_id: "s1", account_id: "a1", beneficiary_id: "p1" })).toMatchObject({
+        isExpense: false,
+        categoryId: "c1",
+        subCategoryId: "s1",
+        accountId: "a1",
+        beneficiaryId: "p1",
+      });
+    });
+
+    it("mapDbCategory : type null par défaut EXPENSE, sous-catégories rattachées par category_id", () => {
+      const subs = [
+        { id: "s1", name: "Loyer", category_id: "c1", created_at: null },
+        { id: "s2", name: "Cinéma", category_id: "c2", created_at: "2026-12-01T00:00:00Z" },
+      ];
+      expect(mapDbCategory({ id: "c1", name: "Maison", type: null }, subs)).toEqual({
+        id: "c1",
+        name: "Maison",
+        type: "EXPENSE",
+        subCategories: [{ id: "s1", name: "Loyer", categoryId: "c1", createdAt: undefined }],
+      });
+      expect(mapDbCategory({ id: "c2", name: "Loisirs", type: "INCOME" }, subs).subCategories[0]?.createdAt).toBe("2026-12-01T00:00:00Z");
+      expect(mapDbCategory({ id: "c3", name: "Vide", type: "EXPENSE" }).subCategories).toEqual([]);
     });
   });
 });

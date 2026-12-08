@@ -25,6 +25,7 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { Transfer, Account, AccountType, SavedLabel } from "../../types";
 import { getDefaultAccountId } from "../accounts/getDefaultAccountId";
 import { getCommonInputErrors, parseAmountInput } from "../../services/validation";
+import { getAllowedDestinationAccounts, getAllowedSourceAccounts, getSavingsPivotErrors } from "../../services/transferRules";
 
 /**
  * Props du hook useTransferForm.
@@ -151,13 +152,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
    * Si la destination est un compte ÉPARGNE, la source DOIT être le compte pivot (isJoint).
    * Sinon, tous les comptes sont autorisés.
    */
-  const filteredSourceAccounts = useMemo(() => {
-    const destAccount = accounts.find((a) => a.id === destinationAccountId);
-    if (destAccount && destAccount.type === AccountType.SAVINGS) {
-      return accounts.filter((a) => a.isJoint);
-    }
-    return accounts;
-  }, [accounts, destinationAccountId]);
+  const filteredSourceAccounts = useMemo(() => getAllowedSourceAccounts(accounts, destinationAccountId), [accounts, destinationAccountId]);
 
   /**
    * Filtrage des comptes destinations pour virements.
@@ -167,21 +162,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
    * - Sinon, si la source est un compte ÉPARGNE : La destination DOIT être le compte pivot (isJoint)
    * - Sinon : Tous les comptes sont autorisés
    */
-  const filteredDestAccounts = useMemo(() => {
-    // Règle 1 : Mode Intérêts/Ajustement → Uniquement comptes ÉPARGNE
-    if (isInterest) {
-      return accounts.filter((a) => a.type === AccountType.SAVINGS);
-    }
-
-    // Règle 2 : Source ÉPARGNE → Destination doit être pivot
-    const srcAccount = accounts.find((a) => a.id === sourceAccountId);
-    if (srcAccount && srcAccount.type === AccountType.SAVINGS) {
-      return accounts.filter((a) => a.isJoint);
-    }
-
-    // Règle 3 : Cas général → Tous les comptes
-    return accounts;
-  }, [accounts, sourceAccountId, isInterest]);
+  const filteredDestAccounts = useMemo(() => getAllowedDestinationAccounts(accounts, sourceAccountId, isInterest), [accounts, sourceAccountId, isInterest]);
 
   // --- INITIALISATION / RESET ---
 
@@ -280,32 +261,8 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
     if (!destinationAccountId) errors.push("Le compte de destination est obligatoire");
     if (sourceAccountId === destinationAccountId) errors.push("Le compte source et destination ne peuvent pas être identiques");
 
-    // VALIDATION RÈGLE PIVOT : Virements depuis/vers ÉPARGNE
-    const srcAccount = accounts.find((a) => a.id === sourceAccountId);
-    const destAccount = accounts.find((a) => a.id === destinationAccountId);
-    const jointAccount = accounts.find((a) => a.isJoint);
-
-    if (srcAccount && srcAccount.type === AccountType.SAVINGS) {
-      // Si source = ÉPARGNE → destination DOIT être le compte joint
-      if (!destAccount?.isJoint) {
-        errors.push(
-          `Les virements depuis un compte d'épargne (${srcAccount.name}) doivent OBLIGATOIREMENT aller vers le compte joint${
-            jointAccount ? ` (${jointAccount.name})` : ""
-          }.`
-        );
-      }
-    }
-
-    if (destAccount && destAccount.type === AccountType.SAVINGS) {
-      // Si destination = ÉPARGNE → source DOIT être le compte joint
-      if (!srcAccount?.isJoint) {
-        errors.push(
-          `Les virements vers un compte d'épargne (${destAccount.name}) doivent OBLIGATOIREMENT provenir du compte joint${
-            jointAccount ? ` (${jointAccount.name})` : ""
-          }.`
-        );
-      }
-    }
+    // VALIDATION RÈGLE PIVOT : Virements depuis/vers ÉPARGNE (services/transferRules.ts)
+    errors.push(...getSavingsPivotErrors(accounts, sourceAccountId, destinationAccountId));
 
     // Si erreurs, arrêt de la soumission
     if (errors.length > 0 || parsedAmount === null) {

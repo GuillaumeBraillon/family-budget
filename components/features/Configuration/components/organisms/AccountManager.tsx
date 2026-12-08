@@ -130,8 +130,8 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
         title="Supprimer le compte ?"
         message={
           <span>
-            Voulez-vous vraiment supprimer le compte <strong>{deleteConfirm?.name}</strong> ? Cette action est irréversible et affectera tous les mouvements de
-            trésorerie associés.
+            Voulez-vous vraiment supprimer le compte <strong>{deleteConfirm?.name}</strong> ? La suppression est refusée tant que des opérations, des virements
+            ou des règles y sont rattachés : l'historique n'est jamais effacé.
           </span>
         }
         onConfirm={handleDelete}

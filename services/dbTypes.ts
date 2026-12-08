@@ -1,145 +1,31 @@
 /**
- * Types pour les données provenant de Supabase (snake_case)
- * Ces types correspondent à la structure de la base de données PostgreSQL
+ * Types des lignes lues dans Supabase (snake_case).
+ *
+ * Dérivés de `services/database.types.ts`, généré depuis le schéma réel (`npm run supabase:types`) :
+ * une colonne renommée, supprimée ou devenue nullable casse désormais la compilation au lieu de
+ * passer inaperçue. Chaque type correspond exactement à la liste de colonnes du `select()` qui le lit
+ * (`services/api.ts`) ; le client Supabase est typé, donc un nom de colonne inconnu dans un `select()`
+ * est aussi détecté.
  */
+import type { Tables } from "./database.types";
 
-export interface DbPerson {
-  id: string;
-  name: string;
-  is_child: boolean;
-  display_order?: number;
-}
+export type DbPerson = Tables<"people">;
+export type DbAuthorizedUser = Tables<"authorized_users">;
+export type DbPaidItemBeneficiary = Tables<"paid_item_beneficiaries">;
+export type DbAccount = Tables<"accounts">;
+export type DbCategory = Tables<"categories">;
+export type DbSubCategory = Tables<"sub_categories">;
+export type DbSavedLabel = Tables<"saved_labels">;
+export type DbExpenseConfig = Tables<"expense_configs">;
+export type DbIncomeConfig = Tables<"income_configs">;
+export type DbProject = Tables<"projects">;
+export type DbTransfer = Tables<"transfers">;
 
-export interface DbAuthorizedUser {
-  email: string;
-  name?: string;
-  avatar_url?: string;
-  is_allowed: boolean;
-  added_at?: string;
-  added_by?: string;
-  last_login_at?: string;
-  is_admin?: boolean;
-  notes?: string;
-}
+/** `position` (ancien tri manuel) n'est plus lu. */
+export type DbPaidItem = Omit<Tables<"paid_items">, "position">;
 
-export interface DbPaidItemBeneficiary {
-  id: string;
-  paid_item_instance_id: string;
-  beneficiary_id: string;
-  amount: number;
-  created_at: string;
-}
-
-export interface DbAccount {
-  id: string;
-  name: string;
-  type: string;
-  owner_id: string;
-  current_balance: number | null;
-  bank_name?: string | null;
-  is_joint: boolean;
-}
-
-export interface DbCategory {
-  id: string;
-  name: string;
-  type: string;
-  // sub_categories supprimé - voir table sub_categories relationnelle
-}
-
-export interface DbSubCategory {
-  id: string;
-  name: string;
-  category_id: string;
-  created_at: string;
-}
-
-export interface DbSavedLabel {
-  id: string;
-  name: string;
-  type: string;
-  is_expense: boolean;
-  category_id?: string;
-  sub_category_id?: string;
-  account_id?: string;
-  beneficiary_id?: string;
-  is_extra?: boolean;
-  is_refund?: boolean;
-}
-
-export interface DbExpenseConfig {
-  id: string;
-  label: string;
-  amount: number | null;
-  category: string;
-  sub_category?: string | null;
-  beneficiary_id: string;
-  account_id: string;
-  day_of_month: number;
-  start_month?: string | null;
-  end_month?: string | null;
-  is_extra: boolean;
-}
-
-export interface DbIncomeConfig {
-  id: string;
-  label: string;
-  amount: number | null;
-  account_id: string;
-  beneficiary_id: string;
-  day_of_month: number;
-  category: string;
-  sub_category?: string | null;
-  is_extra: boolean;
-  is_salary: boolean;
-  start_month?: string | null;
-  end_month?: string | null;
-}
-
-export interface DbPaidItem {
-  id?: string; // ID technique auto-généré par Supabase
-  instance_id: string;
-  amount: number;
-  payment_date: string;
-  account_id: string;
-  label: string;
-  category: string;
-  sub_category?: string | null;
-  type: "EXPENSE" | "INCOME" | null;
-  is_variable: boolean;
-  is_waiting: boolean;
-  is_extra: boolean;
-  is_refund?: boolean;
-  is_salary?: boolean;
-  comments?: string | null;
-  date?: string; // Alias de payment_date pour compatibilité
-  project_id?: string | null;
-}
-
-export interface DbProject {
-  id: string;
-  name: string;
-  is_archived?: boolean | null;
-  created_at?: string | null;
-}
-
-export interface DbTransfer {
-  id: string;
-  date: string;
-  label: string;
-  amount: number;
-  source_account_id: string | null;
-  destination_account_id: string;
-  created_at?: string;
-  is_interest?: boolean;
-}
-
-export interface DbSettings {
-  id: string;
-  personal_budget_amount?: number;
-  family_variable_budget?: number;
-  period_type: string;
-  period_value: number;
-  operations_sorting?: string[];
-  accounts_sorting?: string[];
-}
+/** Seules les colonnes encore utilisées par l'application sont lues. */
+export type DbSettings = Pick<
+  Tables<"app_settings">,
+  "id" | "personal_budget_amount" | "family_variable_budget" | "period_type" | "period_value" | "operations_sorting" | "accounts_sorting"
+>;

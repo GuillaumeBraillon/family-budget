@@ -34,6 +34,7 @@
  * - services/logger : Traçage des opérations
  */
 import { useState, useEffect, useCallback, useRef } from "react";
+import { sanitizeOperationsSorting as sanitizeSorting } from "./sorting/sanitizeOperationsSorting";
 import {
   Account,
   ExpenseConfig,
@@ -174,6 +175,8 @@ export const useBudget = () => {
    * - Mode silencieux (`silent=true`) : Recharge en arrière-plan sans loader (utilisé après mutations)
    * - Détecte une base vide si aucune personne ni compte (première utilisation)
    * - Gestion centralisée des erreurs avec messages utilisateur
+   * - Seule la réponse du dernier appel est appliquée : si deux rechargements se chevauchent
+   *   (deux mutations rapprochées), un instantané plus ancien n'écrase jamais le plus récent
    *
    * @param {boolean} [silent=false] - Si true, ne modifie pas l'état `isLoading` (rechargement discret)
    *
@@ -186,16 +189,20 @@ export const useBudget = () => {
    * await loadData(true);
    * ```
    */
+  const loadSeqRef = useRef(0);
   const loadData = useCallback(async (silent = false) => {
     if (!isSupabaseConfigured()) {
       setIsLoading(false);
       return;
     }
 
+    const seq = ++loadSeqRef.current;
     try {
       if (!silent) setIsLoading(true);
       setErrorMessage(null);
       const res = await fetchInitialData();
+      // Un rechargement plus récent a été lancé entre-temps : sa réponse fait foi.
+      if (seq !== loadSeqRef.current) return;
 
       setIsDbEmpty(res.people.length === 0 && res.accounts.length === 0);
 
@@ -214,6 +221,7 @@ export const useBudget = () => {
         projects: res.projects ?? [],
       });
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       const error = err as Error;
       setErrorMessage(error.message || "Erreur lors du chargement des données");
     } finally {
@@ -251,23 +259,8 @@ export const useBudget = () => {
   const getRecurringConfigIdSet = () =>
     new Set<string>([...budgetDataRef.current.configs.map((c) => c.id), ...budgetDataRef.current.incomeConfigs.map((i) => i.id)]);
 
-  /**
-   * Nettoie operations_sorting avant écriture :
-   * - retire les anciens IDs de config récurrente (legacy: c2, c3...)
-   * - conserve les instanceId (ex: c2-2026-06) et IDs variables
-   * - déduplique en préservant l'ordre
-   */
-  const sanitizeOperationsSorting = (sorting: string[]): string[] => {
-    const recurringConfigIds = getRecurringConfigIdSet();
-    const seen = new Set<string>();
-
-    return sorting.filter((id) => {
-      if (recurringConfigIds.has(id)) return false;
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    });
-  };
+  // Nettoyage du tri manuel avant écriture (hooks/sorting/sanitizeOperationsSorting.ts)
+  const sanitizeOperationsSorting = (sorting: string[]): string[] => sanitizeSorting(sorting, getRecurringConfigIdSet());
 
   // --- ACTIONS SPÉCIFIQUES (NON DÉLÉGUÉES) ---
 

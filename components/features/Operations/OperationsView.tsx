@@ -32,6 +32,7 @@ import { SearchBar } from "../../ui/atoms/SearchBar";
 import { OperationsList } from "./components/OperationsList";
 import { PlannerModals } from "./components/PlannerModals";
 import { VariableTransactionForm } from "./components/VariableTransactionForm";
+import { toLocalISODate } from "../../../services/dateUtils";
 
 interface OperationsViewProps {
   initialDate?: Date;
@@ -226,11 +227,8 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
     exportToCsv(headers, rows, `budget_operations_${scope.toLowerCase()}`);
   };
 
-  const defaultVarDate = (() => {
-    const today = new Date();
-    if (today.getMonth() === currentDate.getMonth() && today.getFullYear() === currentDate.getFullYear()) return today.toISOString().slice(0, 10);
-    return new Date().toISOString().slice(0, 10);
-  })();
+  // Date du jour en heure locale (les deux branches de l'ancien calcul renvoyaient déjà aujourd'hui)
+  const defaultVarDate = toLocalISODate();
 
   // DRAG & DROP : SYSTÈME ROBUSTE BASÉ SUR ARRAY DETERMINISTE
   const handleReorder = (item: PlannedItem, _oldIndex: number, newIndex: number) => {

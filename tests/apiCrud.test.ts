@@ -25,7 +25,7 @@ vi.mock("../services/logger", () => ({
   logger: loggerMock,
 }));
 
-import { apiSetPaidStatus, apiUpsertVariableTransaction } from "../services/apiCrud";
+import { apiSetPaidStatus, apiUpsertCategory, apiUpsertTransfer, apiUpsertVariableTransaction } from "../services/apiCrud";
 
 describe("apiCrud - RPC upsert_paid_item_atomic", () => {
   beforeEach(() => {
@@ -358,5 +358,90 @@ describe("apiCrud - apiUpsertVariableTransaction (cas complémentaires)", () => 
 
     expect(res.error).toBeNull();
     expect(rpcMock).toHaveBeenCalledWith("upsert_paid_item_atomic", expect.objectContaining({ p_category: "" }));
+  });
+});
+
+describe("apiCrud - catégories (RPC upsert_category_with_sub_categories)", () => {
+  beforeEach(() => {
+    rpcMock.mockReset();
+    fromMock.mockReset();
+  });
+
+  it("enregistre chaque catégorie et ses sous-catégories en un seul appel, sans requête directe sur les tables", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: null });
+
+    const res = await apiUpsertCategory([
+      { id: "c1", name: "Maison", type: "EXPENSE", subCategories: [{ id: "s1", name: "Loyer", categoryId: "c1" }] },
+      { id: "c2", name: "Salaire", type: "INCOME", subCategories: [] },
+    ]);
+
+    expect(res.error).toBeNull();
+    expect(fromMock).not.toHaveBeenCalled();
+    expect(rpcMock).toHaveBeenCalledTimes(2);
+    expect(rpcMock).toHaveBeenNthCalledWith(1, "upsert_category_with_sub_categories", {
+      p_id: "c1",
+      p_name: "Maison",
+      p_type: "EXPENSE",
+      p_sub_categories: [{ id: "s1", name: "Loyer" }],
+    });
+  });
+
+  it("envoie une liste vide quand la dernière sous-catégorie est retirée (elle doit être supprimée en base)", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: null });
+
+    await apiUpsertCategory({ id: "c1", name: "Maison", type: "EXPENSE", subCategories: [] });
+
+    expect(rpcMock).toHaveBeenCalledWith("upsert_category_with_sub_categories", expect.objectContaining({ p_id: "c1", p_sub_categories: [] }));
+  });
+
+  it("s'arrête et renvoie l'erreur de la base dès qu'une catégorie échoue", async () => {
+    const dbError = { message: 'duplicate key value violates unique constraint "unique_sub_category_per_category"' };
+    rpcMock.mockResolvedValueOnce({ data: null, error: dbError });
+
+    const res = await apiUpsertCategory([
+      { id: "c1", name: "Maison", type: "EXPENSE", subCategories: [] },
+      { id: "c2", name: "Loisirs", type: "EXPENSE", subCategories: [] },
+    ]);
+
+    expect(res.error).toBe(dbError);
+    expect(rpcMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("apiCrud - montants arrondis au centime avant écriture", () => {
+  beforeEach(() => {
+    rpcMock.mockReset();
+    fromMock.mockReset();
+  });
+
+  it("arrondit le montant d'un virement", async () => {
+    const upsertMock = vi.fn().mockResolvedValue({ data: null, error: null });
+    fromMock.mockReturnValue({ upsert: upsertMock });
+
+    await apiUpsertTransfer({ id: "t1", date: "2026-12-01", label: "Épargne", amount: 0.1 + 0.2, sourceAccountId: "a", destinationAccountId: "b" });
+
+    expect(upsertMock).toHaveBeenCalledWith(expect.objectContaining({ amount: 0.3 }));
+  });
+
+  it("arrondit le montant et la ventilation envoyés à la RPC de pointage", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: null });
+
+    await apiUpsertVariableTransaction({
+      id: "v1",
+      label: "Courses",
+      amount: 10.005,
+      date: "2026-12-01",
+      accountId: "a",
+      category: "Alimentation",
+      type: "EXPENSE",
+      beneficiaryAmounts: [{ beneficiaryId: "p1", amount: 10.005 }],
+      isWaiting: false,
+      isExtra: false,
+    });
+
+    expect(rpcMock).toHaveBeenCalledWith(
+      "upsert_paid_item_atomic",
+      expect.objectContaining({ p_amount: 10.01, p_beneficiary_amounts: [{ beneficiaryId: "p1", amount: 10.01 }] })
+    );
   });
 });

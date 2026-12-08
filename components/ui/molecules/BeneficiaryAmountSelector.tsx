@@ -1,6 +1,7 @@
 import React from "react";
 import { User, X, AlertCircle, Equal } from "lucide-react";
 import { BeneficiaryAmount, Person } from "../../../types";
+import { roundMoney, splitMoneyEvenly, sumMoney } from "../../../services/financeUtils";
 
 interface BeneficiaryAmountSelectorProps {
   people: Person[];
@@ -23,8 +24,8 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
   selectedBeneficiaryAmounts,
   onBeneficiaryAmountsChange,
 }) => {
-  const totalAllocated = selectedBeneficiaryAmounts.reduce((sum, ba) => sum + ba.amount, 0);
-  const remaining = totalAmount - totalAllocated;
+  const totalAllocated = sumMoney(selectedBeneficiaryAmounts.map((ba) => ba.amount));
+  const remaining = roundMoney(totalAmount - totalAllocated);
   const hasError = remaining < -0.01;
   const isComplete = Math.abs(remaining) <= 0.01 && totalAmount > 0;
   const allocationRatio = totalAmount > 0 ? Math.min(100, Math.max(0, (totalAllocated / totalAmount) * 100)) : 0;
@@ -35,7 +36,7 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
   const handleAddBeneficiary = (beneficiaryId: string) => {
     const newBeneficiaryAmount: BeneficiaryAmount = {
       beneficiaryId,
-      amount: remaining > 0 ? parseFloat(remaining.toFixed(2)) : 0,
+      amount: remaining > 0 ? remaining : 0,
     };
 
     onBeneficiaryAmountsChange([...selectedBeneficiaryAmounts, newBeneficiaryAmount]);
@@ -51,8 +52,9 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
 
   const handleDistributeEqually = () => {
     if (selectedBeneficiaryAmounts.length === 0) return;
-    const amountPerBeneficiary = totalAmount / selectedBeneficiaryAmounts.length;
-    onBeneficiaryAmountsChange(selectedBeneficiaryAmounts.map((ba) => ({ ...ba, amount: parseFloat(amountPerBeneficiary.toFixed(2)) })));
+    // Répartition au centime près : la somme des parts est exactement égale au total
+    const shares = splitMoneyEvenly(totalAmount, selectedBeneficiaryAmounts.length);
+    onBeneficiaryAmountsChange(selectedBeneficiaryAmounts.map((ba, index) => ({ ...ba, amount: shares[index] ?? 0 })));
   };
 
   return (

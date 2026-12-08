@@ -38,7 +38,34 @@ export const formatDatabaseError = (errorMessage: string): string => {
     return `Le champ "${column}" est obligatoire.`;
   }
 
-  // Erreurs de clé étrangère
+  // Contraintes de saisie (migration 20261208211040_input_constraints.sql)
+  if (errorMessage.includes('"paid_items_amount_range"') || errorMessage.includes('"transfers_amount_max"')) {
+    return "Le montant doit être supérieur à 0 et ne pas dépasser 1 000 000 €.";
+  }
+
+  if (errorMessage.includes('"paid_items_label_length"') || errorMessage.includes('"transfers_label_length"')) {
+    return "Le libellé doit contenir entre 1 et 500 caractères.";
+  }
+
+  if (errorMessage.includes('"unique_sub_category_per_category"')) {
+    return "Deux sous-catégories de cette catégorie portent le même nom.";
+  }
+
+  // Suppression refusée : l'élément est encore utilisé (clés étrangères ON DELETE RESTRICT,
+  // migration 20261208213138_data_integrity.sql). L'historique n'est jamais supprimé en cascade.
+  if (errorMessage.includes('update or delete on table "accounts" violates foreign key constraint')) {
+    return "Ce compte ne peut pas être supprimé : des opérations, des virements ou des règles y sont encore rattachés.";
+  }
+
+  if (errorMessage.includes('update or delete on table "people" violates foreign key constraint')) {
+    return "Cette personne ne peut pas être supprimée : elle possède encore des comptes, ou elle est bénéficiaire d'opérations ou de règles.";
+  }
+
+  if (errorMessage.includes("update or delete on table") && errorMessage.includes("violates foreign key constraint")) {
+    return "Suppression impossible : cet élément est encore utilisé ailleurs dans l'application.";
+  }
+
+  // Erreurs de clé étrangère (création ou modification)
   if (errorMessage.includes("violates foreign key constraint")) {
     return "Cette opération fait référence à un élément qui n'existe plus.";
   }

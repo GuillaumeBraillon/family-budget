@@ -135,7 +135,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
   }, [scope, activeWeek, filteredPeriodBudgets, currentDate]);
 
-  const accountsAtDate = useAccountBalancesAtDate(accounts, paidItemsFromBudget, variableTransactions, transfers, cutoffDate);
+  const accountsAtDate = useAccountBalancesAtDate(accounts, paidItemsFromBudget, transfers, cutoffDate);
   const totalPendingVariableAmount = useMemo(() => pendingVariableDetails.reduce((sum, d) => sum + d.amount, 0), [pendingVariableDetails]);
   const totalPendingAmount = totalPendingRecurringAmount + totalPendingVariableAmount;
 

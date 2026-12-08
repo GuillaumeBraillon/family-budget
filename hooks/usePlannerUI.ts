@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BeneficiaryAmount, PlannedItem } from "../types";
+import { toLocalISODate } from "../services/dateUtils";
 
 /**
  * Hook de gestion de l'état UI de l'échéancier (Planner).
@@ -87,7 +88,7 @@ export const usePlannerUI = (initialDate: Date = new Date(), initialWeek?: numbe
     isOpen: false,
     item: null,
     amount: 0,
-    paymentDate: new Date().toISOString().slice(0, 10),
+    paymentDate: toLocalISODate(),
     accountId: "",
     label: "",
     comments: "",
@@ -125,7 +126,7 @@ export const usePlannerUI = (initialDate: Date = new Date(), initialWeek?: numbe
       isOpen: true,
       item,
       amount: item.amount,
-      paymentDate: new Date().toISOString().slice(0, 10),
+      paymentDate: toLocalISODate(),
       accountId: defaultAccountId,
       label: item.label,
       comments: item.comments || "",

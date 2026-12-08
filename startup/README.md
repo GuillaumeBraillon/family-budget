@@ -57,7 +57,7 @@ Supabase Storage n'est pas utilisé.
 - ✅ Un compte administrateur dans `authorized_users`
 - ✅ Identifiants notés
 
-> ⚠️ Le script `database_complete.sql` présente une limite connue (type `transaction_type` et colonnes manquantes) : voir [deploy_supabase.md](./deploy_supabase.md), Étape 2.
+> ℹ️ Depuis la version 2.18.0, `database_complete.sql` reproduit le schéma de production et peut être réexécuté sans erreur.
 
 ### 2️⃣ Application (Vercel)
 
