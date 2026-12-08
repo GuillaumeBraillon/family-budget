@@ -6,6 +6,7 @@ import { ExportCsvButton } from "../../../ui/atoms/ExportCsvButton";
 import { OperationFilters } from "../../../../types";
 import { getDetailedAnalysisFilters } from "../../../../hooks/dashboard/useDashboardData";
 import { useCsvExport } from "../../../../hooks/useCsvExport";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface PeriodData {
   period: { id: number; label: string; start: number; end: number };
@@ -200,7 +201,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
           <tbody>
             {!hasData && (
               <tr>
-                <td colSpan={3 + periodsHeader.length} className="px-4 py-8 text-center text-slate-400 italic">
+                <td colSpan={3 + periodsHeader.length} className="px-4 py-8 text-center text-slate-500 italic">
                   Aucune donnée financière pour l'année {year}.
                 </td>
               </tr>
@@ -231,11 +232,11 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                     <td rowSpan={10} className="px-4 py-3 align-top bg-gradient-to-r from-slate-50 to-white border-r-2 border-slate-200">
                       <div className="flex flex-col sticky left-0">
                         <span className="font-bold text-slate-900 capitalize text-sm">{month.monthName}</span>
-                        <span className="text-[10px] text-slate-400 font-medium">{year}</span>
+                        <span className="text-[11px] text-slate-500 font-medium">{year}</span>
                       </div>
                     </td>
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-blue-700 font-bold text-[10px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-blue-700 font-bold text-[11px] w-full">
                         <Briefcase size={10} /> Salaires
                       </span>
                     </td>
@@ -263,7 +264,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                           className="hover:underline text-blue-700"
                           as="button"
                         >
-                          {totSalaries.toFixed(2)} €
+                          {formatCurrency(totSalaries)}
                         </ClickableAmount>
                       ) : (
                         <span className="text-slate-200 font-light">-</span>
@@ -274,7 +275,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 1 : REVENUS RÉCURRENTS */}
                   <tr className="group bg-emerald-50/40 hover:bg-emerald-50/60 transition-colors">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-medium text-[10px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-medium text-[11px] w-full">
                         <CalendarClock size={10} /> Rev. Récurrents
                       </span>
                     </td>
@@ -291,13 +292,15 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         )}
                       </td>
                     ))}
-                    <td className="px-4 py-1.5 text-right bg-slate-50/30 text-emerald-700 font-medium border-l border-slate-100">{totIncRec.toFixed(2)} €</td>
+                    <td className="px-4 py-1.5 text-right bg-slate-50/30 text-emerald-700 font-medium border-l border-slate-100">
+                      {formatCurrency(totIncRec)}
+                    </td>
                   </tr>
 
                   {/* LIGNE 2 : REVENUS VARIABLES */}
                   <tr className="group bg-emerald-50/30 hover:bg-emerald-50/50 transition-colors">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-medium text-[10px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-medium text-[11px] w-full">
                         <ShoppingBag size={10} /> Rev. Variables
                       </span>
                     </td>
@@ -314,13 +317,15 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         )}
                       </td>
                     ))}
-                    <td className="px-4 py-1.5 text-right bg-slate-50/30 text-emerald-700 font-medium border-l border-slate-100">{totIncVar.toFixed(2)} €</td>
+                    <td className="px-4 py-1.5 text-right bg-slate-50/30 text-emerald-700 font-medium border-l border-slate-100">
+                      {formatCurrency(totIncVar)}
+                    </td>
                   </tr>
 
                   {/* LIGNE 3 : TOTAL REVENUS */}
                   <tr className="group bg-emerald-100/50 hover:bg-emerald-100/70 transition-colors border-t-2 border-b-2 border-emerald-300">
                     <td className="px-3 py-2 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-bold text-[10px] w-full uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-bold text-[11px] w-full uppercase tracking-wide">
                         <ArrowUpRight size={10} /> Total Revenus
                       </span>
                     </td>
@@ -334,13 +339,15 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         </td>
                       );
                     })}
-                    <td className="px-4 py-2 text-right bg-emerald-100/30 font-black text-emerald-700 border-l border-slate-200">+{totInc.toFixed(2)} €</td>
+                    <td className="px-4 py-2 text-right bg-emerald-100/30 font-black text-emerald-700 border-l border-slate-200">
+                      {formatCurrency(totInc, { sign: "always" })}
+                    </td>
                   </tr>
 
                   {/* LIGNE 4 : DÉPENSES RÉCURRENTES */}
                   <tr className="group bg-slate-100/60 hover:bg-slate-100/80 transition-colors border-t-2 border-slate-400">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-slate-700 font-medium text-[10px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-slate-700 font-medium text-[11px] w-full">
                         <CalendarClock size={10} /> Dép. Récurrentes
                       </span>
                     </td>
@@ -357,13 +364,13 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         )}
                       </td>
                     ))}
-                    <td className="px-4 py-1.5 text-right bg-slate-50/30 text-slate-700 font-medium border-l border-slate-100">{totExpRec.toFixed(2)} €</td>
+                    <td className="px-4 py-1.5 text-right bg-slate-50/30 text-slate-700 font-medium border-l border-slate-100">{formatCurrency(totExpRec)}</td>
                   </tr>
 
                   {/* LIGNE 5A : DÉPENSES VARIABLES STANDARD */}
                   <tr className="group bg-indigo-50/40 hover:bg-indigo-50/60 transition-colors border-t border-slate-300">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-indigo-600 font-bold text-[10px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-indigo-600 font-bold text-[11px] w-full">
                         <ShoppingBag size={10} /> Dép. Var. Standard
                       </span>
                     </td>
@@ -382,14 +389,14 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                       </td>
                     ))}
                     <td className="px-4 py-1.5 text-right bg-slate-50/30 text-indigo-700 font-medium border-l border-slate-100">
-                      {totExpVarStandard.toFixed(2)} €
+                      {formatCurrency(totExpVarStandard)}
                     </td>
                   </tr>
 
                   {/* LIGNE 5B : DÉPENSES VARIABLES EXTRA */}
                   <tr className="group bg-amber-50/40 hover:bg-amber-50/60 transition-colors">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-amber-700 font-bold text-[10px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-amber-700 font-bold text-[11px] w-full">
                         <ShoppingBag size={10} /> Dép. Var. Extra
                       </span>
                     </td>
@@ -408,14 +415,14 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                       </td>
                     ))}
                     <td className="px-4 py-1.5 text-right bg-amber-50/30 text-amber-600 font-medium border-l border-slate-100">
-                      {totExpVarExtra.toFixed(2)} €
+                      {formatCurrency(totExpVarExtra)}
                     </td>
                   </tr>
 
                   {/* LIGNE 5C : TOTAL DÉPENSES VARIABLES */}
                   <tr className="group bg-indigo-100/50 hover:bg-indigo-100/70 transition-colors border-t-1 border-b-1 border-indigo-300">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-indigo-700 font-bold text-[10px] w-full uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-indigo-700 font-bold text-[11px] w-full uppercase tracking-wide">
                         <ShoppingBag size={10} /> Total Variables
                       </span>
                     </td>
@@ -432,13 +439,13 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         )}
                       </td>
                     ))}
-                    <td className="px-4 py-1.5 text-right bg-indigo-100/30 text-indigo-700 font-bold border-l border-slate-200">{totExpVar.toFixed(2)} €</td>
+                    <td className="px-4 py-1.5 text-right bg-indigo-100/30 text-indigo-700 font-bold border-l border-slate-200">{formatCurrency(totExpVar)}</td>
                   </tr>
 
                   {/* LIGNE 6 : TOTAL DÉPENSES */}
                   <tr className="group bg-rose-100/50 hover:bg-rose-100/70 transition-colors border-t-2 border-b-2 border-rose-300">
                     <td className="px-3 py-2 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-rose-700 font-bold text-[10px] w-full uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-rose-700 font-bold text-[11px] w-full uppercase tracking-wide">
                         <ArrowDownLeft size={10} /> Total Dépenses
                       </span>
                     </td>
@@ -447,13 +454,13 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                         {renderCell(month.periods[idx]?.expenses.total, month.dateObj, month.periods[idx]?.period.id, "EXPENSE", "ALL", onNavigateToPlanner)}
                       </td>
                     ))}
-                    <td className="px-4 py-2 text-right bg-rose-50/30 font-black text-rose-700 border-l border-slate-200">{totExp.toFixed(2)} €</td>
+                    <td className="px-4 py-2 text-right bg-rose-50/30 font-black text-rose-700 border-l border-slate-200">{formatCurrency(totExp)}</td>
                   </tr>
 
                   {/* LIGNE 8 : SOLDE (Border Bottom séparateur) */}
                   <tr className="group bg-slate-200/60 hover:bg-slate-200/80 transition-colors border-t-2 border-slate-400 border-b-[3px]">
                     <td className="px-3 py-2 border-r border-slate-50">
-                      <span className="font-black text-slate-900 text-[10px] uppercase tracking-wider pl-1 flex items-center gap-1">
+                      <span className="font-black text-slate-900 text-[11px] uppercase tracking-wider pl-1 flex items-center gap-1">
                         <Scale size={10} /> Solde Net
                       </span>
                     </td>
@@ -465,7 +472,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                           {val !== 0 ? (
                             <span>
                               {isPos ? "+" : ""}
-                              {val.toFixed(2)} €
+                              {formatCurrency(val)}
                             </span>
                           ) : (
                             <span className="text-slate-200 font-normal">-</span>
@@ -477,7 +484,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                       className={`px-4 py-2 text-right bg-slate-100 font-black border-l border-slate-200 ${totBal >= 0 ? "text-emerald-600" : "text-rose-600"}`}
                     >
                       {totBal >= 0 ? "+" : ""}
-                      {totBal.toFixed(2)} €
+                      {formatCurrency(totBal)}
                     </td>
                   </tr>
                 </React.Fragment>
@@ -514,7 +521,7 @@ const renderCell = (
 
   return (
     <ClickableAmount date={date} filters={filters} weekNumber={periodId} onNavigate={onNavigate} className={`hover:underline ${colorClass || ""}`} as="button">
-      {value.toFixed(2)} €
+      {formatCurrency(value)}
     </ClickableAmount>
   );
 };

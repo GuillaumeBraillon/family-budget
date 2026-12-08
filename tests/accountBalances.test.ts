@@ -32,6 +32,15 @@ describe("getPaidItemBalanceDeltas (mêmes règles que le trigger SQL)", () => {
     expect(getPaidItemBalanceDeltas(undefined, { accountId: "a1", amount: 1200, type: "INCOME" })).toEqual({ a1: 1200 });
   });
 
+  it("opération en attente : même impact qu'une opération pointée (règle P2-6, comme le trigger)", () => {
+    const waiting = { accountId: "a1", amount: 50, type: "EXPENSE" as const, isWaiting: true };
+    const checked = { ...waiting, isWaiting: false };
+    expect(getPaidItemBalanceDeltas(undefined, waiting)).toEqual({ a1: -50 });
+    expect(getPaidItemBalanceDeltas(undefined, checked)).toEqual({ a1: -50 });
+    // Passer d'« en attente » à « pointé » ne change pas le solde
+    expect(getPaidItemBalanceDeltas(waiting, checked)).toEqual({});
+  });
+
   it("dépointage / suppression : annule l'impact", () => {
     expect(getPaidItemBalanceDeltas({ accountId: "a1", amount: 50, type: "EXPENSE" }, null)).toEqual({ a1: 50 });
     expect(getPaidItemBalanceDeltas({ accountId: "a1", amount: 80, type: "INCOME" }, null)).toEqual({ a1: -80 });

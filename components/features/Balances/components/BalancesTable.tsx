@@ -5,6 +5,7 @@ import { MobileTooltip } from "../../../ui/MobileTooltip";
 import { ClickableAmount } from "../../../ui/atoms/ClickableAmount";
 import { BalanceRow } from "../../../../hooks/balances";
 import { OperationFilters } from "../../../../types";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface VarianceData {
   availableTotal: number;
@@ -98,7 +99,6 @@ interface VarianceBadgeProps extends VarianceNavProps {
   threshold: number;
 }
 
-const formatAmount = (amount: number) => `${amount.toFixed(2)}€`;
 const tooltipLabelClass = "text-slate-700";
 const tooltipLabelStrongClass = "text-slate-900 font-semibold";
 const tooltipValueBudgetClass = "font-mono tabular-nums font-semibold text-indigo-700";
@@ -150,10 +150,10 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
   const beneficiaryIds = beneficiaryId ? [beneficiaryId] : [];
 
   return (
-    <div className="space-y-1.5 text-[10px]">
+    <div className="space-y-1.5 text-[11px]">
       <div className="flex justify-between gap-4">
         <span className={tooltipLabelClass}>Perso disponible pour la période</span>
-        <span className={tooltipValueBudgetClass}>{formatAmount(data?.availableTotal ?? 0)}</span>
+        <span className={tooltipValueBudgetClass}>{formatCurrency(data?.availableTotal ?? 0)}</span>
       </div>
       <ClickableAmount
         date={currentDate}
@@ -164,20 +164,20 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
         title="Voir les opérations standards réelles"
       >
         <span className={tooltipLabelClass}>Opérations déjà enregistrées</span>
-        <span className={tooltipValueConsumedClass}>{formatAmount(data?.paidConsumedAmount ?? 0)}</span>
+        <span className={tooltipValueConsumedClass}>{formatCurrency(data?.paidConsumedAmount ?? 0)}</span>
       </ClickableAmount>
       <div className="flex justify-between gap-4">
         <span className={tooltipLabelClass}>Perso disponible restant</span>
-        <span className={tooltipValueBudgetClass}>{formatAmount((data?.availableTotal ?? 0) - (data?.paidConsumedAmount ?? 0))}</span>
+        <span className={tooltipValueBudgetClass}>{formatCurrency((data?.availableTotal ?? 0) - (data?.paidConsumedAmount ?? 0))}</span>
       </div>
       <div className="flex justify-between gap-4">
         <span className={tooltipLabelClass}>Solde du compte perso</span>
-        <span className={tooltipValueNeutralClass}>{formatAmount(accountBalance)}</span>
+        <span className={tooltipValueNeutralClass}>{formatCurrency(accountBalance)}</span>
       </div>
       {data?.hasPendingCredit && (
         <div className="flex justify-between gap-4">
           <span className={tooltipLabelClass}>Crédit en attente</span>
-          <span className={tooltipValuePendingClass}>{formatAmount(data?.pendingCreditAmount ?? 0)}</span>
+          <span className={tooltipValuePendingClass}>{formatCurrency(data?.pendingCreditAmount ?? 0)}</span>
         </div>
       )}
       {!data?.hasSamePendingAmount && (data?.accountPendingAmount ?? 0) > 0.01 && (
@@ -190,12 +190,12 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
           title="Voir les opérations en attente du compte"
         >
           <span className={tooltipLabelClass}>Opérations en attente du compte</span>
-          <span className={tooltipValuePendingClass}>{formatAmount(data?.accountPendingAmount ?? 0)}</span>
+          <span className={tooltipValuePendingClass}>{formatCurrency(data?.accountPendingAmount ?? 0)}</span>
         </ClickableAmount>
       )}
       <div className="flex justify-between gap-4">
         <span className={tooltipLabelStrongClass}>{projectedLabel}</span>
-        <span className={projectedValueClass}>{formatAmount(displayedAmount)}</span>
+        <span className={projectedValueClass}>{formatCurrency(displayedAmount)}</span>
       </div>
       <hr className="border-slate-200/80" />
       {data?.hasSamePendingAmount ? (
@@ -208,7 +208,7 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
           title="Voir les opérations en attente"
         >
           <span className={tooltipLabelClass}>Opérations en attente</span>
-          <span className={tooltipValuePendingClass}>{formatAmount(data?.countedPendingAmount ?? 0)}</span>
+          <span className={tooltipValuePendingClass}>{formatCurrency(data?.countedPendingAmount ?? 0)}</span>
         </ClickableAmount>
       ) : (
         <ClickableAmount
@@ -220,12 +220,12 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
           title="Voir les opérations en attente perso"
         >
           <span className={tooltipLabelClass}>Opérations en attente perso</span>
-          <span className={tooltipValuePendingClass}>{formatAmount(data?.countedPendingAmount ?? 0)}</span>
+          <span className={tooltipValuePendingClass}>{formatCurrency(data?.countedPendingAmount ?? 0)}</span>
         </ClickableAmount>
       )}
       <div className="flex justify-between gap-4">
         <span className={tooltipLabelStrongClass}>Perso projeté</span>
-        <span className={tooltipValueBudgetClass}>{formatAmount(data?.personalProjectedAmount ?? 0)}</span>
+        <span className={tooltipValueBudgetClass}>{formatCurrency(data?.personalProjectedAmount ?? 0)}</span>
       </div>
     </div>
   );
@@ -247,9 +247,9 @@ const VarianceBadge: React.FC<VarianceBadgeProps> = ({
 
   const isExcess = type === "EXCESS";
   const badgeClass = isExcess
-    ? "text-[9px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded uppercase tracking-wide font-bold"
-    : "text-[9px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded uppercase tracking-wide font-bold";
-  const badgeLabel = isExcess ? `Excédent +${amount.toFixed(2)}€` : `Déficit -${amount.toFixed(2)}€`;
+    ? "text-[11px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded uppercase tracking-wide font-bold"
+    : "text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded uppercase tracking-wide font-bold";
+  const badgeLabel = isExcess ? `Excédent ${formatCurrency(amount, { sign: "always" })}` : `Déficit ${formatCurrency(-amount)}`;
   const ariaLabel = isExcess ? "Voir le détail du calcul de l'excédent" : "Voir le détail du calcul du déficit";
 
   return (
@@ -279,19 +279,21 @@ const VarianceBadge: React.FC<VarianceBadgeProps> = ({
 const BalanceDisplay: React.FC<BalanceDisplayProps> = ({ label, amount, onClick, tooltipContent, canEdit = false }) => {
   return (
     <div className="flex items-center gap-1">
-      <span className="text-[9px] text-slate-500 font-medium">{label}</span>
+      <span className="text-[11px] text-slate-500 font-medium">{label}</span>
+      {/* Raccourci souris ; au clavier, le bouton « Modifier le solde » ci-dessous fait la même chose */}
       <div
+        role="presentation"
         className={`inline-flex items-center gap-1 px-1.5 py-0.5 bg-slate-100 rounded font-mono font-bold text-xs text-slate-700 transition-colors ${
           canEdit ? "hover:bg-slate-200 cursor-pointer" : ""
         }`}
         onClick={onClick}
         title={canEdit ? "Cliquer pour modifier le solde" : undefined}
       >
-        {amount.toFixed(2)} €
+        {formatCurrency(amount)}
         {canEdit && (
           <button
             type="button"
-            className="p-0.5 bg-slate-200 rounded-full text-slate-400 hover:text-indigo-600 transition-colors"
+            className="p-0.5 bg-slate-200 rounded-full text-slate-500 hover:text-indigo-600 transition-colors"
             aria-label="Modifier le solde"
             onClick={(e) => {
               e.stopPropagation();
@@ -304,7 +306,7 @@ const BalanceDisplay: React.FC<BalanceDisplayProps> = ({ label, amount, onClick,
       </div>
       <MobileTooltip
         text={tooltipContent}
-        icon={<Calculator size={9} className="text-slate-400 hover:text-slate-600" />}
+        icon={<Calculator size={9} className="text-slate-500 hover:text-slate-600" />}
         widthClass="w-48"
         ariaLabel="Voir le détail du calcul"
       />
@@ -386,7 +388,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                 Solde Actuel
                 <MobileTooltip
                   text={
-                    <div className="space-y-1.5 text-[10px]">
+                    <div className="space-y-1.5 text-[11px]">
                       <p className="font-bold text-indigo-700 border-b border-slate-200 pb-1 mb-1">Deux types de solde :</p>
 
                       <div className="flex items-start gap-2">
@@ -400,7 +402,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                       </div>
 
                       {canEditBalances && (
-                        <p className="text-slate-600 text-[9px] italic mt-1 pt-1 border-t border-slate-200">Cliquez sur le solde pour le modifier.</p>
+                        <p className="text-slate-600 text-[11px] italic mt-1 pt-1 border-t border-slate-200">Cliquez sur le solde pour le modifier.</p>
                       )}
                     </div>
                   }
@@ -431,7 +433,9 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                       <div>
                         <div className="flex items-center gap-2">
                           <p className="font-bold text-slate-900 text-xs sm:text-sm">{row.name}</p>
-                          {row.isJoint && <span className="text-[9px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded uppercase tracking-wide">PIVOT</span>}
+                          {row.isJoint && (
+                            <span className="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded uppercase tracking-wide">PIVOT</span>
+                          )}
                           {!row.isJoint && (
                             <VarianceBadge
                               type="EXCESS"
@@ -464,7 +468,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                             <MobileTooltip
                               ariaLabel="Voir le détail du calcul"
                               widthClass="w-64"
-                              icon={<Info size={12} className="text-slate-400 hover:text-slate-600" />}
+                              icon={<Info size={12} className="text-slate-500 hover:text-slate-600" />}
                               text={
                                 <VarianceTooltipContent
                                   type={neutralVarianceType}
@@ -480,7 +484,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                               }
                             />
                           )}
-                          <span className="text-[10px] text-slate-500">({row.owner})</span>
+                          <span className="text-[11px] text-slate-500">({row.owner})</span>
                         </div>
                       </div>
                     </div>
@@ -492,7 +496,11 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                     }}
                   >
                     {editingId === row.id ? (
-                      <div className="flex flex-col items-end gap-1.5 animate-in fade-in zoom-in-95 duration-200" onClick={(e) => e.stopPropagation()}>
+                      <div
+                        role="presentation"
+                        className="flex flex-col items-end gap-1.5 animate-in fade-in zoom-in-95 duration-200"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-end gap-2">
                           <input
                             autoFocus
@@ -514,17 +522,18 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                             <X size={12} />
                           </button>
                         </div>
-                        <div className="text-[9px] text-slate-500 flex items-center gap-1.5">
+                        <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
                           <span className="font-medium">{editMode === "WITH_PENDING" ? "Édition: Solde prévisionnel" : "Édition: Solde réel"}</span>
                           {row.pendingAmount !== undefined && Math.abs(row.pendingAmount) > 0.01 && (
                             <>
                               <span className="text-slate-500">→</span>
                               <span className="font-medium">{editMode === "WITH_PENDING" ? "Solde réel:" : "Solde prévisionnel:"}</span>
                               <span className="font-mono font-bold text-slate-700">
-                                {editMode === "WITH_PENDING"
-                                  ? (parseFloat(tempBalance || "0") + row.pendingAmount).toFixed(2)
-                                  : (parseFloat(tempBalance || "0") - row.pendingAmount).toFixed(2)}{" "}
-                                €
+                                {formatCurrency(
+                                  editMode === "WITH_PENDING"
+                                    ? parseFloat(tempBalance || "0") + row.pendingAmount
+                                    : parseFloat(tempBalance || "0") - row.pendingAmount
+                                )}
                               </span>
                             </>
                           )}
@@ -540,7 +549,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                           }}
                           canEdit={canEditBalances}
                           tooltipContent={
-                            <div className="space-y-1 text-[10px]">
+                            <div className="space-y-1 text-[11px]">
                               <ClickableAmount
                                 date={currentDate}
                                 filters={{ status: "REAL", nature: "EXCLUDE", accountIds: [row.id] }}
@@ -551,7 +560,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                               >
                                 <div className="flex justify-between gap-4">
                                   <span className="text-slate-800 hover:text-slate-900">Dépenses standards</span>
-                                  <span className="font-mono font-bold text-blue-700 hover:text-blue-800">{(row.paidStandard ?? 0).toFixed(2)}€</span>
+                                  <span className="font-mono font-bold text-blue-700 hover:text-blue-800">{formatCurrency(row.paidStandard ?? 0)}</span>
                                 </div>
                               </ClickableAmount>
                               <ClickableAmount
@@ -564,7 +573,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                               >
                                 <div className="flex justify-between gap-4">
                                   <span className="text-slate-800 hover:text-slate-900">Dépenses Extra</span>
-                                  <span className="font-mono font-bold text-purple-700 hover:text-purple-800">{(row.paidExtra ?? 0).toFixed(2)}€</span>
+                                  <span className="font-mono font-bold text-purple-700 hover:text-purple-800">{formatCurrency(row.paidExtra ?? 0)}</span>
                                 </div>
                               </ClickableAmount>
                               <ClickableAmount
@@ -577,7 +586,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                               >
                                 <div className="flex justify-between gap-4 border-t border-slate-200 pt-1">
                                   <span className="text-slate-900 hover:text-slate-950 font-bold">Dépenses réelles</span>
-                                  <span className="font-mono font-bold text-emerald-700 hover:text-emerald-800">{(row.paidAmount ?? 0).toFixed(2)}€</span>
+                                  <span className="font-mono font-bold text-emerald-700 hover:text-emerald-800">{formatCurrency(row.paidAmount ?? 0)}</span>
                                 </div>
                               </ClickableAmount>
                             </div>
@@ -594,7 +603,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                             }}
                             canEdit={canEditBalances}
                             tooltipContent={
-                              <div className="space-y-1 text-[10px]">
+                              <div className="space-y-1 text-[11px]">
                                 <ClickableAmount
                                   date={currentDate}
                                   filters={{ status: "REAL", nature: "ALL", accountIds: [row.id] }}
@@ -605,7 +614,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                 >
                                   <div className="flex justify-between gap-4">
                                     <span className="text-slate-800 hover:text-slate-900">Solde actuel</span>
-                                    <span className="font-mono font-bold text-emerald-700 hover:text-emerald-800">{row.balance.toFixed(2)}€</span>
+                                    <span className="font-mono font-bold text-emerald-700 hover:text-emerald-800">{formatCurrency(row.balance)}</span>
                                   </div>
                                 </ClickableAmount>
                                 <ClickableAmount
@@ -618,12 +627,12 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                 >
                                   <div className="flex justify-between gap-4">
                                     <span className="text-slate-800 hover:text-slate-900">En attente</span>
-                                    <span className="font-mono font-bold text-amber-700 hover:text-amber-800">{row.pendingAmount.toFixed(2)}€</span>
+                                    <span className="font-mono font-bold text-amber-700 hover:text-amber-800">{formatCurrency(row.pendingAmount)}</span>
                                   </div>
                                 </ClickableAmount>
                                 <div className="flex justify-between gap-4 border-t border-slate-200 pt-1">
                                   <span className="text-slate-900 font-bold">Solde hors attente</span>
-                                  <span className="font-mono font-bold text-slate-950">{(row.balance + row.pendingAmount).toFixed(2)}€</span>
+                                  <span className="font-mono font-bold text-slate-950">{formatCurrency(row.balance + row.pendingAmount)}</span>
                                 </div>
                               </div>
                             }
@@ -637,7 +646,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={2} className="px-4 py-6 text-center text-slate-400 italic">
+                <td colSpan={2} className="px-4 py-6 text-center text-slate-500 italic">
                   Aucun compte trouvé pour cette section.
                 </td>
               </tr>
@@ -663,15 +672,15 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                     {totalPersonalRemainingAmount !== undefined && totalRow.balance - totalPersonalRemainingAmount > accountVarianceDisplayThreshold && (
                       <MobileTooltip
                         text={
-                          <div className="space-y-1 text-[10px]">
-                            <div className="font-bold text-rose-700">Supérieur au reste personnel total ({totalPersonalRemainingAmount.toFixed(2)}€)</div>
+                          <div className="space-y-1 text-[11px]">
+                            <div className="font-bold text-rose-700">Supérieur au reste personnel total ({formatCurrency(totalPersonalRemainingAmount)})</div>
                             {excessAccounts.length > 0 ? (
                               <>
                                 <div className="text-slate-600">Comptes en excédent :</div>
                                 {excessAccounts.map((account) => (
                                   <div key={account.accountName} className="flex items-center justify-between gap-3">
                                     <span className="text-slate-700">{account.accountName}</span>
-                                    <span className="font-bold text-rose-700">+{account.excessAmount.toFixed(2)}€</span>
+                                    <span className="font-bold text-rose-700">{formatCurrency(account.excessAmount, { sign: "always" })}</span>
                                   </div>
                                 ))}
                               </>
@@ -686,15 +695,15 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                     {totalPersonalRemainingAmount !== undefined && totalPersonalRemainingAmount - totalRow.balance > accountVarianceDisplayThreshold && (
                       <MobileTooltip
                         text={
-                          <div className="space-y-1 text-[10px]">
-                            <div className="font-bold text-amber-700">Inférieur au reste personnel total ({totalPersonalRemainingAmount.toFixed(2)}€)</div>
+                          <div className="space-y-1 text-[11px]">
+                            <div className="font-bold text-amber-700">Inférieur au reste personnel total ({formatCurrency(totalPersonalRemainingAmount)})</div>
                             {deficitAccounts.length > 0 ? (
                               <>
                                 <div className="text-slate-600">Comptes en déficit :</div>
                                 {deficitAccounts.map((account) => (
                                   <div key={account.accountName} className="flex items-center justify-between gap-3">
                                     <span className="text-slate-700">{account.accountName}</span>
-                                    <span className="font-bold text-amber-700">-{account.deficitAmount.toFixed(2)}€</span>
+                                    <span className="font-bold text-amber-700">{formatCurrency(-account.deficitAmount)}</span>
                                   </div>
                                 ))}
                               </>
@@ -706,7 +715,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                         icon={<AlertTriangle size={14} className="text-amber-600" />}
                       />
                     )}
-                    {totalRow.balance.toFixed(2)} €
+                    {formatCurrency(totalRow.balance)}
                   </div>
                 </td>
               </tr>

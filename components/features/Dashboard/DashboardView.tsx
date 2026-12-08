@@ -40,6 +40,7 @@ import {
 import { useAccountBalancesAtDate } from "../../../hooks/accounts/useAccountBalancesAtDate";
 import { SavingsSummaryCard } from "./components/SavingsSummaryCard";
 import { SavingsByCategoryCard } from "./components/SavingsByCategoryCard";
+import { parseLocalDate } from "../../../services/dateUtils";
 
 interface DashboardViewProps {
   accounts: Account[];
@@ -159,7 +160,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     };
 
     const isInSelectedScope = (dateString: string): boolean => {
-      const date = new Date(dateString);
+      const date = parseLocalDate(dateString);
       const inCurrentMonth = date.getMonth() === currentMonth && date.getFullYear() === currentYear;
       if (!inCurrentMonth) return false;
 

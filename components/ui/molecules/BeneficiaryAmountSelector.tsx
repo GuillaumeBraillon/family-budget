@@ -2,6 +2,7 @@ import React from "react";
 import { User, X, AlertCircle, Equal } from "lucide-react";
 import { BeneficiaryAmount, Person } from "../../../types";
 import { roundMoney, splitMoneyEvenly, sumMoney } from "../../../services/financeUtils";
+import { formatCurrency } from "../../../services/currencyFormat";
 
 interface BeneficiaryAmountSelectorProps {
   people: Person[];
@@ -60,10 +61,10 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-2">
       <div className="flex items-center justify-between gap-2 mb-2.5">
-        <label className="text-xs font-medium text-slate-500 uppercase flex items-center gap-1">
-          <User size={12} />
+        <span className="text-xs font-medium text-slate-500 uppercase flex items-center gap-1">
+          <User size={12} aria-hidden="true" />
           Ventilation bénéficiaires
-        </label>
+        </span>
         {selectedBeneficiaryAmounts.length > 1 && (
           <button
             type="button"
@@ -101,10 +102,10 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
                   <div className="flex items-center gap-1.5">
                     <span className={`text-sm font-semibold truncate ${person ? "text-slate-800" : "text-amber-700 italic"}`}>{displayName}</span>
                     {person?.isChild && (
-                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">Enfant</span>
+                      <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">Enfant</span>
                     )}
                   </div>
-                  {totalAmount > 0 && <span className="text-[10px] font-medium text-slate-400">{share.toFixed(0)}% du montant</span>}
+                  {totalAmount > 0 && <span className="text-[11px] font-medium text-slate-500">{share.toFixed(0)}% du montant</span>}
                 </div>
 
                 <div className="relative">
@@ -115,13 +116,13 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
                     onChange={(e) => handleAmountChange(beneficiaryAmount.beneficiaryId, parseFloat(e.target.value) || 0)}
                     className="w-[6.5rem] pl-2.5 pr-7 py-1.5 text-sm font-bold border border-slate-200 rounded-lg bg-slate-50 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none"
                   />
-                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-400">€</span>
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500">€</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => handleRemoveBeneficiary(beneficiaryAmount.beneficiaryId)}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition-colors"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-500 hover:bg-rose-50 hover:text-rose-500 transition-colors"
                   aria-label={`Retirer ${displayName}`}
                 >
                   <X size={14} />
@@ -135,10 +136,10 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
       <div className={`${selectedBeneficiaryAmounts.length > 0 ? "mt-2.5 pt-2.5 border-t border-slate-200" : ""} space-y-1.5`}>
         <div className="flex items-center justify-between text-[11px] font-semibold">
           <span className="text-slate-500">
-            {totalAllocated.toFixed(2)} € / {totalAmount.toFixed(2)} €
+            {formatCurrency(totalAllocated)} / {formatCurrency(totalAmount)}
           </span>
           <span className={hasError ? "text-rose-600" : isComplete ? "text-emerald-600" : remaining > 0.01 ? "text-indigo-600" : "text-slate-500"}>
-            {hasError ? `Dépassement ${Math.abs(remaining).toFixed(2)} €` : isComplete ? "Ventilé" : `Reste ${remaining.toFixed(2)} €`}
+            {hasError ? `Dépassement ${formatCurrency(remaining, { sign: "never" })}` : isComplete ? "Ventilé" : `Reste ${formatCurrency(remaining)}`}
           </span>
         </div>
         <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">

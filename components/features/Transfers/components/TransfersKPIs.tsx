@@ -1,5 +1,6 @@
 import React from "react";
 import { TrendingUp, TrendingDown, PiggyBank } from "lucide-react";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface TransfersKPIsProps {
   stats: {
@@ -21,12 +22,12 @@ export const TransfersKPIs: React.FC<TransfersKPIsProps> = ({ stats }) => {
           <div className="p-1.5 bg-emerald-500/20 rounded-lg text-emerald-400">
             <TrendingUp size={16} />
           </div>
-          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Épargne Constituée</span>
+          <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Épargne Constituée</span>
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-black">+{stats.toSavings.toFixed(2)} €</span>
+          <span className="text-2xl font-black">{formatCurrency(stats.toSavings, { sign: "always" })}</span>
         </div>
-        <div className="mt-2 text-[10px] text-emerald-400/70 leading-tight">Virements sortants vers livrets d'épargne.</div>
+        <div className="mt-2 text-[11px] text-emerald-400/70 leading-tight">Virements sortants vers livrets d'épargne.</div>
       </div>
 
       <div className="hidden md:block w-px bg-white/10"></div>
@@ -37,12 +38,12 @@ export const TransfersKPIs: React.FC<TransfersKPIsProps> = ({ stats }) => {
           <div className="p-1.5 bg-amber-500/20 rounded-lg text-amber-400">
             <TrendingDown size={16} />
           </div>
-          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Reprises sur Épargne</span>
+          <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Reprises sur Épargne</span>
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-black">-{stats.fromSavings.toFixed(2)} €</span>
+          <span className="text-2xl font-black">{formatCurrency(-stats.fromSavings)}</span>
         </div>
-        <div className="mt-2 text-[10px] text-amber-400/70 leading-tight">Argent récupéré depuis l'épargne vers le courant.</div>
+        <div className="mt-2 text-[11px] text-amber-400/70 leading-tight">Argent récupéré depuis l'épargne vers le courant.</div>
       </div>
 
       <div className="hidden md:block w-px bg-white/10"></div>
@@ -50,7 +51,7 @@ export const TransfersKPIs: React.FC<TransfersKPIsProps> = ({ stats }) => {
       {/* 3. SOLDE NET (Variation) */}
       <div className="flex-1 flex flex-col justify-between items-end text-right">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Variation Nette</span>
+          <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest">Variation Nette</span>
           <div className={`p-1.5 rounded-lg ${isPositive ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"}`}>
             <PiggyBank size={16} />
           </div>
@@ -58,11 +59,11 @@ export const TransfersKPIs: React.FC<TransfersKPIsProps> = ({ stats }) => {
         <div>
           <span className={`text-3xl font-black tracking-tighter ${isPositive ? "text-emerald-400" : "text-rose-400"}`}>
             {isPositive ? "+" : ""}
-            {netSavings.toFixed(2)} €
+            {formatCurrency(netSavings)}
           </span>
         </div>
         <div className="mt-3 flex flex-col items-end gap-1">
-          <div className="flex items-center gap-1 text-[10px] font-medium text-slate-500">
+          <div className="flex items-center gap-1 text-[11px] font-medium text-slate-500">
             {isPositive ? "Accroissement du patrimoine" : "Diminution du patrimoine"}
           </div>
         </div>

@@ -7,6 +7,8 @@ import { FilterDropdown, FilterOption } from "../../../ui/molecules/FilterDropdo
 import { useAdminStatus } from "@/contexts/AdminViewContext";
 import { Account, AccountType, CategoryDef, ExpenseConfig, IncomeConfig, PaidItemDetails, VariableTransaction, OperationFilters, Person } from "@/types";
 import { MonthSelector } from "./MonthSelector";
+import { parseLocalDate } from "../../../../services/dateUtils";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface SubCategoryMatrixRow {
   id: string;
@@ -37,8 +39,6 @@ interface SavingsByCategoryCardProps {
   onNavigateToPlanner: (date: Date, filters?: Partial<OperationFilters>, weekNumber?: number) => void;
   onYearChange: (year: number) => void;
 }
-
-const formatAmount = (amount: number) => `${amount.toFixed(2)} €`;
 
 const getMonthName = (monthIndex: number) => {
   return new Date(2000, monthIndex, 1).toLocaleString("fr-FR", { month: "long" });
@@ -79,13 +79,15 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
 
   const checkingAccountIds = useMemo(() => accounts.filter((account) => account.type === AccountType.CHECKING).map((account) => account.id), [accounts]);
 
-  const targetMonthForYearTotal = useMemo(() => {
-    const today = new Date();
-    if (today.getFullYear() === year) {
-      return new Date(year, today.getMonth(), 1);
-    }
-    return new Date(year, 11, 1);
-  }, [year]);
+  // Mois cible des totaux annuels : le mois courant pour l'année en cours, sinon décembre.
+  // `new Date()` est lu hors du useMemo (valeur impure) pour que la mémoïsation reste valide.
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  const currentMonth = today.getMonth();
+  const targetMonthForYearTotal = useMemo(
+    () => (currentYear === year ? new Date(year, currentMonth, 1) : new Date(year, 11, 1)),
+    [year, currentYear, currentMonth]
+  );
 
   const peopleMap = useMemo(() => new Map(people.map((p) => [p.id, p.name])), [people]);
 
@@ -100,7 +102,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
     const flags = new Array(12).fill(false);
     variableTransactions.forEach((t) => {
       if (!checkingAccountIds.includes(t.accountId) || t.isWaiting || t.category === "Virement Interne") return;
-      const d = new Date(t.date);
+      const d = parseLocalDate(t.date);
       if (d.getFullYear() === year) flags[d.getMonth()] = true;
     });
     for (let m = 0; m < 12; m++) {
@@ -244,7 +246,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
       if (transaction.isWaiting) return;
       if (transaction.category === "Virement Interne") return;
 
-      const date = new Date(transaction.date);
+      const date = parseLocalDate(transaction.date);
       if (date.getFullYear() !== year) return;
 
       const monthIndex = date.getMonth();
@@ -403,7 +405,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
           <tbody className="divide-y divide-slate-100">
             {filteredRows.length === 0 ? (
               <tr>
-                <td colSpan={1 + activeMonthIndexes.length + 1} className="px-4 py-8 text-center text-slate-400 italic">
+                <td colSpan={1 + activeMonthIndexes.length + 1} className="px-4 py-8 text-center text-slate-500 italic">
                   Aucune donnée disponible avec les filtres sélectionnés.
                 </td>
               </tr>
@@ -419,7 +421,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
                       <td className="px-4 py-3 border-r border-slate-200 text-slate-900 bg-slate-50 group-hover:bg-slate-100">
                         <div className="flex flex-col">
                           <span className="text-sm font-black text-slate-800">{row.name}</span>
-                          <span className="text-[9px] uppercase tracking-wider text-slate-400 font-semibold">{isIncome ? "Revenus" : "Dépenses"}</span>
+                          <span className="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">{isIncome ? "Revenus" : "Dépenses"}</span>
                         </div>
                       </td>
                       {activeMonthIndexes.map((mIndex) => {
@@ -429,7 +431,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
                           <td key={`p-cell-${row.id}-${mIndex}`} className={`px-3 py-3 text-right border-r border-slate-200 ${colorClass}`}>
                             {amount !== 0 ? (
                               <ClickableAmount date={cellDate} filters={makeFilters(row.type, row.id)} onNavigate={onNavigateToPlanner}>
-                                {formatAmount(amount)}
+                                {formatCurrency(amount)}
                               </ClickableAmount>
                             ) : (
                               "-"
@@ -440,7 +442,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
                       <td className={`px-4 py-3 text-right bg-slate-200/20 border-l-2 border-slate-300 ${headerColorClass}`}>
                         {row.yearTotal !== 0 ? (
                           <ClickableAmount date={targetMonthForYearTotal} filters={makeFilters(row.type, row.id)} onNavigate={onNavigateToPlanner}>
-                            {formatAmount(row.yearTotal)}
+                            {formatCurrency(row.yearTotal)}
                           </ClickableAmount>
                         ) : (
                           "-"
@@ -465,7 +467,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
                               >
                                 {subAmount !== 0 ? (
                                   <ClickableAmount date={cellDate} filters={makeFilters(row.type, row.id, subCat.id)} onNavigate={onNavigateToPlanner}>
-                                    {formatAmount(subAmount)}
+                                    {formatCurrency(subAmount)}
                                   </ClickableAmount>
                                 ) : (
                                   "-"
@@ -480,7 +482,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
                                 filters={makeFilters(row.type, row.id, subCat.id)}
                                 onNavigate={onNavigateToPlanner}
                               >
-                                {formatAmount(subCat.yearTotal)}
+                                {formatCurrency(subCat.yearTotal)}
                               </ClickableAmount>
                             ) : (
                               "-"

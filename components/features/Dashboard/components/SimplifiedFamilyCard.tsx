@@ -59,7 +59,7 @@ export const SimplifiedFamilyCard: React.FC<SimplifiedFamilyCardProps> = ({
         {/* SECTION 1 : Budget variable famille */}
         {familyVariableBudgetTotalAmount > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">Budget Famille</span>
+            <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Budget Famille</span>
             <div className={rowClass}>
               <span className="font-bold text-slate-700 truncate">Dépensé</span>
               <span className="flex items-baseline gap-1 whitespace-nowrap">
@@ -83,7 +83,7 @@ export const SimplifiedFamilyCard: React.FC<SimplifiedFamilyCardProps> = ({
         {/* SECTION 2 : Récurrentes */}
         {totalRecurringNetAmount > 0 && (
           <div className="flex flex-col gap-2">
-            <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">Opérations en attente</span>
+            <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Opérations en attente</span>
 
             <div className={rowClass}>
               <span className="font-bold text-slate-700 truncate">Pointé</span>

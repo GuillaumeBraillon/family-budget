@@ -235,10 +235,11 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
           />
 
           <div>
-            <label className="text-xs font-medium text-slate-500 uppercase block mb-1">
+            <label htmlFor="expense-rule-first-date" className="text-xs font-medium text-slate-500 uppercase block mb-1">
               Première occurrence <span className="text-red-500">*</span>
             </label>
             <input
+              id="expense-rule-first-date"
               type="date"
               value={formData.startMonth && formData.dayOfMonth ? `${formData.startMonth}-${String(formData.dayOfMonth).padStart(2, "0")}` : ""}
               onChange={(e) => {
@@ -255,7 +256,7 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
               className="w-full p-2 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm"
               required
             />
-            <p className="text-xs text-slate-400 mt-1">La dépense se répétera chaque mois à ce jour à partir de ce mois.</p>
+            <p className="text-xs text-slate-500 mt-1">La dépense se répétera chaque mois à ce jour à partir de ce mois.</p>
           </div>
 
           <AccountSelector
@@ -325,9 +326,12 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
                     </div>
                     {durationMode === "duration" ? (
                       <div>
-                        <label className="text-xs font-medium text-slate-500 uppercase block mb-1">Durée (Mois)</label>
+                        <label htmlFor="expense-rule-duration" className="text-xs font-medium text-slate-500 uppercase block mb-1">
+                          Durée (Mois)
+                        </label>
                         <div className="flex items-center gap-2">
                           <input
+                            id="expense-rule-duration"
                             type="number"
                             min="1"
                             value={durationMonths}
@@ -358,7 +362,12 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
 
           <div className="flex gap-3 pt-2">
             {editingId && (
-              <button type="button" onClick={() => setShowDeleteConfirm(true)} className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100">
+              <button
+                aria-label="Supprimer la règle de dépense"
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100"
+              >
                 <Trash2 size={20} />
               </button>
             )}
@@ -387,7 +396,7 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
               beneficiary={beneficiaryName}
               accountName={accountName}
               onClick={() => handleEdit(config)}
-              badge={config.isExtra ? <span className="text-[9px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Temp</span> : null}
+              badge={config.isExtra ? <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Temp</span> : null}
             />
           );
         })}

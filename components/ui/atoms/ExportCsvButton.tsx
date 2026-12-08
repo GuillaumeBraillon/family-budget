@@ -38,6 +38,7 @@ interface ExportCsvButtonProps {
 export const ExportCsvButton: React.FC<ExportCsvButtonProps> = ({ onClick, disabled = false, label = "Export CSV", showLabel = true, className = "" }) => {
   return (
     <button
+      aria-label={label}
       onClick={onClick}
       disabled={disabled}
       className={`flex items-center gap-2 bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${className}`}

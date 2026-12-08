@@ -1,6 +1,7 @@
 import React from "react";
 import { PiggyBank, Wallet } from "lucide-react";
 import { Account, AccountType } from "../../../../types";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface SavingsSummaryCardProps {
   accounts: Account[];
@@ -36,15 +37,15 @@ export const SavingsSummaryCard: React.FC<SavingsSummaryCardProps> = ({ accounts
 
               <div className="min-w-0">
                 <h4 className="font-bold text-slate-700 text-xs truncate">{acc.name}</h4>
-                <p className="text-[9px] text-slate-500 font-medium uppercase truncate flex items-center gap-1">
+                <p className="text-[11px] text-slate-500 font-medium uppercase truncate flex items-center gap-1">
                   {acc.bankName || "Banque"}
-                  {acc.isJoint && <span className="bg-purple-100 text-purple-700 px-1 rounded-[2px] text-[8px] ml-1">JOINT</span>}
+                  {acc.isJoint && <span className="bg-purple-100 text-purple-700 px-1 rounded-[2px] text-[11px] ml-1">JOINT</span>}
                 </p>
               </div>
             </div>
 
             <div className="text-right pl-2">
-              <span className={`font-semibold block text-xs ${balance < 0 ? "text-rose-600" : "text-slate-900"}`}>{balance.toFixed(2)} €</span>
+              <span className={`font-semibold block text-xs ${balance < 0 ? "text-rose-600" : "text-slate-900"}`}>{formatCurrency(balance)}</span>
             </div>
           </div>
         );

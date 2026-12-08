@@ -7,6 +7,7 @@ import { OperationFilters } from "../../../../types";
 import { Card, CardHeader, CardTitle, CardContent } from "../../../ui/Card";
 import { BudgetProgressBar } from "../../Dashboard/components/BudgetProgressBar";
 import { useAdminStatus } from "@/contexts/AdminViewContext";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface PendingOperationsCardProps {
   totalPendingAmount: number;
@@ -134,7 +135,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
   if (!isAdmin) return null;
 
   const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between";
-  const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-400 font-bold";
+  const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-500 font-bold";
 
   const rowClass = "flex items-center justify-between text-[11px] gap-3";
   const amountClass = "font-black text-slate-600 whitespace-nowrap";
@@ -149,15 +150,15 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
       <p className="font-bold text-indigo-700 border-b border-slate-200 pb-1 mb-1">Détail total compte joint :</p>
       <div className="flex justify-between gap-4">
         <span>Récurrentes</span>
-        <span className="font-mono font-bold">{invert(totalPendingRecurringAmount).toFixed(2)}€</span>
+        <span className="font-mono font-bold">{formatCurrency(invert(totalPendingRecurringAmount))}</span>
       </div>
       <div className="flex justify-between gap-4">
         <span>Variables</span>
-        <span className="font-mono font-bold">{invert(totalPendingVariableAmount).toFixed(2)}€</span>
+        <span className="font-mono font-bold">{formatCurrency(invert(totalPendingVariableAmount))}</span>
       </div>
       <div className="flex justify-between gap-4 border-t border-slate-200 pt-1 mt-1">
         <span>Total</span>
-        <span className="font-mono font-bold">{invert(totalPendingAmount).toFixed(2)}€</span>
+        <span className="font-mono font-bold">{formatCurrency(invert(totalPendingAmount))}</span>
       </div>
     </div>
   );
@@ -168,7 +169,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
         <div className="flex items-center gap-1.5">
           <CardTitle className="text-sm uppercase tracking-widest text-slate-500 font-bold">Opérations en attente</CardTitle>
           <MobileTooltip text={renderPendingTotalTooltip()} icon={<Info size={16} />} widthClass="w-72" />
-          {isAdmin && <div className="ml-auto text-xs text-slate-400 font-medium">Admin only</div>}
+          {isAdmin && <div className="ml-auto text-xs text-slate-500 font-medium">Admin only</div>}
         </div>
         <ClickableAmount
           date={currentDate}
@@ -182,7 +183,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
 
         {/* Barre de progression des récurrentes : payé vs restant */}
         <div className="flex items-center gap-1 mt-3 mb-1">
-          <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">Récurrentes</span>
+          <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Récurrentes</span>
           <MobileTooltip icon={<Info size={13} />} widthClass="w-72" text={recurringTooltip} />
         </div>
         <div className={rowClass}>
@@ -229,7 +230,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
             >
               {Math.round(invert(totalPendingRecurringAmount))} €
             </ClickableAmount>
-            <div className="mt-2 text-xs text-slate-400 text-center">En retard : {Math.round(invert(overduePendingRecurringAmount))} €</div>
+            <div className="mt-2 text-xs text-slate-500 text-center">En retard : {Math.round(invert(overduePendingRecurringAmount))} €</div>
           </div>
 
           <div className={subCardClass}>
@@ -248,7 +249,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
             >
               {Math.round(invert(totalPendingVariableAmount))} €
             </ClickableAmount>
-            <div className="mt-2 text-xs text-slate-400 text-center">En retard : {Math.round(invert(overduePendingVariableAmount))} €</div>
+            <div className="mt-2 text-xs text-slate-500 text-center">En retard : {Math.round(invert(overduePendingVariableAmount))} €</div>
           </div>
         </div>
       </CardContent>

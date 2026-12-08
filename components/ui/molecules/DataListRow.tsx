@@ -1,6 +1,7 @@
 import React from "react";
 import { ChevronRight, Tag as TagIcon, User, Users, CreditCard, Clock, CheckCircle2, Info, RefreshCcw } from "lucide-react";
 import { MobileTooltip } from "../MobileTooltip";
+import { formatCurrency } from "../../../services/currencyFormat";
 
 interface DataListRowProps {
   date?: { day: string | number; month: string };
@@ -95,7 +96,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
           }`}
         >
           <span className="text-sm sm:text-lg font-bold block text-slate-700 leading-none">{date.day}</span>
-          <span className="text-[8px] sm:text-[9px] text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5">{date.month}</span>
+          <span className="text-[11px] text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5">{date.month}</span>
         </div>
       ) : icon ? (
         <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded-lg border border-indigo-100">
@@ -108,18 +109,18 @@ export const DataListRow: React.FC<DataListRowProps> = ({
         <div className="flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1 flex-wrap">
           <span className="font-bold truncate text-slate-900 text-sm sm:text-base">{label}</span>
           {isRefundRow && (
-            <span className="text-[9px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+            <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
               <RefreshCcw size={10} /> Remboursement
             </span>
           )}
           {badge}
           {comments && (
-            <div onClick={(e) => e.stopPropagation()} className="inline-flex items-center">
+            <div role="presentation" onClick={(e) => e.stopPropagation()} className="inline-flex items-center">
               <MobileTooltip text={comments} icon={<Info size={12} className="text-indigo-600 hover:text-indigo-800" />} widthClass="w-48" />
             </div>
           )}
         </div>
-        <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs text-slate-500 flex-wrap leading-tight">
+        <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-slate-500 flex-wrap leading-tight">
           {(category || subCategory) && (
             <span className="flex items-center gap-1 bg-white/60 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200/50 truncate max-w-[110px] sm:max-w-none">
               <TagIcon size={10} />
@@ -136,7 +137,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
             </span>
           )}
           {(accountName || account) && (
-            <span className="flex items-center gap-1 text-slate-400 font-medium px-1.5 py-0.5 rounded whitespace-nowrap">
+            <span className="flex items-center gap-1 text-slate-500 font-medium px-1.5 py-0.5 rounded whitespace-nowrap">
               <CreditCard size={10} /> {accountName || account}
             </span>
           )}
@@ -149,11 +150,11 @@ export const DataListRow: React.FC<DataListRowProps> = ({
           <div>
             <div className={`font-black text-sm sm:text-base ${amountColorClass}`}>
               {amountPrefix}
-              {Math.abs(numericAmount).toFixed(2)} €
+              {formatCurrency(numericAmount, { sign: "never" })}
             </div>
-            {isRefundRow && <div className="text-[9px] sm:text-[10px] text-emerald-600 font-bold whitespace-nowrap">Réduction de dépenses</div>}
+            {isRefundRow && <div className="text-[11px] text-emerald-600 font-bold whitespace-nowrap">Réduction de dépenses</div>}
             {originalAmount !== undefined && Math.abs(numericAmount - originalAmount) > 0.01 && (
-              <div className="text-[9px] sm:text-[10px] text-amber-600 font-bold whitespace-nowrap">Prévu: {originalAmount.toFixed(2)}</div>
+              <div className="text-[11px] text-amber-600 font-bold whitespace-nowrap">Prévu: {formatCurrency(originalAmount)}</div>
             )}
           </div>
         )}

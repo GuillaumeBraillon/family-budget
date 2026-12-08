@@ -50,7 +50,7 @@ describe("useBudget - rechargements concurrents (P1-9)", () => {
     const reload = deferred<ReturnType<typeof snapshot>>();
     fetchInitialDataMock.mockReturnValueOnce(initial.promise).mockReturnValueOnce(reload.promise);
 
-    const { result } = renderHook(() => useBudget());
+    const { result } = renderHook(() => useBudget(vi.fn()));
     await waitFor(() => expect(fetchInitialDataMock).toHaveBeenCalledTimes(1));
 
     // Une mutation relance un chargement silencieux pendant que le premier est en cours
@@ -78,7 +78,7 @@ describe("useBudget - rechargements concurrents (P1-9)", () => {
     const initial = deferred<ReturnType<typeof snapshot>>();
     fetchInitialDataMock.mockReturnValueOnce(initial.promise).mockResolvedValueOnce(snapshot("récent"));
 
-    const { result } = renderHook(() => useBudget());
+    const { result } = renderHook(() => useBudget(vi.fn()));
     await waitFor(() => expect(fetchInitialDataMock).toHaveBeenCalledTimes(1));
 
     await act(async () => {

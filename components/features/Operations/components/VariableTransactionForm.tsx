@@ -19,7 +19,6 @@
  * ici réglé sur "max-w-3xl" pour accueillir la mise en page 2 colonnes.
  */
 import React, { useState, useRef } from "react";
-import { useError } from "../../../../contexts/ErrorContext";
 import { TrendingUp, TrendingDown, Calendar, Trash2, Clock, CheckCircle2, Star, MessageSquare, RefreshCcw, Banknote, Check } from "lucide-react";
 import { VariableTransaction, Account, CategoryDef, Person, SavedLabel, AccountType, Project } from "../../../../types";
 import { CategorySelector } from "../../../ui/molecules/CategorySelector";
@@ -31,6 +30,7 @@ import { BeneficiaryAmountSelector } from "../../../ui/molecules/BeneficiaryAmou
 import { ValidationErrorBlock } from "../../../ui/atoms/ValidationErrorBlock";
 import { useValidationScroll } from "../../../../hooks/useValidationScroll";
 import { useTransactionForm } from "../../../../hooks/transactions";
+import type { ActionResult } from "../../../../hooks/budget/actionResult";
 
 interface VariableTransactionFormProps {
   isOpen: boolean;
@@ -38,8 +38,8 @@ interface VariableTransactionFormProps {
   accounts: Account[];
   categories: CategoryDef[];
   people: Person[];
-  onAddTransaction: (t: VariableTransaction) => void;
-  onDeleteTransaction?: (id: string) => void;
+  onAddTransaction: (t: VariableTransaction) => Promise<ActionResult>;
+  onDeleteTransaction?: (id: string) => Promise<ActionResult>;
   defaultDate: string;
   labelsSuggestions?: string[];
   savedLabels?: SavedLabel[];
@@ -95,8 +95,6 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
   lockMode: _lockMode = false,
   projects = [],
 }) => {
-  const { showError } = useError();
-
   const form = useTransactionForm({
     editingTransaction,
     accounts,
@@ -114,15 +112,12 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
 
   useValidationScroll(form.validationErrors, errorBlockRef);
 
+  // En cas d'échec, l'erreur est affichée par l'action et le formulaire reste ouvert (saisie conservée)
   const handleFormSubmit = async (targetIsWaiting: boolean) => {
-    try {
-      const result = form.handleSubmit(targetIsWaiting);
-      if (!result) return;
-      await onAddTransaction(result as VariableTransaction);
-      onClose();
-    } catch (err) {
-      showError(err as Error, "Sauvegarde de transaction");
-    }
+    const result = form.handleSubmit(targetIsWaiting);
+    if (!result) return;
+    const saved = await onAddTransaction(result as VariableTransaction);
+    if (saved.ok) onClose();
   };
 
   const handleNativeSubmit = (e: React.FormEvent) => {
@@ -131,16 +126,10 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
   };
 
   const handleDelete = async () => {
-    try {
-      if (editingTransaction && onDeleteTransaction) {
-        await onDeleteTransaction(editingTransaction.id);
-        setShowDeleteConfirm(false);
-        onClose();
-      }
-    } catch (err) {
-      showError(err as Error, "Suppression de transaction");
-      setShowDeleteConfirm(false);
-    }
+    if (!editingTransaction || !onDeleteTransaction) return;
+    const deleted = await onDeleteTransaction(editingTransaction.id);
+    setShowDeleteConfirm(false);
+    if (deleted.ok) onClose();
   };
 
   if (showDeleteConfirm) {
@@ -159,6 +148,7 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
     <div className="flex gap-2.5">
       {editingTransaction && onDeleteTransaction && (
         <button
+          aria-label="Supprimer la transaction"
           type="button"
           onClick={() => setShowDeleteConfirm(true)}
           className="px-3 py-2 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition-colors"
@@ -234,7 +224,7 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
                 autoFocus={!editingTransaction}
               />
               {form.isSuggesting && (
-                <div className="absolute -bottom-4 left-0 text-[10px] text-indigo-600 italic animate-pulse">✨ Recherche de suggestion...</div>
+                <div className="absolute -bottom-4 left-0 text-[11px] text-indigo-600 italic animate-pulse">✨ Recherche de suggestion...</div>
               )}
             </div>
             <div className="flex-1 min-w-[140px]">

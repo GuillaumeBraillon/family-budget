@@ -33,7 +33,7 @@
  * - services/supabase : Configuration et vérification
  * - services/logger : Traçage des opérations
  */
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { sanitizeOperationsSorting as sanitizeSorting } from "./sorting/sanitizeOperationsSorting";
 import {
   Account,
@@ -55,6 +55,7 @@ import { useBudgetBalances, getPaidItemBalanceDeltas } from "./budget/useBudgetB
 import { logger } from "../services/logger";
 import { createDefaultAppSettings } from "../constants/settings";
 import { useBudgetActions } from "./budget/useBudgetActions";
+import { runAction, throwIfApiError, toUserError, type ActionResult, type ReportError } from "./budget/actionResult";
 import {
   fetchInitialData,
   apiSetPaidStatus,
@@ -124,18 +125,27 @@ const DEFAULT_VARIABLE_LABELS = ["Courses Alimentaires", "Essence / Carburant", 
  *
  * @example
  * ```tsx
- * const { accounts, configs, loading, actions } = useBudget();
+ * const { showError } = useError();
+ * const { accounts, configs, loading, actions } = useBudget(showError);
  *
- * // Actions déléguées (CRUD simple)
- * await actions.upsertConfig(config);
- * await actions.deleteCategory(id);
+ * // Chaque action renvoie { ok, data } ou { ok: false, error } (erreur déjà affichée)
+ * const result = await actions.upsertConfig(config);
+ * if (!result.ok) return;
  *
  * // Actions spécifiques (logique complexe)
  * await actions.setPaidStatus(details, instanceId);
  * await actions.moveItem(item, position);
  * ```
  */
-export const useBudget = () => {
+export const useBudget = (reportError: ReportError) => {
+  // Signalement des erreurs d'action (modale). Lu via une ref : les actions restent stables même si
+  // l'appelant passe une nouvelle fonction à chaque rendu.
+  const reportErrorRef = useRef(reportError);
+  useEffect(() => {
+    reportErrorRef.current = reportError;
+  }, [reportError]);
+  const report = useCallback<ReportError>((error, context) => reportErrorRef.current(error, context), []);
+
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isDbEmpty, setIsDbEmpty] = useState(false);
@@ -190,262 +200,237 @@ export const useBudget = () => {
    * ```
    */
   const loadSeqRef = useRef(0);
-  const loadData = useCallback(async (silent = false) => {
-    if (!isSupabaseConfigured()) {
-      setIsLoading(false);
-      return;
-    }
+  const loadData = useCallback(
+    async (silent = false) => {
+      if (!isSupabaseConfigured()) {
+        setIsLoading(false);
+        return;
+      }
 
-    const seq = ++loadSeqRef.current;
-    try {
-      if (!silent) setIsLoading(true);
-      setErrorMessage(null);
-      const res = await fetchInitialData();
-      // Un rechargement plus récent a été lancé entre-temps : sa réponse fait foi.
-      if (seq !== loadSeqRef.current) return;
+      const seq = ++loadSeqRef.current;
+      try {
+        if (!silent) setIsLoading(true);
+        setErrorMessage(null);
+        const res = await fetchInitialData();
+        // Un rechargement plus récent a été lancé entre-temps : sa réponse fait foi.
+        if (seq !== loadSeqRef.current) return;
 
-      setIsDbEmpty(res.people.length === 0 && res.accounts.length === 0);
+        setIsDbEmpty(res.people.length === 0 && res.accounts.length === 0);
 
-      setBudgetData({
-        accounts: res.accounts,
-        configs: res.configs,
-        incomeConfigs: res.incomeConfigs,
-        categories: res.categories,
-        people: res.people,
-        paidItems: res.paidItems,
-        settings: res.settings,
-        transfers: res.transfers,
-        variableTransactions: res.variableTransactions,
-        savedLabels: res.savedLabels,
-        authorizedUsers: res.authorizedUsers ?? [],
-        projects: res.projects ?? [],
-      });
-    } catch (err) {
-      if (seq !== loadSeqRef.current) return;
-      const error = err as Error;
-      setErrorMessage(error.message || "Erreur lors du chargement des données");
-    } finally {
-      if (!silent) setIsLoading(false);
-    }
-  }, []);
+        setBudgetData({
+          accounts: res.accounts,
+          configs: res.configs,
+          incomeConfigs: res.incomeConfigs,
+          categories: res.categories,
+          people: res.people,
+          paidItems: res.paidItems,
+          settings: res.settings,
+          transfers: res.transfers,
+          variableTransactions: res.variableTransactions,
+          savedLabels: res.savedLabels,
+          authorizedUsers: res.authorizedUsers ?? [],
+          projects: res.projects ?? [],
+        });
+      } catch (err) {
+        if (seq !== loadSeqRef.current) return;
+        const error = toUserError(err);
+        // Écran d'erreur global seulement pour le chargement initial (avec loader) ; un rechargement
+        // silencieux après une mutation qui échoue est signalé sans remplacer l'interface (P2-4).
+        if (silent) report(error, "Rechargement des données");
+        else setErrorMessage(error.message || "Erreur lors du chargement des données");
+      } finally {
+        if (!silent) setIsLoading(false);
+      }
+    },
+    [report]
+  );
 
-  // Charger une SEULE fois au montage initial
+  // Chargement initial, une seule fois (StrictMode monte deux fois les effets en développement)
   const loadDataCalledRef = useRef(false);
   useEffect(() => {
-    // Empêcher les rechargements multiples (StrictMode, focus, etc.)
     if (loadDataCalledRef.current) return;
-
     loadDataCalledRef.current = true;
-    let isMounted = true;
-
-    if (isMounted) {
-      loadData();
-    }
-
-    return () => {
-      isMounted = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Dépendances vides = une seule fois (loadData ne doit pas déclencher de re-render)
+    // Synchronisation avec un système externe (Supabase) : c'est le rôle d'un effet. loadData met à
+    // jour l'état ; sans Supabase configuré, il le fait de façon synchrone (fin du chargement).
+    void loadData();
+  }, [loadData]);
 
   // --- HOOKS SPÉCIALISÉS (DÉLÉGATION DE RESPONSABILITÉS) ---
 
   // Affichage optimiste des soldes (la base ajuste les soldes réels via des triggers)
-  const balanceHandlers = useBudgetBalances(setBudgetData);
+  const { applyOptimisticDeltas, refreshAccountBalances } = useBudgetBalances(setBudgetData);
 
-  // Hook des actions CRUD wrappées avec reload
-  const crudActions = useBudgetActions(loadData, setErrorMessage);
-
-  const getRecurringConfigIdSet = () =>
-    new Set<string>([...budgetDataRef.current.configs.map((c) => c.id), ...budgetDataRef.current.incomeConfigs.map((i) => i.id)]);
+  // Actions CRUD : erreur signalée puis renvoyée, rechargement silencieux après succès
+  const crudActions = useBudgetActions(loadData, report);
 
   // Nettoyage du tri manuel avant écriture (hooks/sorting/sanitizeOperationsSorting.ts)
-  const sanitizeOperationsSorting = (sorting: string[]): string[] => sanitizeSorting(sorting, getRecurringConfigIdSet());
+  const sanitizeOperationsSorting = useCallback((sorting: string[]): string[] => {
+    const { configs, incomeConfigs } = budgetDataRef.current;
+    return sanitizeSorting(sorting, new Set<string>([...configs.map((c) => c.id), ...incomeConfigs.map((i) => i.id)]));
+  }, []);
 
   // --- ACTIONS SPÉCIFIQUES (NON DÉLÉGUÉES) ---
+  // Toutes suivent le contrat de hooks/budget/actionResult.ts : jamais d'exception, erreur signalée
+  // (modale) et renvoyée sous la forme `{ ok: false, error }`. Elles sont stables (useCallback) :
+  // l'état courant est lu via `budgetDataRef`.
 
   /**
-   * Met à jour le tri manuel des opérations.
-   *
-   * @param {string[]} newSorting - Nouvel ordre complet des instance_ids
+   * Enregistre des paramètres après une mise à jour optimiste ; en cas d'échec, recharge les
+   * données (retour à l'état de la base) et signale l'erreur.
    */
-  const updateOperationsSorting = async (newSorting: string[]) => {
-    const sanitizedSorting = sanitizeOperationsSorting(newSorting);
-    const newSettings = { ...budgetDataRef.current.settings, operations_sorting: sanitizedSorting };
+  const persistSettingsOptimistically = useCallback(
+    (newSettings: AppSettings, context: string): Promise<ActionResult> => {
+      setBudgetData((prev) => ({ ...prev, settings: newSettings }));
+      return runAction(
+        context,
+        report,
+        async () => {
+          throwIfApiError(await apiUpdateSettings(newSettings));
+        },
+        () => void loadData(true)
+      );
+    },
+    [loadData, report]
+  );
 
-    // Mise à jour optimiste
-    setBudgetData((prev) => ({ ...prev, settings: newSettings }));
+  /** Met à jour le tri manuel des opérations (ordre complet des instance_ids). */
+  const updateOperationsSorting = useCallback(
+    (newSorting: string[]) =>
+      persistSettingsOptimistically(
+        { ...budgetDataRef.current.settings, operations_sorting: sanitizeOperationsSorting(newSorting) },
+        "Mise à jour du tri des opérations"
+      ),
+    [persistSettingsOptimistically, sanitizeOperationsSorting]
+  );
 
-    try {
-      const { error: apiErr } = await apiUpdateSettings(newSettings);
-      if (apiErr) throw apiErr;
-    } catch (err) {
-      setErrorMessage((err as Error).message || "Erreur lors de la mise à jour du tri");
-      loadData();
-    }
-  };
+  /** Met à jour le tri manuel des comptes (Configuration > Comptes). */
+  const updateAccountsSorting = useCallback(
+    (newSorting: string[]) =>
+      persistSettingsOptimistically({ ...budgetDataRef.current.settings, accounts_sorting: newSorting }, "Mise à jour du tri des comptes"),
+    [persistSettingsOptimistically]
+  );
 
-  /**
-   * Met à jour le tri manuel des comptes (Configuration > Comptes).
-   *
-   * @param {string[]} newSorting - Nouvel ordre complet des account_ids
-   */
-  const updateAccountsSorting = async (newSorting: string[]) => {
-    const newSettings = { ...budgetDataRef.current.settings, accounts_sorting: newSorting };
-
-    // Mise à jour optimiste
-    setBudgetData((prev) => ({ ...prev, settings: newSettings }));
-
-    try {
-      const { error: apiErr } = await apiUpdateSettings(newSettings);
-      if (apiErr) throw apiErr;
-    } catch (err) {
-      setErrorMessage((err as Error).message || "Erreur lors de la mise à jour du tri des comptes");
-      loadData();
-    }
-  };
+  /** Enregistre les paramètres globaux (budgets, période…). */
+  const updateSettings = useCallback(
+    (settings: AppSettings) => persistSettingsOptimistically(settings, "Mise à jour des paramètres"),
+    [persistSettingsOptimistically]
+  );
 
   /**
    * Pointe ou dépointe une opération récurrente pour un mois donné.
    *
    * @description
-   * Marque une instance mensuelle d'une opération récurrente comme "payée" ou la dépointe.
    * Le solde du compte est ajusté par la base (trigger sur paid_items), dans la même transaction.
    *
    * **Workflow :**
    * 1. Mise à jour optimiste de l'UI (pointage et solde affiché, rien n'est écrit)
-   * 2. Persistence en base via API (RPC atomique ; le trigger ajuste le solde)
-   * 3. Rollback en cas d'erreur (rechargement complet)
+   * 2. Persistance en base via API (RPC atomique ; le trigger ajuste le solde)
+   * 3. En cas d'échec : rechargement (retour à l'état de la base), erreur signalée, `{ ok: false }`
    * 4. Relecture des soldes réels en base
    *
-   * **Impact sur le solde (quel que soit le statut d'attente) :**
+   * **Impact sur le solde (quel que soit le statut d'attente, comme les triggers de la base) :**
    * - Dépense : solde - montant
    * - Revenu : solde + montant
    * - Dépointage : opération inverse
    * - Modification : annule l'ancien impact puis applique le nouveau (2 comptes si différents)
    *
-   * @param {PaidItemDetails | null} details - Détails du pointage (null pour dépointer)
-   * @param {string} instanceId - Identifiant de l'instance mensuelle (format: "configId-YYYY-MM")
-   *
-   * @throws {Error} En cas d'échec API, affiche un message utilisateur et recharge les données
-   *
-   * @example
-   * ```tsx
-   * // Pointer une dépense
-   * await setPaidStatus({
-   *   instanceId: "exp_123-2025-01",
-   *   amount: 50,
-   *   paymentDate: "2025-01-15",
-   *   accountId: "acc_1",
-   *   isWaiting: false,
-   *   // ... autres champs
-   * }, "exp_123-2025-01");
-   *
-   * // Dépointer
-   * await setPaidStatus(null, "exp_123-2025-01");
-   * ```
+   * @param details - Détails du pointage (null pour dépointer)
+   * @param instanceId - Identifiant de l'instance mensuelle (format : "configId-YYYY-MM")
    */
-  const setPaidStatus = async (details: PaidItemDetails | null, instanceId: string) => {
-    const oldItem = budgetDataRef.current.paidItems[instanceId];
+  const setPaidStatus = useCallback(
+    async (details: PaidItemDetails | null, instanceId: string): Promise<ActionResult> => {
+      const oldItem = budgetDataRef.current.paidItems[instanceId];
+      const previousSorting = budgetDataRef.current.settings.operations_sorting || [];
 
-    // Si on crée un nouvel item (passage d'attente à réel), on l'ajoute au début du tri manuel
-    let newSorting = budgetDataRef.current.settings.operations_sorting || [];
-    if (details && !oldItem && !newSorting.includes(instanceId)) {
-      newSorting = [instanceId, ...newSorting];
-    }
-    newSorting = sanitizeOperationsSorting(newSorting);
-
-    // 1. Mise à jour Optimiste de l'UI (pointage + solde affiché, rien n'est écrit ici)
-    setBudgetData((prev) => {
-      const nextPaid = { ...prev.paidItems };
-      if (!details) delete nextPaid[instanceId];
-      else nextPaid[instanceId] = details;
-
-      return {
-        ...prev,
-        paidItems: nextPaid,
-        settings: { ...prev.settings, operations_sorting: newSorting },
-      };
-    });
-
-    balanceHandlers.applyOptimisticDeltas(getPaidItemBalanceDeltas(oldItem, details));
-
-    try {
-      // 2. Appel API (Statut) : la base ajuste le solde du compte dans la même transaction (trigger)
-      const { error: apiErr } = await apiSetPaidStatus(details, instanceId);
-      if (apiErr) throw apiErr;
-
-      // 3. Appel API (Tri si changé)
-      if (newSorting !== budgetDataRef.current.settings.operations_sorting) {
-        await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: newSorting });
+      // Un nouveau pointage est ajouté en tête du tri manuel
+      let newSorting = previousSorting;
+      if (details && !oldItem && !newSorting.includes(instanceId)) {
+        newSorting = [instanceId, ...newSorting];
       }
-    } catch (err) {
-      setErrorMessage((err as Error).message || "Erreur lors de la mise à jour du statut");
-      loadData();
-      return;
-    }
+      newSorting = sanitizeOperationsSorting(newSorting);
 
-    // 4. Soldes réels relus en base. Le pointage est déjà enregistré : un échec ici n'est pas bloquant
-    try {
-      await balanceHandlers.refreshAccountBalances();
-    } catch (err) {
-      logger.warn("Relecture des soldes impossible après pointage", err);
-    }
-  };
+      // 1. Mise à jour optimiste de l'UI (pointage + solde affiché, rien n'est écrit ici)
+      setBudgetData((prev) => {
+        const nextPaid = { ...prev.paidItems };
+        if (!details) delete nextPaid[instanceId];
+        else nextPaid[instanceId] = details;
+        return { ...prev, paidItems: nextPaid, settings: { ...prev.settings, operations_sorting: newSorting } };
+      });
+      applyOptimisticDeltas(getPaidItemBalanceDeltas(oldItem, details));
+
+      // 2. Appels API : la base ajuste le solde du compte dans la même transaction (trigger)
+      const result = await runAction(
+        details ? "Pointage d'une opération" : "Annulation d'un pointage",
+        report,
+        async () => {
+          throwIfApiError(await apiSetPaidStatus(details, instanceId));
+          if (newSorting.join() !== previousSorting.join()) {
+            throwIfApiError(await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: newSorting }));
+          }
+        },
+        () => void loadData(true)
+      );
+      if (!result.ok) return result;
+
+      // 4. Soldes réels relus en base. Le pointage est déjà enregistré : un échec ici n'est pas bloquant
+      try {
+        await refreshAccountBalances();
+      } catch (err) {
+        logger.warn("Relecture des soldes impossible après pointage", err);
+      }
+      return result;
+    },
+    [applyOptimisticDeltas, loadData, refreshAccountBalances, report, sanitizeOperationsSorting]
+  );
 
   /**
    * Déplace une opération dans l'ordre d'affichage manuel.
    * Persiste des instanceId (par mois) pour éviter les collisions inter-mois
    * sur les opérations récurrentes.
    */
-  const moveItem = async (item: PlannedItem, targetId: string) => {
-    const currentSorting = budgetDataRef.current.settings.operations_sorting || [];
+  const moveItem = useCallback(
+    async (item: PlannedItem, targetId: string): Promise<ActionResult> => {
+      const newSorting = sanitizeOperationsSorting(budgetDataRef.current.settings.operations_sorting || []);
 
-    const newSorting = sanitizeOperationsSorting(currentSorting);
+      const movingInstanceId = item.instanceId;
+      const targetInstanceId = targetId;
 
-    const movingInstanceId = item.instanceId;
-    const targetInstanceId = targetId;
+      if (!newSorting.includes(movingInstanceId)) newSorting.push(movingInstanceId);
+      if (!newSorting.includes(targetInstanceId)) newSorting.push(targetInstanceId);
 
-    if (!newSorting.includes(movingInstanceId)) {
-      newSorting.push(movingInstanceId);
-    }
-    if (!newSorting.includes(targetInstanceId)) {
-      newSorting.push(targetInstanceId);
-    }
+      const oldIndex = newSorting.indexOf(movingInstanceId);
+      if (oldIndex === -1) return { ok: true, data: undefined };
 
-    const oldIndex = newSorting.indexOf(movingInstanceId);
-    if (oldIndex === -1) return;
+      // Capturer l'index original du target AVANT suppression pour détecter la direction
+      const originalTargetIndex = newSorting.indexOf(targetInstanceId);
+      const movingDown = originalTargetIndex > oldIndex;
 
-    // Capturer l'index original du target AVANT suppression pour détecter la direction
-    const originalTargetIndex = newSorting.indexOf(targetInstanceId);
-    const movingDown = originalTargetIndex > oldIndex;
+      newSorting.splice(oldIndex, 1);
 
-    newSorting.splice(oldIndex, 1);
+      // Re-chercher le target dans le tableau modifié (l'index a peut-être décalé)
+      const targetIndex = newSorting.indexOf(targetInstanceId);
+      if (targetIndex === -1) {
+        newSorting.push(movingInstanceId);
+      } else if (movingDown) {
+        // Déplacement vers le bas : insérer APRÈS le target
+        // (dnd-kit sémantique : l'item prend la place juste après l'item survolé)
+        newSorting.splice(targetIndex + 1, 0, movingInstanceId);
+      } else {
+        // Déplacement vers le haut : insérer AVANT le target
+        newSorting.splice(targetIndex, 0, movingInstanceId);
+      }
 
-    // Re-chercher le target dans le tableau modifié (l'index a peut-être décalé)
-    const targetIndex = newSorting.indexOf(targetInstanceId);
-    if (targetIndex === -1) {
-      newSorting.push(movingInstanceId);
-    } else if (movingDown) {
-      // Déplacement vers le bas : insérer APRÈS le target
-      // (dnd-kit sémantique : l'item prend la place juste après l'item survolé)
-      newSorting.splice(targetIndex + 1, 0, movingInstanceId);
-    } else {
-      // Déplacement vers le haut : insérer AVANT le target
-      newSorting.splice(targetIndex, 0, movingInstanceId);
-    }
-
-    // moveItem: updateOperationsSorting called with normalized, deduped array
-
-    await updateOperationsSorting(newSorting);
-  };
+      return updateOperationsSorting(newSorting);
+    },
+    [sanitizeOperationsSorting, updateOperationsSorting]
+  );
 
   /**
    * Répercute les toggles "Extra" / "Remboursement" d'une transaction variable
    * sur le libellé sauvegardé correspondant (si existant), pour pré-remplir
    * automatiquement les prochaines saisies avec le même libellé.
    */
-  const syncSavedLabelToggles = async (tx: VariableTransaction) => {
+  const syncSavedLabelToggles = useCallback(async (tx: VariableTransaction) => {
     const trimmedLabel = tx.label.trim().toLowerCase();
     if (!trimmedLabel) return;
 
@@ -459,96 +444,78 @@ export const useBudget = () => {
     if (!matchingLabel) return;
     if (!!matchingLabel.isExtra === !!tx.isExtra && !!matchingLabel.isRefund === !!tx.isRefund) return;
 
-    await apiUpsertLabel({ ...matchingLabel, isExtra: !!tx.isExtra, isRefund: !!tx.isRefund });
-  };
+    throwIfApiError(await apiUpsertLabel({ ...matchingLabel, isExtra: !!tx.isExtra, isRefund: !!tx.isRefund }));
+  }, []);
 
   // Soldes : ajustés par la base (triggers sur paid_items / transfers) dans la même transaction
   // que l'opération. Ces actions n'écrivent donc aucun solde et rechargent les données après succès.
-  const upsertVariableTransaction = async (tx: VariableTransaction) => {
-    const isNew = !budgetDataRef.current.variableTransactions.some((t) => t.id === tx.id);
+  const upsertVariableTransaction = useCallback(
+    (tx: VariableTransaction): Promise<ActionResult> =>
+      runAction("Enregistrement d'une transaction", report, async () => {
+        const isNew = !budgetDataRef.current.variableTransactions.some((t) => t.id === tx.id);
 
-    // CRUD (le solde du compte est ajusté par la base)
-    const res = await apiUpsertVariableTransaction(tx);
-    if (res.error) {
-      throw res.error;
-    }
+        throwIfApiError(await apiUpsertVariableTransaction(tx));
 
-    // Si c'est une nouvelle transaction, on l'ajoute au tri manuel
-    if (isNew) {
-      const currentSorting = budgetDataRef.current.settings.operations_sorting || [];
-      const normalizedSorting = sanitizeOperationsSorting(currentSorting);
-      if (!normalizedSorting.includes(tx.id)) {
-        const newSorting = [tx.id, ...normalizedSorting];
-        await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: newSorting });
-      }
-    }
+        // Une nouvelle transaction est ajoutée en tête du tri manuel
+        if (isNew) {
+          const normalizedSorting = sanitizeOperationsSorting(budgetDataRef.current.settings.operations_sorting || []);
+          if (!normalizedSorting.includes(tx.id)) {
+            throwIfApiError(await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: [tx.id, ...normalizedSorting] }));
+          }
+        }
 
-    // Synchronisation auto du libellé sauvegardé (isExtra/isRefund) pour pré-remplir les prochaines saisies
-    await syncSavedLabelToggles(tx);
+        // Synchronisation du libellé sauvegardé (isExtra/isRefund) pour pré-remplir les prochaines saisies
+        await syncSavedLabelToggles(tx);
 
-    await loadData(true);
-    return res;
-  };
+        await loadData(true);
+      }),
+    [loadData, report, sanitizeOperationsSorting, syncSavedLabelToggles]
+  );
 
-  const deleteVariableTransaction = async (id: string) => {
-    const res = await apiDeleteVariableTransaction(id);
-    if (res.error) throw res.error;
-    await loadData(true);
-    return res;
-  };
+  const deleteVariableTransaction = useCallback(
+    (id: string): Promise<ActionResult> =>
+      runAction("Suppression d'une transaction", report, async () => {
+        throwIfApiError(await apiDeleteVariableTransaction(id));
+        await loadData(true);
+      }),
+    [loadData, report]
+  );
 
-  const upsertTransfer = async (t: Transfer) => {
-    const res = await apiUpsertTransfer(t);
-    if (res.error) throw res.error;
-    await loadData(true);
-    return res;
-  };
+  const upsertTransfer = useCallback(
+    (t: Transfer): Promise<ActionResult> =>
+      runAction("Enregistrement d'un virement", report, async () => {
+        throwIfApiError(await apiUpsertTransfer(t));
+        await loadData(true);
+      }),
+    [loadData, report]
+  );
 
-  const deleteTransfer = async (id: string) => {
-    const res = await apiDeleteTransfer(id);
-    if (res.error) throw res.error;
-    await loadData(true);
-    return res;
-  };
-
-  const updateSettings = async (settings: AppSettings) => {
-    try {
-      const { error: apiErr } = await apiUpdateSettings(settings);
-      if (apiErr) throw apiErr;
-      setBudgetData((prev) => ({ ...prev, settings }));
-    } catch (err) {
-      const error = err as Error;
-      setErrorMessage(error.message || "Érreur lors de la mise à jour des paramètres");
-      loadData();
-    }
-  };
+  const deleteTransfer = useCallback(
+    (id: string): Promise<ActionResult> =>
+      runAction("Suppression d'un virement", report, async () => {
+        throwIfApiError(await apiDeleteTransfer(id));
+        await loadData(true);
+      }),
+    [loadData, report]
+  );
 
   // --- GÉNÉRATION DES SUGGESTIONS DE LIBELLÉS ---
 
-  const savingsSuggestions = budgetData.savedLabels.filter((l) => l.type === AccountType.SAVINGS).map((l) => l.name);
-
-  const variableSuggestions = budgetData.savedLabels.filter((l) => l.type === AccountType.CHECKING).map((l) => l.name);
-
-  const finalSavingsSuggestions = savingsSuggestions.length > 0 ? savingsSuggestions : DEFAULT_SAVINGS_LABELS;
-  const finalVariableSuggestions = variableSuggestions.length > 0 ? variableSuggestions : DEFAULT_VARIABLE_LABELS;
-
-  const settingsWithLabels = {
-    ...budgetData.settings,
-    savings_labels: finalSavingsSuggestions,
-    variable_labels: finalVariableSuggestions,
-  };
+  // Mémoïsé : un nouvel objet à chaque rendu invaliderait tous les useMemo qui dépendent de `settings`
+  const settingsWithLabels = useMemo(() => {
+    const savingsSuggestions = budgetData.savedLabels.filter((l) => l.type === AccountType.SAVINGS).map((l) => l.name);
+    const variableSuggestions = budgetData.savedLabels.filter((l) => l.type === AccountType.CHECKING).map((l) => l.name);
+    return {
+      ...budgetData.settings,
+      savings_labels: savingsSuggestions.length > 0 ? savingsSuggestions : DEFAULT_SAVINGS_LABELS,
+      variable_labels: variableSuggestions.length > 0 ? variableSuggestions : DEFAULT_VARIABLE_LABELS,
+    };
+  }, [budgetData.settings, budgetData.savedLabels]);
 
   // --- EXPOSITION DE L'API PUBLIQUE ---
 
-  return {
-    ...budgetData,
-    settings: settingsWithLabels,
-    savedLabels: budgetData.savedLabels,
-    authorizedUsers: budgetData.authorizedUsers,
-    loading: isLoading,
-    error: errorMessage,
-    isDbEmpty,
-    actions: {
+  const actions = useMemo(
+    () => ({
       // Actions de chargement
       loadData,
 
@@ -564,6 +531,30 @@ export const useBudget = () => {
 
       // Actions CRUD déléguées (pattern HOF)
       ...crudActions,
-    },
+    }),
+    [
+      loadData,
+      setPaidStatus,
+      moveItem,
+      updateSettings,
+      updateAccountsSorting,
+      upsertTransfer,
+      deleteTransfer,
+      upsertVariableTransaction,
+      deleteVariableTransaction,
+      crudActions,
+    ]
+  );
+
+  return {
+    ...budgetData,
+    settings: settingsWithLabels,
+    loading: isLoading,
+    error: errorMessage,
+    isDbEmpty,
+    actions,
   };
 };
+
+/** Actions exposées par `useBudget` (toutes renvoient un `ActionResult`, voir hooks/budget/actionResult.ts). */
+export type BudgetActions = ReturnType<typeof useBudget>["actions"];

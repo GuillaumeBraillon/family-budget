@@ -7,6 +7,7 @@ import { BudgetProgressBar } from "../../Dashboard/components/BudgetProgressBar"
 import { Card, CardHeader, CardTitle, CardContent } from "../../../ui/Card";
 import { useAdminStatus } from "@/contexts/AdminViewContext";
 import { Info } from "lucide-react";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface FamilyVariableBalanceCardProps {
   familyVariableBudgetTotalAmount: number;
@@ -50,7 +51,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
   // Report de la période précédente (dépassement)
   const previousPeriodOverrun = baseBudgetPerPeriod - familyVariableBudgetTotalAmount;
   const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-start";
-  const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-400 font-bold";
+  const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-500 font-bold";
   const rowClass = "flex items-center justify-between text-[11px] gap-3";
   const amountClass = "font-black text-slate-600 whitespace-nowrap";
 
@@ -69,17 +70,17 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
         <p className="font-bold uppercase tracking-wider text-slate-500 mb-1">Calcul du solde restant</p>
         <div className="flex justify-between gap-4">
           <span>Budget par période</span>
-          <span className="font-mono font-bold">{baseBudgetPerPeriod.toFixed(2)}€</span>
+          <span className="font-mono font-bold">{formatCurrency(baseBudgetPerPeriod)}</span>
         </div>
         {previousPeriodOverrun !== 0 && (
           <div className="flex justify-between gap-4">
             <span>Report période précédente</span>
-            <span className="font-mono font-bold text-amber-700">- {previousPeriodOverrun.toFixed(2)}€</span>
+            <span className="font-mono font-bold text-amber-700">{formatCurrency(-previousPeriodOverrun)}</span>
           </div>
         )}
         <div className="flex justify-between gap-4 border-t border-slate-200 pt-1 mt-1">
           <span>Budget période ajusté</span>
-          <span className="font-mono font-bold text-indigo-700">{familyVariableBudgetTotalAmount.toFixed(2)}€</span>
+          <span className="font-mono font-bold text-indigo-700">{formatCurrency(familyVariableBudgetTotalAmount)}</span>
         </div>
       </div>
 
@@ -89,28 +90,28 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
 
         <div className="flex justify-between gap-4">
           <span>Variables (réel)</span>
-          <span className="font-mono font-bold text-slate-900">{invert(displayedFamilyAmount).toFixed(2)}€</span>
+          <span className="font-mono font-bold text-slate-900">{formatCurrency(invert(displayedFamilyAmount))}</span>
         </div>
 
         <div className="flex justify-between gap-4">
           <span>Dont remboursements</span>
-          <span className="font-mono font-bold text-emerald-700">{refundsAmount.toFixed(2)}€</span>
+          <span className="font-mono font-bold text-emerald-700">{formatCurrency(refundsAmount)}</span>
         </div>
 
         <div className="flex justify-between gap-4">
           <span>Extras</span>
-          <span className="font-mono font-bold text-amber-700">{-extraAmount.toFixed(2)}€</span>
+          <span className="font-mono font-bold text-amber-700">{formatCurrency(-extraAmount)}</span>
         </div>
 
         <div className="flex justify-between gap-4 border-t border-slate-200 pt-1 mt-1">
           <span>Total des opérations avec Extras</span>
-          <span className="font-mono font-bold">{-totalAmount.toFixed(2)}€</span>
+          <span className="font-mono font-bold">{formatCurrency(-totalAmount)}</span>
         </div>
 
         {/* Report sur la période suivante */}
         <div className="flex justify-between gap-4 border-t border-slate-200 pt-1 mt-1">
           <span>Report sur période suivante</span>
-          <span className="font-mono font-bold text-rose-600">{familyVariableRemainingAmount.toFixed(2)}€</span>
+          <span className="font-mono font-bold text-rose-600">{formatCurrency(familyVariableRemainingAmount)}</span>
         </div>
       </div>
       {/* Détail des opérations en attente */}
@@ -119,12 +120,12 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
 
         <div className="flex justify-between gap-4">
           <span>Variables (en attente)</span>
-          <span className="font-mono font-bold text-sky-700">{invert(waitingAmount).toFixed(2)}€</span>
+          <span className="font-mono font-bold text-sky-700">{formatCurrency(invert(waitingAmount))}</span>
         </div>
 
         <div className="flex justify-between gap-4 border-t border-slate-200 pt-1 mt-1">
           <span>Total avec en attente</span>
-          <span className="font-mono font-bold">{invert(operationsTotalAmount).toFixed(2)}€</span>
+          <span className="font-mono font-bold">{formatCurrency(invert(operationsTotalAmount))}</span>
         </div>
       </div>
     </div>
@@ -140,7 +141,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
         <div className="flex items-center gap-1.5">
           <CardTitle className="text-sm uppercase tracking-widest text-slate-500 font-bold">Budget Famille</CardTitle>
           <MobileTooltip text={renderFamilySpentTooltip()} icon={<Info size={16} />} widthClass="w-72" />
-          {isAdmin && <div className="ml-auto text-xs text-slate-400 font-medium">Admin only</div>}
+          {isAdmin && <div className="ml-auto text-xs text-slate-500 font-medium">Admin only</div>}
         </div>
       </CardHeader>
 

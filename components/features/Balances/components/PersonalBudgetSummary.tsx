@@ -6,6 +6,7 @@ import { buildOperationsFilters } from "../../../../services/financeUtils";
 import { OperationFilters } from "../../../../types";
 import { BudgetProgressBar } from "../../Dashboard/components/BudgetProgressBar";
 import { Card, CardHeader, CardTitle, CardContent } from "../../../ui/Card";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 type BeneficiaryDetail = { beneficiaryId?: string; name: string; amount: number; available?: number; remaining?: number };
 
@@ -31,7 +32,7 @@ interface BudgetSubCardProps {
 }
 
 const subCardClass = "rounded-2xl p-4 border border-slate-200 !bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-start";
-const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-400 font-bold";
+const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-500 font-bold";
 
 const BudgetSubCard: React.FC<BudgetSubCardProps> = ({
   label,
@@ -61,7 +62,7 @@ const BudgetSubCard: React.FC<BudgetSubCardProps> = ({
           <div className={`flex items-baseline justify-between gap-3 text-[11px] border-t ${totalBorderClass} pt-1 mt-1`}>{renderTotal()}</div>
         </>
       ) : (
-        <div className="text-[11px] text-slate-400 italic">{emptyMessage}</div>
+        <div className="text-[11px] text-slate-500 italic">{emptyMessage}</div>
       )}
     </div>
   </Card>
@@ -89,7 +90,7 @@ export const PersonalBudgetSummary: React.FC<PersonalBudgetSummaryProps> = ({
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-bold text-slate-700 truncate">{d.name}</span>
                   <span className="font-black text-slate-600 whitespace-nowrap">
-                    {d.amount.toFixed(0)} € / {budget.toFixed(0)} €
+                    {formatCurrency(d.amount, { decimals: 0 })} / {formatCurrency(budget, { decimals: 0 })}
                   </span>
                 </div>
                 <BudgetProgressBar consumed={d.amount} budget={budget} />
@@ -97,7 +98,7 @@ export const PersonalBudgetSummary: React.FC<PersonalBudgetSummaryProps> = ({
             );
           })
         ) : (
-          <div className="text-[11px] text-slate-400/80 italic">Aucun bénéficiaire.</div>
+          <div className="text-[11px] text-slate-500 italic">Aucun bénéficiaire.</div>
         )}
       </div>
     </CardHeader>
@@ -112,12 +113,12 @@ export const PersonalBudgetSummary: React.FC<PersonalBudgetSummaryProps> = ({
             emptyMessage="Aucun bénéficiaire personnel configuré."
             beneficiariesDetails={beneficiariesDetails}
             nameClass="font-bold text-indigo-700"
-            renderValue={(d) => <span className="font-black text-indigo-700 whitespace-nowrap">{(d.available ?? 0).toFixed(2)} €</span>}
+            renderValue={(d) => <span className="font-black text-indigo-700 whitespace-nowrap">{formatCurrency(d.available ?? 0)}</span>}
             renderTotal={() => (
               <>
                 <span className="font-bold text-slate-500 truncate">Total</span>
                 <span className="font-black text-slate-700 whitespace-nowrap">
-                  {beneficiariesDetails.reduce((s, d) => s + (d.available ?? 0), 0).toFixed(2)} €
+                  {formatCurrency(beneficiariesDetails.reduce((s, d) => s + (d.available ?? 0), 0))}
                 </span>
               </>
             )}
@@ -144,13 +145,13 @@ export const PersonalBudgetSummary: React.FC<PersonalBudgetSummaryProps> = ({
                 as="button"
                 className="font-black text-rose-700 whitespace-nowrap hover:underline hover:text-rose-500"
               >
-                {d.amount.toFixed(2)} €
+                {formatCurrency(d.amount)}
               </ClickableAmount>
             )}
             renderTotal={() => (
               <>
                 <span className="font-bold text-rose-400 truncate">Total</span>
-                <span className="font-black text-rose-700 whitespace-nowrap">{beneficiariesDetails.reduce((s, d) => s + d.amount, 0).toFixed(2)} €</span>
+                <span className="font-black text-rose-700 whitespace-nowrap">{formatCurrency(beneficiariesDetails.reduce((s, d) => s + d.amount, 0))}</span>
               </>
             )}
             totalBorderClass="border-rose-200"
@@ -165,13 +166,15 @@ export const PersonalBudgetSummary: React.FC<PersonalBudgetSummaryProps> = ({
             nameClass="font-bold text-slate-700"
             renderValue={(d) => {
               const remaining = d.remaining ?? 0;
-              return <span className={`font-black whitespace-nowrap ${remaining >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{remaining.toFixed(2)} €</span>;
+              return (
+                <span className={`font-black whitespace-nowrap ${remaining >= 0 ? "text-emerald-600" : "text-rose-600"}`}>{formatCurrency(remaining)}</span>
+              );
             }}
             renderTotal={() => (
               <>
                 <span className="font-bold text-slate-500 truncate">Total</span>
                 <span className={`font-black whitespace-nowrap ${totalPersonalRemainingAmount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-                  {totalPersonalRemainingAmount.toFixed(2)} €
+                  {formatCurrency(totalPersonalRemainingAmount)}
                 </span>
               </>
             )}

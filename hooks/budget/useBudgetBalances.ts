@@ -16,7 +16,7 @@
  * - Virement → source - montant, destination + montant
  * - Modification → annulation de l'ancien impact puis application du nouveau
  */
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import type { Account, PaidItemDetails, Transfer } from "../../types";
 import { fetchAccounts } from "../../services/api";
@@ -97,18 +97,21 @@ export const useBudgetBalances = <T extends { accounts: Account[] }>(setBudgetDa
   // Incrémenté à chaque mise à jour optimiste : une relecture lancée avant ne doit pas l'écraser
   const generationRef = useRef(0);
 
-  const applyOptimisticDeltas = (deltas: BalanceDeltas) => {
-    if (Object.keys(deltas).length === 0) return;
-    generationRef.current += 1;
-    setBudgetData((prev) => ({ ...prev, accounts: applyBalanceDeltas(prev.accounts, deltas) }));
-  };
+  const applyOptimisticDeltas = useCallback(
+    (deltas: BalanceDeltas) => {
+      if (Object.keys(deltas).length === 0) return;
+      generationRef.current += 1;
+      setBudgetData((prev) => ({ ...prev, accounts: applyBalanceDeltas(prev.accounts, deltas) }));
+    },
+    [setBudgetData]
+  );
 
-  const refreshAccountBalances = async () => {
+  const refreshAccountBalances = useCallback(async () => {
     const generation = generationRef.current;
     const accounts = await fetchAccounts();
     if (generation !== generationRef.current) return;
     setBudgetData((prev) => ({ ...prev, accounts }));
-  };
+  }, [setBudgetData]);
 
   return { applyOptimisticDeltas, refreshAccountBalances };
 };

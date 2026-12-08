@@ -20,6 +20,8 @@ import { ExportCsvButton } from "../../../ui/atoms/ExportCsvButton";
 import { CategoryDef, OperationFilters, PaidItemDetails, Project } from "../../../../types";
 import { buildOperationsFilters, isBudgetExcluded } from "../../../../services/financeUtils";
 import { useCsvExport } from "../../../../hooks/useCsvExport";
+import { parseLocalDate, toLocalISODate } from "../../../../services/dateUtils";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface ProjectsCostCardProps {
   projects: Project[];
@@ -48,11 +50,10 @@ interface ProjectCost {
   }[];
 }
 
-const formatAmount = (amount: number) => `${amount.toFixed(2)} €`;
 const formatCompactDate = (date?: Date) => (date ? date.toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : "Date inconnue");
-const formatCsvDate = (date?: Date) => (date ? date.toISOString().slice(0, 10) : "");
+const formatCsvDate = (date?: Date) => (date ? toLocalISODate(date) : "");
 const getPaymentDate = (item: PaidItemDetails) => {
-  const date = new Date(item.paymentDate);
+  const date = parseLocalDate(item.paymentDate);
   return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
@@ -242,10 +243,10 @@ export const ProjectsCostCard: React.FC<ProjectsCostCardProps> = ({ projects, pa
                       <span className="flex items-center gap-2 font-bold text-slate-800 truncate">
                         {project.name}
                         {project.isArchived && (
-                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-400">Archivé</span>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase text-slate-500">Archivé</span>
                         )}
                       </span>
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-400">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
                         <span>
                           {operationsCount} opération{operationsCount > 1 ? "s" : ""}
                         </span>
@@ -254,7 +255,7 @@ export const ProjectsCostCard: React.FC<ProjectsCostCardProps> = ({ projects, pa
                         </span>
                       </span>
                     </span>
-                    {isExpanded ? <ChevronUp size={16} className="shrink-0 text-slate-400" /> : <ChevronDown size={16} className="shrink-0 text-slate-400" />}
+                    {isExpanded ? <ChevronUp size={16} className="shrink-0 text-slate-500" /> : <ChevronDown size={16} className="shrink-0 text-slate-500" />}
                   </button>
                   <div className="flex items-center gap-2 shrink-0">
                     <ClickableAmount
@@ -273,7 +274,7 @@ export const ProjectsCostCard: React.FC<ProjectsCostCardProps> = ({ projects, pa
                       onNavigate={onNavigateToPlanner}
                       className={`font-black text-base ${total >= 0 ? "text-slate-900" : "text-emerald-600"}`}
                     >
-                      {formatAmount(total)}
+                      {formatCurrency(total)}
                     </ClickableAmount>
                   </div>
                 </div>
@@ -282,16 +283,16 @@ export const ProjectsCostCard: React.FC<ProjectsCostCardProps> = ({ projects, pa
                   <div className="mt-2 flex flex-col gap-1">
                     <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 px-2 py-2 text-[11px] text-slate-500">
                       <div>
-                        <span className="block uppercase font-bold text-slate-400">Dépenses</span>
-                        <span className="font-mono font-semibold text-slate-700">{formatAmount(expensesTotal)}</span>
+                        <span className="block uppercase font-bold text-slate-500">Dépenses</span>
+                        <span className="font-mono font-semibold text-slate-700">{formatCurrency(expensesTotal)}</span>
                       </div>
                       <div>
-                        <span className="block uppercase font-bold text-slate-400">Remboursé</span>
-                        <span className="font-mono font-semibold text-emerald-600">{formatAmount(refundsTotal)}</span>
+                        <span className="block uppercase font-bold text-slate-500">Remboursé</span>
+                        <span className="font-mono font-semibold text-emerald-600">{formatCurrency(refundsTotal)}</span>
                       </div>
                       <div>
-                        <span className="block uppercase font-bold text-slate-400">Moyenne</span>
-                        <span className="font-mono font-semibold text-slate-700">{formatAmount(averageAmount)}</span>
+                        <span className="block uppercase font-bold text-slate-500">Moyenne</span>
+                        <span className="font-mono font-semibold text-slate-700">{formatCurrency(averageAmount)}</span>
                       </div>
                     </div>
 
@@ -325,11 +326,11 @@ export const ProjectsCostCard: React.FC<ProjectsCostCardProps> = ({ projects, pa
                         >
                           <span className="min-w-0">
                             <span className="block truncate font-semibold text-slate-700">{name}</span>
-                            <span className="block truncate text-[11px] text-slate-400">
+                            <span className="block truncate text-[11px] text-slate-500">
                               {count} opération{count > 1 ? "s" : ""} · {percent}% · {categoryPeriodLabel}
                             </span>
                           </span>
-                          <span className={`font-mono font-bold ${amount >= 0 ? "text-slate-700" : "text-emerald-600"}`}>{formatAmount(amount)}</span>
+                          <span className={`font-mono font-bold ${amount >= 0 ? "text-slate-700" : "text-emerald-600"}`}>{formatCurrency(amount)}</span>
                         </button>
                       );
                     })}

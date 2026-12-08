@@ -110,8 +110,11 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
           />
 
           <div>
-            <label className="text-xs font-medium text-slate-500 uppercase block mb-1.5">Ordre d'affichage</label>
+            <label htmlFor="person-display-order" className="text-xs font-medium text-slate-500 uppercase block mb-1.5">
+              Ordre d'affichage
+            </label>
             <input
+              id="person-display-order"
               type="number"
               min="1"
               value={displayOrder ?? ""}
@@ -146,6 +149,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
           <div className="flex gap-3 pt-2">
             {editingPerson && (
               <button
+                aria-label={`Supprimer ${editingPerson.name}`}
                 type="button"
                 onClick={() => setDeleteConfirm({ id: editingPerson.id, name: editingPerson.name })}
                 className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100"
@@ -177,7 +181,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
             label={p.name}
             category={p.isChild ? "Enfant" : "Adulte / Payeur"}
             onClick={() => handleEditClick(p)}
-            badge={p.isChild ? <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold uppercase">Enfant</span> : null}
+            badge={p.isChild ? <span className="text-[11px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold uppercase">Enfant</span> : null}
           />
         ))}
       </DataList>

@@ -38,9 +38,12 @@ export const BudgetModeCard: React.FC<BudgetModeCardProps> = ({ settings, onUpda
       </div>
 
       <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
-        <label className="text-xs font-bold text-slate-700 uppercase tracking-tight">Montant mensuel par bénéficiaire</label>
+        <label htmlFor="budget-allowance-amount" className="text-xs font-bold text-slate-700 uppercase tracking-tight">
+          Montant mensuel par bénéficiaire
+        </label>
         <div className="relative">
           <input
+            id="budget-allowance-amount"
             type="number"
             min="0"
             step="10"

@@ -80,12 +80,13 @@ export const SearchableTextInput: React.FC<SearchableTextInputProps> = ({ sugges
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {hasValue && onClear && (
             <button
+              aria-label="Effacer la sélection"
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onClear();
               }}
-              className="text-slate-400 hover:text-rose-500 transition-colors p-1"
+              className="text-slate-500 hover:text-rose-500 transition-colors p-1"
               title="Effacer la sélection"
             >
               <X size={16} />
@@ -139,7 +140,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({ label, icon: Icon, err
           {...props}
           value={value}
         />
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 font-medium text-sm">€</span>
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 font-medium text-sm">€</span>
       </div>
     </div>
   );

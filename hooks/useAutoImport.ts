@@ -1,15 +1,15 @@
 import { useState, useEffect } from "react";
 import { ViewState } from "../constants/navigation";
+import type { ActionResult } from "./budget/actionResult";
 
-interface AutoImportResult {
-  error?: unknown;
-  count?: number;
-}
+type ImportResult = ActionResult<{ count?: number }>;
 
 interface AutoImportActions {
-  importLabels: () => Promise<AutoImportResult>;
-  importVirLabels: () => Promise<AutoImportResult>;
+  importLabels: () => Promise<ImportResult>;
+  importVirLabels: () => Promise<ImportResult>;
 }
+
+const NOTHING_TO_IMPORT: ImportResult = { ok: true, data: { count: 0 } };
 
 /**
  * Hook gérant l'import automatique des libellés lors de la navigation.
@@ -29,21 +29,14 @@ export const useAutoImport = (currentView: ViewState, actions: AutoImportActions
       setPendingLabelImports({ expense: false, income: false });
 
       const [expenseResult, incomeResult] = await Promise.all([
-        importsToRun.expense ? actions.importLabels() : Promise.resolve<AutoImportResult>({ count: 0 }),
-        importsToRun.income ? actions.importVirLabels() : Promise.resolve<AutoImportResult>({ count: 0 }),
+        importsToRun.expense ? actions.importLabels() : Promise.resolve(NOTHING_TO_IMPORT),
+        importsToRun.income ? actions.importVirLabels() : Promise.resolve(NOTHING_TO_IMPORT),
       ]);
 
-      const expenseError = !!expenseResult?.error;
-      const incomeError = !!incomeResult?.error;
+      // Une erreur a déjà été affichée par l'action (modale d'erreur)
+      if (!expenseResult.ok || !incomeResult.ok) return;
 
-      if (expenseError || incomeError) {
-        setAutoImportToast({ type: "error", message: "Import auto des libellés: erreur." });
-        return;
-      }
-
-      const expenseCount = expenseResult?.count ?? 0;
-      const incomeCount = incomeResult?.count ?? 0;
-      const totalCount = expenseCount + incomeCount;
+      const totalCount = (expenseResult.data.count ?? 0) + (incomeResult.data.count ?? 0);
 
       if (totalCount > 0) {
         setAutoImportToast({

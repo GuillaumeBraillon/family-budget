@@ -4,6 +4,14 @@ import { ErrorDisplay } from "./ui/ErrorDisplay";
 
 interface Props {
   children: React.ReactNode;
+  /** Contexte affiché dans le message d'erreur (ex. « Vue Opérations »). */
+  context?: string;
+  /**
+   * Boundary de vue (P2-4) : si fourni, l'erreur s'affiche en modale et « Fermer » / « Accueil »
+   * effacent l'erreur puis appellent cette fonction (retour au tableau de bord), sans recharger
+   * l'application. Sans `onReset`, boundary racine : écran plein et rechargement complet.
+   */
+  onReset?: () => void;
 }
 
 interface State {
@@ -28,8 +36,14 @@ interface State {
  *
  * **Usage :**
  * ```tsx
+ * // Racine (index.tsx) : écran plein, rechargement complet
  * <ErrorBoundary>
  *   <App />
+ * </ErrorBoundary>
+ *
+ * // Par vue (App.tsx) : seule la vue en erreur est remplacée, le header reste utilisable
+ * <ErrorBoundary key={currentView} context="Vue Opérations" onReset={() => setCurrentView("dashboard")}>
+ *   <OperationsView … />
  * </ErrorBoundary>
  * ```
  */
@@ -71,6 +85,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   handleGoHome = () => {
     this.setState({ hasError: false, error: null, errorInfo: null, showDetails: false });
+    if (this.props.onReset) {
+      this.props.onReset();
+      return;
+    }
     window.location.href = "/";
   };
 
@@ -83,12 +101,13 @@ export class ErrorBoundary extends React.Component<Props, State> {
       return (
         <ErrorDisplay
           error={this.state.error}
-          context="Erreur dans le cycle de rendu React"
+          context={this.props.context ?? "Erreur dans le cycle de rendu React"}
           showDetails={this.state.showDetails}
           onToggleDetails={this.toggleDetails}
           onRefresh={this.handleReload}
           onGoHome={this.handleGoHome}
-          isModal={false}
+          onClose={this.props.onReset ? this.handleGoHome : undefined}
+          isModal={!!this.props.onReset}
         />
       );
     }

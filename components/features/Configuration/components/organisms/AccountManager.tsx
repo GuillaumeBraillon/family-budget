@@ -172,6 +172,7 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
           <div className="flex gap-3 pt-2">
             {editingAccount && (
               <button
+                aria-label={`Supprimer le compte ${editingAccount.name}`}
                 type="button"
                 onClick={() => setDeleteConfirm({ id: editingAccount.id, name: editingAccount.name })}
                 className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100"
@@ -215,7 +216,7 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
                     beneficiary={owner}
                     onClick={() => handleEditClick(acc)}
                     badge={
-                      acc.isJoint ? <span className="text-[9px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-bold uppercase">Joint</span> : null
+                      acc.isJoint ? <span className="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-bold uppercase">Joint</span> : null
                     }
                   />
                 </SortableRow>

@@ -83,8 +83,9 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
             <div className="flex items-center justify-between p-3 bg-slate-50/50">
               <div className="flex items-center gap-2 flex-1">
                 <button
+                  aria-label={`${expandedCat === cat.id ? "Replier" : "Déplier"} la catégorie ${cat.name}`}
                   onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
-                  className="text-slate-400 hover:text-slate-600 transition-colors"
+                  className="text-slate-500 hover:text-slate-600 transition-colors"
                 >
                   {expandedCat === cat.id ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                 </button>
@@ -98,20 +99,26 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
                       className="p-1 text-sm border border-indigo-300 rounded bg-white text-slate-900 outline-none ring-2 ring-indigo-100"
                       onKeyDown={(e) => e.key === "Enter" && saveCatName(cat.id)}
                     />
-                    <button onClick={() => saveCatName(cat.id)} className="text-green-600 hover:bg-green-50 p-1 rounded">
+                    <button
+                      aria-label="Enregistrer le nom de la catégorie"
+                      onClick={() => saveCatName(cat.id)}
+                      className="text-green-600 hover:bg-green-50 p-1 rounded"
+                    >
                       <Save size={16} />
                     </button>
-                    <button onClick={() => setEditingCatId(null)} className="text-slate-400 p-1 rounded">
+                    <button aria-label="Annuler la modification" onClick={() => setEditingCatId(null)} className="text-slate-500 p-1 rounded">
                       <X size={16} />
                     </button>
                   </div>
                 ) : (
-                  <span
-                    className="font-semibold text-slate-800 cursor-pointer hover:text-indigo-600 transition-colors"
+                  <button
+                    type="button"
+                    className="font-semibold text-slate-800 cursor-pointer hover:text-indigo-600 transition-colors text-left"
+                    aria-expanded={expandedCat === cat.id}
                     onClick={() => setExpandedCat(expandedCat === cat.id ? null : cat.id)}
                   >
                     {cat.name}
-                  </span>
+                  </button>
                 )}
               </div>
               <div className="flex gap-1">
@@ -120,14 +127,14 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
                     setEditingCatId(cat.id);
                     setTempName(cat.name);
                   }}
-                  className="p-1.5 text-slate-300 hover:text-indigo-600 transition-colors"
+                  className="p-1.5 text-slate-500 hover:text-indigo-600 transition-colors"
                   aria-label={`Modifier la catégorie ${cat.name}`}
                 >
                   <Pencil size={16} />
                 </button>
                 <button
                   onClick={() => setDeleteConfirm({ id: cat.id, name: cat.name })}
-                  className="p-1.5 text-slate-300 hover:text-red-600 transition-colors"
+                  className="p-1.5 text-slate-500 hover:text-red-600 transition-colors"
                   aria-label={`Supprimer la catégorie ${cat.name}`}
                 >
                   <Trash2 size={16} />
@@ -149,10 +156,10 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
                             className="p-1 text-sm border border-indigo-200 rounded w-full bg-white text-slate-900 outline-none"
                             onKeyDown={(e) => e.key === "Enter" && saveSubCat()}
                           />
-                          <button onClick={saveSubCat} className="text-green-600">
+                          <button aria-label="Enregistrer la sous-catégorie" onClick={saveSubCat} className="text-green-600">
                             <Save size={14} />
                           </button>
-                          <button onClick={() => setEditingSubCat(null)} className="text-slate-400">
+                          <button aria-label="Annuler la modification" onClick={() => setEditingSubCat(null)} className="text-slate-500">
                             <X size={14} />
                           </button>
                         </div>
@@ -165,14 +172,14 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
                                 setEditingSubCat({ catId: cat.id, subCatId: sub.id });
                                 setTempSubName(sub.name);
                               }}
-                              className="text-slate-300 hover:text-indigo-500"
+                              className="text-slate-500 hover:text-indigo-500"
                               aria-label={`Modifier la sous-catégorie ${sub.name}`}
                             >
                               <Pencil size={14} />
                             </button>
                             <button
                               onClick={() => removeSubCat(cat.id, sub.id)}
-                              className="text-slate-300 hover:text-red-500"
+                              className="text-slate-500 hover:text-red-500"
                               aria-label={`Supprimer la sous-catégorie ${sub.name}`}
                             >
                               <X size={14} />
@@ -192,6 +199,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
                       onKeyDown={(e) => e.key === "Enter" && addSubCat(cat.id)}
                     />
                     <button
+                      aria-label="Ajouter une sous-catégorie"
                       onClick={() => addSubCat(cat.id)}
                       className={`${isIncome ? "text-emerald-600 hover:bg-emerald-50" : "text-indigo-600 hover:bg-indigo-50"} p-1.5 rounded transition-colors`}
                       title="Ajouter"
@@ -204,7 +212,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
             )}
           </div>
         ))}
-        {currentList.length === 0 && <div className="p-8 text-center text-slate-400 italic text-sm">Aucune catégorie définie.</div>}
+        {currentList.length === 0 && <div className="p-8 text-center text-slate-500 italic text-sm">Aucune catégorie définie.</div>}
       </div>
     </div>
   );

@@ -12,41 +12,9 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <title>Budget familiale - Dashboard</title>
-    <style>
-      :root {
-        color-scheme: light;
-      }
-      body {
-        font-family: "Inter", sans-serif;
-        background-color: #f8fafc;
-        /* Prevent pull-to-refresh on mobile which feels web-like */
-        overscroll-behavior-y: none;
-      }
-      /* Force input text color to be dark, ensuring visibility on Android Dark Mode */
-      input,
-      select,
-      textarea {
-        color: #0f172a !important; /* slate-900 */
-      }
-      /* Specific override for placeholders to ensure they are visible but distinct */
-      ::placeholder {
-        color: #94a3b8 !important; /* slate-400 */
-        opacity: 1;
-      }
-    </style>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
-    <script>
-      // Enregistrement manuel du Service Worker pour PWA
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker
-            .register("/sw.js")
-            .catch((err) => console.warn("Enregistrement du service worker impossible :", err));
-        });
-      }
-    </script>
   </body>
 </html>

@@ -30,42 +30,31 @@ import { toLocalISODate } from "../services/dateUtils";
  * };
  * ```
  */
+/** Caractères qui font interpréter une cellule comme une formule par Excel, LibreOffice ou Google Sheets. */
+const FORMULA_TRIGGER = /^[=+\-@\t\r]/;
+
+/**
+ * Échappe un champ TEXTE pour CSV (RFC 4180) et neutralise l'injection de formules.
+ *
+ * Le champ est toujours entouré de guillemets, les guillemets internes sont doublés. Une valeur
+ * qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est préfixée d'une
+ * apostrophe : sans cela, un libellé comme `=HYPERLINK("…")` serait exécuté à l'ouverture du
+ * fichier dans un tableur. Les montants ne passent pas par cette fonction (`formatNumberFr`)
+ * et restent des nombres.
+ */
+export const escapeCsv = (str: string): string => {
+  const value = (str || "").toString();
+  const neutralized = FORMULA_TRIGGER.test(value) ? `'${value}` : value;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+};
+
+/**
+ * Formate un nombre au format français pour CSV : virgule décimale, sans séparateur de milliers
+ * (`formatNumberFr(1234.56)` → `"1234,56"`).
+ */
+export const formatNumberFr = (num: number, decimals: number = 2): string => num.toFixed(decimals).replace(".", ",");
+
 export const useCsvExport = () => {
-  /**
-   * Formate un nombre au format français pour CSV (Google Sheets).
-   *
-   * @param {number} num - Nombre à formater
-   * @param {number} decimals - Nombre de décimales (défaut: 2)
-   * @returns {string} Nombre formaté avec "," comme séparateur décimal et sans espace pour les milliers
-   *
-   * @example
-   * ```tsx
-   * formatNumberFr(1234.56) // "1234,56"
-   * formatNumberFr(1000) // "1000,00"
-   * ```
-   */
-  const formatNumberFr = (num: number, decimals: number = 2): string => {
-    // Arrondir à N décimales et remplacer le point par une virgule
-    return num.toFixed(decimals).replace(".", ",");
-  };
-
-  /**
-   * Échappe une chaîne pour CSV selon RFC 4180.
-   *
-   * @param {string} str - Chaîne à échapper
-   * @returns {string} Chaîne échappée entre guillemets si nécessaire
-   */
-  const escapeCsv = (str: string): string => {
-    const value = (str || "").toString();
-    // Échapper les guillemets doubles en les doublant
-    const escaped = value.replace(/"/g, '""');
-    // Entourer de guillemets si contient des caractères spéciaux
-    if (escaped.includes(";") || escaped.includes("\n") || escaped.includes('"')) {
-      return `"${escaped}"`;
-    }
-    return `"${escaped}"`;
-  };
-
   /**
    * Génère et télécharge un fichier CSV.
    *

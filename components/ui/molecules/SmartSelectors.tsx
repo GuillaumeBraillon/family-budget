@@ -2,6 +2,7 @@ import React from "react";
 import { CreditCard, User, Briefcase } from "lucide-react";
 import { SelectInput } from "./FormInputs";
 import { Account, Person, AccountType, Project } from "../../../types";
+import { formatCurrency } from "../../../services/currencyFormat";
 
 interface AccountSelectorProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "children"> {
   accounts: Account[];
@@ -29,7 +30,7 @@ export const AccountSelector: React.FC<AccountSelectorProps> = ({
       {filteredAccounts.length === 0 && <option value="">Aucun compte disponible</option>}
       {filteredAccounts.map((a) => (
         <option key={a.id} value={a.id}>
-          {a.name} {showBalance ? `(${a.currentBalance.toFixed(2)}€)` : ""}
+          {a.name} {showBalance ? `(${formatCurrency(a.currentBalance)})` : ""}
         </option>
       ))}
     </SelectInput>

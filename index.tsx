@@ -23,3 +23,11 @@ root.render(
     </ErrorBoundary>
   </React.StrictMode>
 );
+
+// Service worker de la PWA (public/sw.js). Enregistré ici plutôt que dans un script inline
+// d'index.html, pour que la Content-Security-Policy (vercel.json) puisse interdire tout script inline.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch((err) => console.warn("Enregistrement du service worker impossible :", err));
+  });
+}

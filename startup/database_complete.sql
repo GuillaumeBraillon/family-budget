@@ -1,7 +1,7 @@
 -- =====================================================
 -- SCHÉMA COMPLET - FAMILY BUDGET
 -- Base de données PostgreSQL pour Supabase
--- Version: 2.18.0
+-- Version: 2.19.0
 -- Date: 2026-12-08
 -- =====================================================
 --
@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS public.accounts (
   id text PRIMARY KEY,
   name text NOT NULL,
   owner_id text NOT NULL CONSTRAINT accounts_owner_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
-  current_balance numeric DEFAULT 0,
+  current_balance numeric(12,2) DEFAULT 0,
   bank_name text,
   is_joint boolean DEFAULT false,
   type public.account_type NOT NULL
@@ -95,15 +95,15 @@ CREATE TABLE IF NOT EXISTS public.authorized_users (
 -- production mais ne sont plus lus par l'application.
 CREATE TABLE IF NOT EXISTS public.app_settings (
   id text PRIMARY KEY,
-  monthly_envelope numeric DEFAULT 2000,
+  monthly_envelope numeric(12,2) DEFAULT 2000,
   period_value integer DEFAULT 4 CONSTRAINT check_period_value_positive CHECK (period_value > 0),
   period_type public.period_type NOT NULL,
   carryover_strategy text DEFAULT 'NEXT_PERIOD' NOT NULL CHECK (carryover_strategy IN ('NEXT_PERIOD', 'SPREAD_REMAINING')),
   operations_sorting text[] DEFAULT '{}' NOT NULL,
   accounts_sorting text[] DEFAULT '{}' NOT NULL,
   budget_mode text DEFAULT 'ENVELOPE' NOT NULL CHECK (budget_mode IN ('ENVELOPE', 'PERSONAL')),
-  personal_budget_amount numeric DEFAULT 350 NOT NULL CHECK (personal_budget_amount >= 0),
-  family_variable_budget numeric DEFAULT 0 NOT NULL CHECK (family_variable_budget >= 0)
+  personal_budget_amount numeric(12,2) DEFAULT 350 NOT NULL CHECK (personal_budget_amount >= 0),
+  family_variable_budget numeric(12,2) DEFAULT 0 NOT NULL CHECK (family_variable_budget >= 0)
 );
 
 -- Table: saved_labels
@@ -126,7 +126,7 @@ CREATE TABLE IF NOT EXISTS public.saved_labels (
 CREATE TABLE IF NOT EXISTS public.expense_configs (
   id text PRIMARY KEY,
   label text NOT NULL,
-  amount numeric NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
+  amount numeric(12,2) NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
   category text NOT NULL,
   sub_category text,
   beneficiary_id text NOT NULL CONSTRAINT expense_configs_beneficiary_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS public.expense_configs (
 CREATE TABLE IF NOT EXISTS public.income_configs (
   id text PRIMARY KEY,
   label text NOT NULL,
-  amount numeric NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
+  amount numeric(12,2) NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
   account_id text NOT NULL CONSTRAINT income_configs_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
   day_of_month integer NOT NULL CONSTRAINT check_day_of_month_valid CHECK (day_of_month >= 1 AND day_of_month <= 31),
   category text NOT NULL,
@@ -171,7 +171,7 @@ CREATE TABLE IF NOT EXISTS public.projects (
 -- Contraintes de montant et de libellé : section 3.3.
 CREATE TABLE IF NOT EXISTS public.paid_items (
   instance_id text PRIMARY KEY,
-  amount numeric NOT NULL,
+  amount numeric(12,2) NOT NULL,
   payment_date date NOT NULL,
   account_id text NOT NULL CONSTRAINT paid_items_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
   label text NOT NULL,
@@ -194,7 +194,7 @@ CREATE TABLE IF NOT EXISTS public.paid_item_beneficiaries (
   id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
   paid_item_instance_id text NOT NULL CONSTRAINT paid_item_beneficiaries_paid_item_instance_id_fkey REFERENCES public.paid_items(instance_id) ON DELETE CASCADE,
   beneficiary_id text NOT NULL CONSTRAINT paid_item_beneficiaries_beneficiary_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
-  amount numeric NOT NULL CHECK (amount > 0),
+  amount numeric(12,2) NOT NULL CHECK (amount > 0),
   created_at timestamptz DEFAULT now(),
   CONSTRAINT unique_paid_item_beneficiary UNIQUE (paid_item_instance_id, beneficiary_id)
 );
@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS public.transfers (
   id text PRIMARY KEY,
   date date NOT NULL,
   label text NOT NULL,
-  amount numeric NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
+  amount numeric(12,2) NOT NULL CONSTRAINT check_amount_positive CHECK (amount > 0),
   source_account_id text NOT NULL CONSTRAINT transfers_source_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
   destination_account_id text NOT NULL CONSTRAINT transfers_destination_account_id_fkey REFERENCES public.accounts(id) ON DELETE RESTRICT,
   created_at timestamptz DEFAULT now(),
@@ -1078,6 +1078,53 @@ ANALYZE projects;
 -- NOTES D'IMPLÉMENTATION
 -- =====================================
 
+
+-- =====================================
+-- 3.5 MONTANTS AU CENTIME
+-- =====================================
+-- Identique à la migration 20261208230000_money_two_decimals.sql (audit P1-8).
+-- Sur une installation neuve, les colonnes de la section 1 sont déjà en numeric(12,2) ;
+-- ce bloc met à niveau une base créée avec une version antérieure. Il échoue sans rien
+-- modifier si une valeur existante a plus de deux décimales.
+
+DO $$
+DECLARE
+	v_check record;
+	v_count bigint;
+BEGIN
+	FOR v_check IN
+		SELECT * FROM (VALUES
+			('accounts', 'current_balance'),
+			('app_settings', 'monthly_envelope'),
+			('app_settings', 'personal_budget_amount'),
+			('app_settings', 'family_variable_budget'),
+			('expense_configs', 'amount'),
+			('income_configs', 'amount'),
+			('paid_items', 'amount'),
+			('paid_item_beneficiaries', 'amount'),
+			('transfers', 'amount')
+		) AS t(table_name, column_name)
+	LOOP
+		EXECUTE format('SELECT count(*) FROM public.%I WHERE %I <> round(%I, 2)', v_check.table_name, v_check.column_name, v_check.column_name)
+			INTO v_count;
+		IF v_count > 0 THEN
+			RAISE EXCEPTION '%.%: % valeur(s) avec plus de deux décimales, à corriger avant cette migration', v_check.table_name, v_check.column_name, v_count;
+		END IF;
+	END LOOP;
+END;
+$$;
+
+ALTER TABLE public.accounts ALTER COLUMN current_balance TYPE numeric(12,2);
+ALTER TABLE public.app_settings
+	ALTER COLUMN monthly_envelope TYPE numeric(12,2),
+	ALTER COLUMN personal_budget_amount TYPE numeric(12,2),
+	ALTER COLUMN family_variable_budget TYPE numeric(12,2);
+ALTER TABLE public.expense_configs ALTER COLUMN amount TYPE numeric(12,2);
+ALTER TABLE public.income_configs ALTER COLUMN amount TYPE numeric(12,2);
+ALTER TABLE public.paid_items ALTER COLUMN amount TYPE numeric(12,2);
+ALTER TABLE public.paid_item_beneficiaries ALTER COLUMN amount TYPE numeric(12,2);
+ALTER TABLE public.transfers ALTER COLUMN amount TYPE numeric(12,2);
+
 /*
 DÉPLOIEMENT :
 
@@ -1109,7 +1156,7 @@ DÉPLOIEMENT :
 MIGRATIONS FUTURES :
 
 Ce schéma reproduit la production au 2026-12-08 (export du schéma public) et intègre
-toutes les migrations de supabase/migrations/ jusqu'à 20261208213138_data_integrity.sql.
+toutes les migrations de supabase/migrations/ jusqu'à 20261208230000_money_two_decimals.sql.
 Il a été testé sur PostgreSQL 17 (installation neuve, puis rejoué une seconde fois).
 Hors de ce script : les triggers éventuels sur auth.users (schéma géré par Supabase) et la
 configuration Auth (provider Google seul, provider Email désactivé).

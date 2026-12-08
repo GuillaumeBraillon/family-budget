@@ -18,7 +18,6 @@
  * - components/ui : Composants atomiques réutilisables
  */
 import React, { useState, useRef } from "react";
-import { useError } from "../../../../contexts/ErrorContext";
 import { Save, TrendingUp, Calendar, Trash2, ArrowRightLeft, ArrowDown } from "lucide-react";
 import { Transfer, Account, SavedLabel } from "../../../../types";
 import { TextInput, AmountInput, SearchableTextInput } from "../../../ui/molecules/FormInputs";
@@ -29,14 +28,15 @@ import { ValidationErrorBlock } from "../../../ui/atoms/ValidationErrorBlock";
 import { useValidationScroll } from "../../../../hooks/useValidationScroll";
 import { useTransferForm } from "../../../../hooks/transfers/useTransferForm";
 import { AdvancedOptionsAccordion } from "../../../ui/molecules/AdvancedOptionsAccordion";
+import type { ActionResult } from "../../../../hooks/budget/actionResult";
 
 interface TransferFormProps {
   isOpen: boolean;
   onClose: () => void;
   accounts: Account[];
   savedLabels?: SavedLabel[];
-  onUpsertTransfer: (t: Transfer) => void;
-  onDeleteTransfer?: (id: string) => void;
+  onUpsertTransfer: (t: Transfer) => Promise<ActionResult>;
+  onDeleteTransfer?: (id: string) => Promise<ActionResult>;
   defaultDate: string;
   editingTransfer?: Transfer | null;
 }
@@ -84,8 +84,6 @@ export const TransferForm: React.FC<TransferFormProps> = ({
   defaultDate,
   editingTransfer,
 }) => {
-  const { showError } = useError();
-
   // --- HOOKS SPÉCIALISÉS (LOGIQUE DÉLÉGUÉE) ---
 
   const form = useTransferForm({
@@ -105,27 +103,20 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
   // --- HANDLERS ---
 
+  // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, l'action affiche
+  // l'erreur et la saisie est conservée.
   const handleFormSubmit = async () => {
-    try {
-      const result = form.handleSubmit(onClose);
-      if (!result) return;
-      await onUpsertTransfer(result);
-    } catch (err) {
-      showError(err as Error, "Sauvegarde de virement");
-    }
+    const transfer = form.handleSubmit(() => undefined);
+    if (!transfer) return;
+    const saved = await onUpsertTransfer(transfer);
+    if (saved.ok) onClose();
   };
 
   const handleDelete = async () => {
-    try {
-      if (editingTransfer && onDeleteTransfer) {
-        await onDeleteTransfer(editingTransfer.id);
-        setShowDeleteConfirm(false);
-        onClose();
-      }
-    } catch (err) {
-      showError(err as Error, "Suppression de virement");
-      setShowDeleteConfirm(false);
-    }
+    if (!editingTransfer || !onDeleteTransfer) return;
+    const deleted = await onDeleteTransfer(editingTransfer.id);
+    setShowDeleteConfirm(false);
+    if (deleted.ok) onClose();
   };
 
   // --- MODALE DE CONFIRMATION SUPPRESSION ---
@@ -176,7 +167,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
                   showBalance
                 />
                 <div className="flex justify-center -my-1.5 relative z-10">
-                  <div className="bg-white p-1 rounded-full border border-slate-200 text-slate-400">
+                  <div className="bg-white p-1 rounded-full border border-slate-200 text-slate-500">
                     <ArrowDown size={14} />
                   </div>
                 </div>
@@ -206,8 +197,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
         <AdvancedOptionsAccordion isOpen={showAdvanced} onToggle={setShowAdvanced}>
           {/* Toggle Intérêts/Ajustement */}
-          <div
-            onClick={() => form.setIsInterest(!form.isInterest)}
+          <label
             className={`cursor-pointer px-3 py-2.5 rounded-lg border transition-all flex items-center gap-3 ${
               form.isInterest ? "bg-emerald-50 border-emerald-200" : "bg-white border-transparent hover:border-slate-200"
             }`}
@@ -218,19 +208,20 @@ export const TransferForm: React.FC<TransferFormProps> = ({
             <div className="flex-1">
               <span className={`text-xs font-bold block ${form.isInterest ? "text-emerald-800" : "text-slate-600"}`}>Intérêts ou Ajustement Exceptionnel</span>
               {form.isInterest && (
-                <span className="text-[10px] text-emerald-600 leading-none">
+                <span className="text-[11px] text-emerald-600 leading-none">
                   Ce mouvement représente des intérêts bancaires ou un ajustement manuel du solde.
                 </span>
               )}
             </div>
-            <input type="checkbox" checked={form.isInterest} onChange={() => {}} className="pointer-events-none" />
-          </div>
+            <input type="checkbox" checked={form.isInterest} onChange={() => form.setIsInterest(!form.isInterest)} />
+          </label>
         </AdvancedOptionsAccordion>
 
         {/* Boutons d'action */}
         <div className="flex gap-2.5 pt-3 border-t border-slate-100">
           {editingTransfer && onDeleteTransfer && (
             <button
+              aria-label="Supprimer le virement"
               type="button"
               onClick={() => setShowDeleteConfirm(true)}
               className="px-3 py-2 bg-red-50 text-red-600 rounded-xl font-bold hover:bg-red-100 transition-colors"

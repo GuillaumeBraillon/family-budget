@@ -15,7 +15,7 @@ export const MobileTooltip: React.FC<MobileTooltipProps> = ({
   text,
   icon,
   iconSize = 14,
-  iconClassName = "text-slate-300 hover:text-indigo-500",
+  iconClassName = "text-slate-500 hover:text-indigo-500",
   widthClass = "w-56",
   ariaLabel = "Afficher les détails",
 }) => {
@@ -96,6 +96,7 @@ export const MobileTooltip: React.FC<MobileTooltipProps> = ({
         createPortal(
           <div className="relative z-[9999]">
             <div
+              role="presentation"
               className="fixed inset-0 cursor-default"
               onClick={(e) => {
                 e.stopPropagation();
@@ -104,8 +105,9 @@ export const MobileTooltip: React.FC<MobileTooltipProps> = ({
             />
 
             <div
+              role="presentation"
               ref={tooltipRef}
-              className={`fixed ${widthClass} p-2 bg-white border border-slate-300 text-slate-800 text-[10px] rounded-lg shadow-xl animate-in zoom-in-95 fade-in duration-200 normal-case font-normal tracking-normal text-left`}
+              className={`fixed ${widthClass} p-2 bg-white border border-slate-300 text-slate-800 text-[11px] rounded-lg shadow-xl animate-in zoom-in-95 fade-in duration-200 normal-case font-normal tracking-normal text-left`}
               style={{
                 top: placement === "top" ? position.top - 6 : position.top + 26,
                 left: currentLeft,

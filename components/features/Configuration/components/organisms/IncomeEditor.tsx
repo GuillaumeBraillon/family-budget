@@ -295,7 +295,7 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
                   <label htmlFor="salary" className="text-sm font-bold text-slate-800 cursor-pointer flex items-center gap-2">
                     <Briefcase size={14} /> Revenu Structurel / Salaire
                   </label>
-                  <span className="text-[10px] text-slate-500 leading-tight">
+                  <span className="text-[11px] text-slate-500 leading-tight">
                     Finance le budget mensuel global. Exclu des statistiques "Revenus" de la période pour ne pas fausser le reste à vivre.
                   </span>
                 </div>
@@ -316,7 +316,7 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
                   <label htmlFor="extra" className="text-sm font-bold text-slate-800 cursor-pointer">
                     Revenu Exceptionnel / Temporaire
                   </label>
-                  <span className="text-[10px] text-slate-500 leading-tight">Revenu ponctuel qui ne se reproduira pas indéfiniment.</span>
+                  <span className="text-[11px] text-slate-500 leading-tight">Revenu ponctuel qui ne se reproduira pas indéfiniment.</span>
                 </div>
               </div>
 
@@ -352,9 +352,12 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
                     </div>
                     {durationMode === "duration" ? (
                       <div>
-                        <label className="text-xs font-medium text-slate-500 uppercase block mb-1">Durée (Mois)</label>
+                        <label htmlFor="income-rule-duration" className="text-xs font-medium text-slate-500 uppercase block mb-1">
+                          Durée (Mois)
+                        </label>
                         <div className="flex items-center gap-2">
                           <input
+                            id="income-rule-duration"
                             type="number"
                             min="1"
                             value={durationMonths}
@@ -385,7 +388,12 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
 
           <div className="flex gap-3 pt-2">
             {editingId && (
-              <button type="button" onClick={() => setShowDeleteConfirm(true)} className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100">
+              <button
+                aria-label="Supprimer la règle de revenu"
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100"
+              >
                 <Trash2 size={20} />
               </button>
             )}
@@ -417,8 +425,8 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
               onClick={() => handleEdit(inc)}
               badge={
                 <div className="flex gap-1">
-                  {inc.isSalary && <span className="text-[9px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold uppercase">Salaire</span>}
-                  {inc.isExtra && <span className="text-[9px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Temp</span>}
+                  {inc.isSalary && <span className="text-[11px] bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded font-bold uppercase">Salaire</span>}
+                  {inc.isExtra && <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Temp</span>}
                 </div>
               }
             />

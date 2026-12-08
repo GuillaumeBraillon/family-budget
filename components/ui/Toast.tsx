@@ -32,10 +32,17 @@ export const Toast: React.FC<ToastProps> = ({ type, message, onClose, duration =
   };
 
   return (
-    <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg animate-in fade-in slide-in-from-top-2 ${styles[type]}`} onClick={onClose}>
-      <div className="flex items-center gap-2">
-        {icons[type]}
-        <span className="font-medium">{message}</span>
+    <div
+      role="status"
+      aria-live="polite"
+      className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg animate-in fade-in slide-in-from-top-2 ${styles[type]}`}
+    >
+      {/* Clic pour fermer (le message disparaît aussi seul après quelques secondes) */}
+      <div role="presentation" onClick={onClose}>
+        <div className="flex items-center gap-2">
+          {icons[type]}
+          <span className="font-medium">{message}</span>
+        </div>
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ export const WeekSelector: React.FC<WeekSelectorProps> = ({ weeks, activeWeek, o
             {/* Badge Contextuel */}
             {showBadge && count > 0 && (
               <div
-                className={`absolute -top-1 -right-1 h-4 min-w-[16px] px-1 rounded-full flex items-center justify-center text-[9px] font-black shadow-sm animate-in zoom-in duration-300 gap-0.5 ${
+                className={`absolute -top-1 -right-1 h-[18px] min-w-[18px] px-1 leading-none rounded-full flex items-center justify-center text-[11px] font-black shadow-sm animate-in zoom-in duration-300 gap-0.5 ${
                   isSearching ? "bg-indigo-500 text-white" : isActive ? "bg-rose-500 text-white" : "bg-rose-400 text-white"
                 }`}
               >

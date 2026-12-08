@@ -39,7 +39,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placehold
       <div ref={containerRef} className="w-full md:w-auto md:flex-1 md:max-w-xs animate-in fade-in slide-in-from-right-2 duration-200">
         <div className="relative group">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <Search size={18} className="text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
+            <Search size={18} className="text-slate-500 group-focus-within:text-indigo-500 transition-colors" />
           </div>
           <input
             ref={inputRef}
@@ -51,11 +51,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placehold
           />
           {value && (
             <button
+              aria-label="Effacer la recherche"
               onClick={() => {
                 onChange("");
                 setIsOpen(false);
               }}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer animate-in fade-in zoom-in duration-200"
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-600 cursor-pointer animate-in fade-in zoom-in duration-200"
             >
               <X size={16} />
             </button>
@@ -68,11 +69,12 @@ export const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placehold
   // Si fermé, afficher juste l'icône
   return (
     <button
+      aria-label="Rechercher"
       onClick={() => setIsOpen(true)}
       className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-indigo-300 transition-all shadow-sm flex items-center justify-center shrink-0"
       title="Rechercher"
     >
-      <Search size={18} className="text-slate-400" />
+      <Search size={18} className="text-slate-500" />
     </button>
   );
 };

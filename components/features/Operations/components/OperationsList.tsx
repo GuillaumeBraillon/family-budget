@@ -7,6 +7,7 @@ import { ExportCsvButton } from "../../../ui/atoms/ExportCsvButton";
 import { ShoppingBag, CalendarClock, Plus, Briefcase } from "lucide-react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface OperationsListProps {
   items: PlannedItem[];
@@ -35,11 +36,6 @@ export const OperationsList: React.FC<OperationsListProps> = ({
   isAdmin,
   projects = [],
 }) => {
-  const numberFormatter = new Intl.NumberFormat("fr-FR", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
@@ -82,10 +78,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
     return fullDate.charAt(0).toUpperCase() + fullDate.slice(1);
   };
 
-  const formatSignedAmount = (amount: number) => {
-    const sign = amount > 0 ? "+" : amount < 0 ? "-" : "";
-    return `${sign}${numberFormatter.format(Math.abs(amount))} €`;
-  };
+  const formatSignedAmount = (amount: number) => formatCurrency(amount, { sign: "always" });
 
   const dailyGroups = Array.from(
     items.reduce((acc, item) => {
@@ -123,7 +116,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
         ? item.beneficiaryAmounts
             .map((ba) => {
               const p = people.find((p) => p.id === ba.beneficiaryId);
-              return p ? `${p.name} (${ba.amount.toFixed(2)}€)` : null;
+              return p ? `${p.name} (${formatCurrency(ba.amount)})` : null;
             })
             .filter(Boolean)
             .join(" • ")
@@ -152,22 +145,22 @@ export const OperationsList: React.FC<OperationsListProps> = ({
         badge={
           <div className="flex gap-1 items-center">
             {isVariable ? (
-              <span className="text-[9px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+              <span className="text-[11px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
                 <ShoppingBag size={10} /> Variable
               </span>
             ) : (
-              <span className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+              <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
                 <CalendarClock size={10} /> Récurrent
               </span>
             )}
             {item.isSalary && (
-              <span className="text-[9px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+              <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
                 <Briefcase size={10} /> Salaire
               </span>
             )}
             {item.projectId && (
               <span
-                className="text-[9px] bg-violet-50 text-violet-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1 max-w-[120px]"
+                className="text-[11px] bg-violet-50 text-violet-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1 max-w-[120px]"
                 title={projectName}
               >
                 <Briefcase size={10} />
@@ -177,14 +170,14 @@ export const OperationsList: React.FC<OperationsListProps> = ({
             {item.isExtra &&
               (progress ? (
                 <span
-                  className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${
+                  className={`text-[11px] px-1.5 py-0.5 rounded font-bold uppercase ${
                     progress.isLast ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
                   }`}
                 >
                   Temp {progress.text}
                 </span>
               ) : (
-                <span className="text-[9px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">EXTRA</span>
+                <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">EXTRA</span>
               ))}
           </div>
         }
@@ -233,7 +226,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
       {items.length > 0 && isAdmin && (
         <button
           onClick={onAddClick}
-          className="w-full py-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-400 font-bold text-sm flex items-center justify-center gap-2 hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50 transition-all active:scale-95"
+          className="w-full py-4 border-2 border-dashed border-slate-200 rounded-2xl text-slate-500 font-bold text-sm flex items-center justify-center gap-2 hover:border-indigo-300 hover:text-indigo-600 hover:bg-indigo-50 transition-all active:scale-95"
         >
           <Plus size={18} /> Nouvelle opération
         </button>

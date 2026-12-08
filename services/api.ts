@@ -81,6 +81,7 @@ export const fetchInitialData = async () => {
     savedLabelsRes,
     authUsersRes,
     projectsRes,
+    beneficiariesRes,
   ] = await Promise.all([
     supabase.from("people").select("id, name, is_child, display_order"),
     supabase.from("accounts").select("id, name, type, owner_id, current_balance, bank_name, is_joint").order("id", { ascending: true }),
@@ -119,6 +120,15 @@ export const fetchInitialData = async () => {
       .select("email, name, avatar_url, is_allowed, added_at, added_by, last_login_at, notes, is_admin")
       .order("added_at", { ascending: false }),
     supabase.from("projects").select("id, name, is_archived, created_at").order("name", { ascending: true }),
+    // Ventilations : chargées en parallèle (elles étaient lues après les autres tables, un aller-retour
+    // de plus au démarrage). Une ventilation n'existe que pour un pointage existant (clé étrangère).
+    fetchAllRows<DbPaidItemBeneficiary>((from, to) =>
+      supabase
+        .from("paid_item_beneficiaries")
+        .select("id, paid_item_instance_id, beneficiary_id, amount, created_at")
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
   ]);
 
   const responses = [
@@ -134,6 +144,7 @@ export const fetchInitialData = async () => {
     savedLabelsRes,
     authUsersRes,
     projectsRes,
+    beneficiariesRes,
   ];
   const errors = responses.map((r) => r.error).filter((e) => e !== null);
 
@@ -153,23 +164,7 @@ export const fetchInitialData = async () => {
   const authorizedUsers = (authUsersRes.data || []).map(mappers.mapDbAuthorizedUser);
   const projects = (projectsRes.data || []).map(mappers.mapDbProject);
 
-  const paidItemInstanceIds = Array.from(new Set((paidItemsRes.data || []).map((item: DbPaidItem) => item.instance_id)));
-  let paidItemBeneficiariesData: DbPaidItemBeneficiary[] = [];
-  if (paidItemInstanceIds.length > 0) {
-    const { data: beneficiaryData, error: beneficiaryError } = await fetchAllRows<DbPaidItemBeneficiary>((from, to) =>
-      supabase
-        .from("paid_item_beneficiaries")
-        .select("id, paid_item_instance_id, beneficiary_id, amount, created_at")
-        .order("id", { ascending: true })
-        .range(from, to)
-    );
-
-    if (beneficiaryError) {
-      throw new Error(beneficiaryError.message || "Erreur lors du chargement de la ventilation des bénéficiaires");
-    }
-
-    paidItemBeneficiariesData = beneficiaryData || [];
-  }
+  const paidItemBeneficiariesData: DbPaidItemBeneficiary[] = beneficiariesRes.data || [];
 
   const beneficiaryAmountsByInstance: Record<string, BeneficiaryAmount[]> = {};
   paidItemBeneficiariesData.forEach((beneficiaryAmount: DbPaidItemBeneficiary) => {

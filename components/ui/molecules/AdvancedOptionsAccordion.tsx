@@ -91,12 +91,12 @@ export const AdvancedOptionsAccordion: React.FC<AdvancedOptionsAccordionProps> =
           </div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-bold text-slate-700">Options Avancées</span>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isOpen ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-500"}`}>
+            <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${isOpen ? "bg-indigo-100 text-indigo-700" : "bg-slate-200 text-slate-500"}`}>
               {isOpen ? "Affichées" : "Masquées"}
             </span>
           </div>
         </div>
-        <div className="text-slate-400 group-hover:text-slate-600 transition-colors">{isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</div>
+        <div className="text-slate-500 group-hover:text-slate-600 transition-colors">{isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}</div>
       </button>
 
       {/* Contenu repliable */}

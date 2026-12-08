@@ -205,9 +205,10 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           )}
 
           <button
+            aria-label={isDefaultFilters ? "Filtres déjà par défaut" : "Réinitialiser aux filtres par défaut"}
             onClick={clear}
             disabled={isDefaultFilters}
-            className={`h-7 px-2.5 rounded-lg border text-[10px] font-black uppercase transition-colors flex items-center gap-1 sm:h-[30px] sm:px-3 ${
+            className={`h-7 px-2.5 rounded-lg border text-[11px] font-black uppercase transition-colors flex items-center gap-1 sm:h-[30px] sm:px-3 ${
               isDefaultFilters
                 ? "border-slate-200 bg-slate-50 text-slate-300 cursor-not-allowed"
                 : "border-rose-100 bg-rose-50 text-rose-500 hover:text-rose-700 hover:border-rose-200 cursor-pointer"
@@ -242,7 +243,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         {/* FILTRES SECONDAIRES (repliables) */}
         {(showAllFilters || hasActiveSecondary) && (
           <div className="flex flex-wrap items-center gap-1.5 bg-slate-50 rounded-xl border border-slate-100 p-1 animate-in slide-in-from-top-1 duration-200 sm:gap-2 sm:p-1.5">
-            {showAllFilters && <span className="text-[9px] font-bold text-slate-500 uppercase mr-1">Avancé :</span>}
+            {showAllFilters && <span className="text-[11px] font-bold text-slate-500 uppercase mr-1">Avancé :</span>}
 
             {!hiddenFilters.includes("beneficiaries") && (showAllFilters || visualBenIds.length < benOptions.length) && (
               <FilterDropdown

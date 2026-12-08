@@ -26,7 +26,7 @@ export const UnauthorizedView: React.FC<UnauthorizedViewProps> = ({ userEmail, o
 
         <div className="bg-slate-50 p-4 rounded-lg mb-6 border border-slate-200">
           <div className="flex items-start gap-3 text-left">
-            <Mail size={18} className="text-slate-400 mt-1 flex-shrink-0" />
+            <Mail size={18} className="text-slate-500 mt-1 flex-shrink-0" />
             <div className="text-sm text-slate-600">
               <p className="font-medium text-slate-900 mb-1">Comment obtenir l'accès ?</p>
               <p>Contactez l'administrateur de l'application pour qu'il ajoute votre email à la liste des utilisateurs autorisés.</p>

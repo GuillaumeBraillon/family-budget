@@ -12,6 +12,7 @@
  */
 import React from "react";
 import { AlertCircle, ChevronDown, ChevronUp, RefreshCw, Home, X } from "lucide-react";
+import { useDialog } from "../../hooks/ui/useDialog";
 
 interface ErrorDisplayProps {
   error: Error;
@@ -25,26 +26,34 @@ interface ErrorDisplayProps {
 }
 
 export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, context, showDetails, onToggleDetails, onRefresh, onGoHome, onClose, isModal = false }) => {
+  // Fenêtre d'alerte accessible (P2-13) : Échap ferme si une fermeture est possible
+  const { titleId, dialogProps } = useDialog(true, onClose, "alertdialog");
+
   const containerClass = isModal
     ? "fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
     : "fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm";
 
   return (
     <div className={containerClass}>
-      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200">
+      <div
+        {...dialogProps}
+        className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200 focus:outline-none"
+      >
         {/* Header */}
         <div className="bg-gradient-to-br from-rose-50 to-orange-50 border-b border-rose-100 p-6 flex items-start gap-4">
           <div className="bg-rose-100 w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0">
             <AlertCircle size={28} className="text-rose-600" />
           </div>
           <div className="flex-1">
-            <h2 className="text-2xl font-bold text-slate-900 mb-1">Une erreur est survenue</h2>
+            <h2 id={titleId} className="text-2xl font-bold text-slate-900 mb-1">
+              Une erreur est survenue
+            </h2>
             <p className="text-sm text-slate-600">L'application a rencontré un problème inattendu</p>
           </div>
           {onClose && (
             <button
               onClick={onClose}
-              className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-white/50"
+              className="text-slate-500 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-white/50"
               title="Fermer"
               aria-label="Fermer"
             >
@@ -125,6 +134,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, context, show
             <RefreshCw size={18} /> Rafraîchir
           </button>
           <button
+            aria-label="Retour à l'accueil"
             onClick={onGoHome}
             className="py-3 px-4 bg-slate-700 text-white rounded-xl font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
           >

@@ -50,7 +50,7 @@ export const DataList: React.FC<DataListProps> = ({
         {React.Children.count(children) > 0 ? (
           children
         ) : (
-          <div className="p-12 text-center text-slate-400 flex flex-col items-center">
+          <div className="p-12 text-center text-slate-500 flex flex-col items-center">
             <div className="bg-slate-50 p-4 rounded-full mb-3">
               <Calendar size={24} className="text-slate-300" />
             </div>

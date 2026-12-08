@@ -14,6 +14,7 @@ import { OperationsManager } from "./components/organisms/OperationsManager";
 import { UsersManager } from "./components/organisms/UsersManager";
 import { SystemSettings } from "./components/organisms/SystemSettings";
 import { ProjectManager } from "./components/organisms/ProjectManager";
+import type { ActionResult } from "../../../hooks/budget/actionResult";
 
 interface ConfigurationViewProps {
   configs: ExpenseConfig[];
@@ -45,9 +46,9 @@ interface ConfigurationViewProps {
   onAddIncome: (i: IncomeConfig) => void;
   onUpdateIncome: (i: IncomeConfig) => void;
   onDeleteIncome: (id: string) => void;
-  onImportLabels: () => Promise<{ count?: number; error?: unknown }> | void;
-  onImportVirLabels: () => Promise<{ count?: number; error?: unknown }> | void;
-  onToggleUserAuthorization?: (email: string, isAllowed: boolean) => Promise<{ data?: unknown; error?: unknown }> | void;
+  onImportLabels: () => Promise<ActionResult<{ count?: number }>>;
+  onImportVirLabels: () => Promise<ActionResult<{ count?: number }>>;
+  onToggleUserAuthorization?: (email: string, isAllowed: boolean) => Promise<ActionResult<unknown>>;
   onUpdateUserNotes?: (email: string, notes: string) => Promise<{ data?: unknown; error?: unknown }> | void;
   onDeleteUser?: (email: string) => Promise<{ data?: unknown; error?: unknown }> | void;
 }

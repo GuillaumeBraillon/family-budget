@@ -48,7 +48,10 @@ import { SortableRow } from "../../ui/molecules/SortableRow";
 // Imports Feature Components
 import { TransferForm } from "./components/TransferForm";
 import { TransfersKPIs } from "./components/TransfersKPIs";
-import { toLocalISODate } from "../../../services/dateUtils";
+import { toLocalISODate, parseLocalDate } from "../../../services/dateUtils";
+import { formatCurrency } from "../../../services/currencyFormat";
+import type { ActionResult } from "../../../hooks/budget/actionResult";
+import { onActivationKey } from "../../ui/keyboard";
 
 interface TransfersViewProps {
   transfers: Transfer[];
@@ -58,9 +61,9 @@ interface TransfersViewProps {
   settings: AppSettings;
   categories: CategoryDef[];
   savedLabels?: SavedLabel[];
-  onUpsertTransfer: (t: Transfer) => void;
-  onUpsertTransaction: (t: VariableTransaction) => void;
-  onDeleteTransfer: (id: string) => void;
+  onUpsertTransfer: (t: Transfer) => Promise<ActionResult>;
+  onUpsertTransaction: (t: VariableTransaction) => Promise<ActionResult>;
+  onDeleteTransfer: (id: string) => Promise<ActionResult>;
   onUpdateAccountsSorting: (newSorting: string[]) => void;
 }
 
@@ -75,13 +78,17 @@ interface SortableTransferRowProps {
 const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManualSort, getAccountName, onEdit, balanceAfter }) => {
   const content = (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Modifier : ${item.label}`}
       onClick={() => onEdit(item.source === "TRANSFER" ? item.transferData : item.directOpData)}
+      onKeyDown={onActivationKey(() => onEdit(item.source === "TRANSFER" ? item.transferData : item.directOpData))}
       className="p-4 flex items-center gap-4 group transition-all cursor-pointer hover:bg-slate-50 bg-white rounded-xl border border-slate-100 shadow-sm"
     >
       <div className="flex-shrink-0 w-12 text-center flex flex-col items-center justify-center rounded-lg py-1 border bg-slate-50 border-slate-100">
-        <span className="text-sm font-bold block text-slate-700 leading-none">{new Date(item.date).getDate()}</span>
-        <span className="text-[9px] text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5">
-          {new Date(item.date).toLocaleDateString("fr-FR", { month: "short" })}
+        <span className="text-sm font-bold block text-slate-700 leading-none">{parseLocalDate(item.date).getDate()}</span>
+        <span className="text-[11px] text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5">
+          {parseLocalDate(item.date).toLocaleDateString("fr-FR", { month: "short" })}
         </span>
       </div>
 
@@ -91,7 +98,7 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
           {item.source === "TRANSFER" ? (
             <>
               <span className="px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-100 font-medium">{getAccountName(item.sourceAccountId)}</span>
-              <ArrowRight size={12} className="text-slate-400" />
+              <ArrowRight size={12} className="text-slate-500" />
               <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-600 border border-emerald-100 font-medium">
                 {getAccountName(item.destinationAccountId)}
               </span>
@@ -111,9 +118,9 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
       <div className="flex flex-col items-end gap-1">
         <div className={`text-right font-black text-base ${item.amount >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
           {item.amount >= 0 ? "+" : ""}
-          {Math.abs(item.amount).toFixed(2)} €
+          {formatCurrency(item.amount, { sign: "never" })}
         </div>
-        {balanceAfter !== undefined && <div className="text-xs text-slate-400 font-medium">Solde: {balanceAfter.toFixed(2)} €</div>}
+        {balanceAfter !== undefined && <div className="text-xs text-slate-500 font-medium">Solde: {formatCurrency(balanceAfter)}</div>}
       </div>
     </div>
   );
@@ -332,7 +339,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700">Solde actuel</span>
             <span className={`text-lg font-black ${(historyWithBalances.at(-1)?.balanceAfter ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-              {(historyWithBalances.at(-1)?.balanceAfter ?? 0).toFixed(2)} €
+              {formatCurrency(historyWithBalances.at(-1)?.balanceAfter ?? 0)}
             </span>
           </div>
         </div>

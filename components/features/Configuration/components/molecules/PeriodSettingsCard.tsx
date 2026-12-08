@@ -147,11 +147,14 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
               <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
                 <p className="text-xs font-bold text-emerald-900 mb-1">� Répartition</p>
                 <p className="text-sm font-black text-emerald-700">{budgetExample.example}</p>
-                <p className="text-[10px] text-emerald-600 mt-1">{budgetExample.detail}</p>
+                <p className="text-[11px] text-emerald-600 mt-1">{budgetExample.detail}</p>
               </div>
               <div className="pt-2 border-t border-slate-200/60">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-tight">Durée d'une période (Jours)</label>
+                <label htmlFor="period-length-days" className="text-xs font-bold text-slate-700 uppercase tracking-tight">
+                  Durée d'une période (Jours)
+                </label>
                 <input
+                  id="period-length-days"
                   type="number"
                   min="1"
                   max="31"
@@ -174,11 +177,11 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
               <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
                 <p className="text-xs font-bold text-emerald-900 mb-1">� Répartition</p>
                 <p className="text-sm font-black text-emerald-700">{budgetExample.example}</p>
-                <p className="text-[10px] text-emerald-600 mt-1">{budgetExample.detail}</p>
+                <p className="text-[11px] text-emerald-600 mt-1">{budgetExample.detail}</p>
               </div>
               <div className="flex items-start gap-2 bg-amber-50 p-2 rounded-lg border border-amber-100 text-amber-800">
                 <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
-                <p className="text-[10px] leading-tight">
+                <p className="text-[11px] leading-tight">
                   <strong>Attention :</strong> La première et la dernière période du mois peuvent être incomplètes (ex: 2 jours si le mois commence un samedi),
                   ce qui réduira proportionnellement leur budget alloué.
                 </p>
@@ -199,11 +202,14 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
               <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
                 <p className="text-xs font-bold text-emerald-900 mb-1">� Répartition</p>
                 <p className="text-sm font-black text-emerald-700">{budgetExample.example}</p>
-                <p className="text-[10px] text-emerald-600 mt-1">{budgetExample.detail}</p>
+                <p className="text-[11px] text-emerald-600 mt-1">{budgetExample.detail}</p>
               </div>
               <div className="pt-2 border-t border-slate-200/60">
-                <label className="text-xs font-bold text-slate-700 uppercase tracking-tight">Nombre de divisions</label>
+                <label htmlFor="period-divisions" className="text-xs font-bold text-slate-700 uppercase tracking-tight">
+                  Nombre de divisions
+                </label>
                 <input
+                  id="period-divisions"
                   type="number"
                   min="1"
                   max="10"
@@ -231,13 +237,13 @@ const PeriodOption: React.FC<{ active: boolean; onClick: () => void; icon: React
     type="button"
     onClick={onClick}
     className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${
-      active ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm" : "border-slate-100 bg-white text-slate-400 hover:border-slate-200"
+      active ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm" : "border-slate-100 bg-white text-slate-500 hover:border-slate-200"
     }`}
   >
     {icon}
     <div className="text-center">
       <p className="text-[11px] font-bold uppercase tracking-tight">{label}</p>
-      <p className="text-[9px] opacity-75 whitespace-nowrap">{desc}</p>
+      <p className="text-[11px] opacity-75 whitespace-nowrap">{desc}</p>
     </div>
   </button>
 );

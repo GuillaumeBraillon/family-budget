@@ -55,7 +55,7 @@ export const SavingsJointFlowsCard: React.FC<SavingsJointFlowsCardProps> = ({ su
       <CardContent className="p-4 pt-2 flex flex-col gap-5">
         {/* Section Utilisé */}
         <div className="flex flex-col gap-2">
-          <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">{trendLabel}</span>
+          <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">{trendLabel}</span>
           <div className="flex items-center justify-between text-[11px] gap-3">
             <span className="font-bold text-slate-700 truncate">Utilisé</span>
             <span className="font-black text-slate-600 whitespace-nowrap">
@@ -67,7 +67,7 @@ export const SavingsJointFlowsCard: React.FC<SavingsJointFlowsCardProps> = ({ su
 
         {/* Section Reste */}
         <div className="flex flex-col gap-2">
-          <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">Épargne</span>
+          <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Épargne</span>
           <div className="flex items-center justify-between text-[11px] gap-3">
             <span className="font-bold text-slate-700 truncate">Reste</span>
             <span className={`font-black whitespace-nowrap ${netSavingsAmount >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
@@ -80,21 +80,21 @@ export const SavingsJointFlowsCard: React.FC<SavingsJointFlowsCardProps> = ({ su
         {/* Trois pills de valeurs */}
         <div className="grid grid-cols-3 gap-1.5">
           <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center gap-1">
-            <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">Épargné</span>
+            <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Épargné</span>
             <span className="text-sm font-black text-emerald-700">{Math.round(summary.savedAmount)} €</span>
           </div>
           <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center gap-1">
-            <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">Utilisé</span>
+            <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Utilisé</span>
             <span className="text-sm font-black text-rose-700">{Math.round(summary.usedAmount)} €</span>
           </div>
           <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center gap-1">
-            <span className="text-xs uppercase tracking-widest text-slate-400 font-bold">Reste</span>
+            <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Reste</span>
             <span className={`text-sm font-black ${netSavingsAmount >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{Math.round(netSavingsAmount)} €</span>
           </div>
         </div>
 
         {overspendAmount > 0 && (
-          <div className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1.5">
+          <div className="text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1.5">
             Dépassement : +{Math.round(overspendAmount)} € au-delà de l'épargne du mois
           </div>
         )}

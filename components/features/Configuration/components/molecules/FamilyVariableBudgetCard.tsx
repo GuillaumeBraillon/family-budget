@@ -31,9 +31,12 @@ export const FamilyVariableBudgetCard: React.FC<FamilyVariableBudgetCardProps> =
       </div>
 
       <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-2">
-        <label className="text-xs font-bold text-slate-700 uppercase tracking-tight">Montant mensuel</label>
+        <label htmlFor="family-variable-budget-amount" className="text-xs font-bold text-slate-700 uppercase tracking-tight">
+          Montant mensuel
+        </label>
         <div className="relative">
           <input
+            id="family-variable-budget-amount"
             type="number"
             min="0"
             step="10"

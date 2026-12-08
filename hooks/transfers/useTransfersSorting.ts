@@ -1,5 +1,6 @@
 import { CombinedOperation } from "./useTransfersData";
 import { useManualSorting, SortOrder } from "../sorting/useManualSorting";
+import { parseLocalDate } from "../../services/dateUtils";
 
 export type TransferSortKey = "manual" | "date" | "amount" | "label";
 
@@ -18,7 +19,7 @@ export const useTransfersSorting = (accountsSorting: string[] = []) => {
     manualOrderIds: accountsSorting,
     getItemId: (item) => item.id,
     fallbackManualCompare: (a, b) => {
-      const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
+      const dateDiff = parseLocalDate(b.date).getTime() - parseLocalDate(a.date).getTime();
       if (dateDiff !== 0) return dateDiff;
       return (b.createdAt || "").localeCompare(a.createdAt || "");
     },
@@ -30,7 +31,7 @@ export const useTransfersSorting = (accountsSorting: string[] = []) => {
         return a.label.localeCompare(b.label);
       }
 
-      const dateDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
+      const dateDiff = parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime();
       if (dateDiff !== 0) return dateDiff;
       return (a.createdAt || "").localeCompare(b.createdAt || "");
     },

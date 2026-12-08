@@ -7,6 +7,52 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.19.0] - 2026-12-08
+
+### 🔒 Sécurité
+
+- **En-têtes HTTP** : nouveau `vercel.json` avec une Content Security Policy (scripts et styles de l'application seulement, connexions limitées à Supabase, avatars Google autorisés, `frame-ancestors 'none'`), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` et `Permissions-Policy`. Le cache d'un an ne s'applique qu'à `/assets/` ; `sw.js` n'est jamais mis en cache. `index.html` ne contient plus de script ni de style inline (le service worker est enregistré dans `index.tsx`). Vérifié dans Chrome sur la page de connexion : aucune violation.
+- **Vues réservées aux administrateurs** : Virements, Analytics et Réglages ne sont plus accessibles à un non-administrateur, ni par le menu ni par balayage sur mobile. Un utilisateur dont les droits baissent (ou qui active « voir comme non-admin ») revient sur une vue autorisée.
+- **Export CSV** : une cellule qui commence par `=`, `+`, `-`, `@`, une tabulation ou un retour chariot est préfixée d'une apostrophe, pour qu'un libellé ne soit pas exécuté comme une formule à l'ouverture dans Excel ou Google Sheets.
+
+### 💶 Montants et dates
+
+- **Montants stockés au centime** : toutes les colonnes de montants passent en `numeric(12,2)`. La migration vérifie d'abord qu'aucune valeur n'a plus de deux décimales et s'arrête sans rien modifier sinon.
+- **Affichage des montants unifié** : `formatCurrency` (`services/currencyFormat.ts`) remplace la centaine de `toFixed(2) + " €"` ; tous les montants s'affichent au format français (`1 234,50 €`), sans `-0 €`.
+- **Lecture des dates en heure locale** : `parseLocalDate` (`services/dateUtils.ts`) remplace `new Date("YYYY-MM-DD")`, qui lisait la date en UTC et la décalait d'un jour hors d'Europe.
+
+### ⚡ Fiabilité et performances
+
+- **Une erreur n'efface plus toute l'application** : chaque vue a sa propre `ErrorBoundary`. Une vue qui plante affiche l'erreur dans une fenêtre, et « Fermer » ramène au tableau de bord. Un enregistrement qui échoue affiche l'erreur dans la fenêtre d'erreur au lieu de remplacer toute l'interface ; l'écran d'erreur global ne s'affiche plus que si le premier chargement échoue.
+- **Contrat d'erreur unique pour les actions** : chaque action renvoie un résultat `{ ok, data }` ou `{ ok: false, error }` et affiche elle-même son erreur avec un message lisible. Les erreurs qui passaient en silence (ordre manuel, réglages, tri des comptes) sont maintenant signalées, et un formulaire ne se ferme plus si l'enregistrement a échoué.
+- **Actions stables** : les actions et les réglages ne sont plus recréés à chaque rendu, ce qui rend la mémoïsation des composants efficace.
+- **Chargement plus rapide** : les vues autres que le tableau de bord sont chargées à la demande et les bibliothèques (React, Supabase, DnD Kit) sont dans des fichiers séparés. Le fichier principal passe de 1 015 ko à environ 160 ko. Les ventilations par bénéficiaire sont chargées en même temps que les autres tables.
+
+### ♿ Accessibilité
+
+- **Fenêtres accessibles** : rôle `dialog`, titre annoncé, focus piégé dans la fenêtre, fermeture par Échap, focus rendu à l'élément d'origine (`hooks/ui/useDialog.ts`). S'applique aux formulaires, aux confirmations et à la fenêtre d'erreur.
+- **Clavier et lecteurs d'écran** : les boutons qui n'ont qu'une icône ont un libellé (`aria-label`) ; les lignes et options cliquables s'activent avec Entrée ou Espace ; les interrupteurs utilisent de vraies cases à cocher ; les champs de formulaire sont reliés à leur libellé.
+- **Lisibilité** : textes d'au moins 11 px et contraste relevé (`text-slate-500` au lieu de `text-slate-400` / `text-slate-300` pour le texte), y compris dans la navigation mobile.
+
+### 🧹 Outillage
+
+- **Installation sans `--legacy-peer-deps`** : `@testing-library/react` 16 (compatible React 19), `eslint-plugin-react-hooks` 7.1 ; les deux plugins ESLint qui ne déclarent pas encore ESLint 10 sont résolus par `overrides` dans `package.json`. La CI installe avec `npm ci` seul.
+- **ESLint** : configuration flat native (sans `FlatCompat`), `no-explicit-any` en erreur, règles d'accessibilité `jsx-a11y`, tests désormais lintés (règles assouplies), signalement des directives `eslint-disable` inutiles.
+- **Tests** : `npm test` s'exécute une fois (`npm run test:watch` pour le mode watch) et `npm run "check commit"` se termine. Vitest réutilise la configuration Vite (l'alias `@/` fonctionne dans les tests).
+
+### ✅ Tests
+
+- 265 tests (contre 227) : opérations en attente et solde, contrat des actions (erreur affichée sans écran global, rechargement après succès, stabilité), navigation selon les droits, fenêtres (Échap, piège du focus, fenêtres empilées), échappement CSV, formatage monétaire, dates locales dans un fuseau négatif, alias `@/`.
+
+### 📚 Documentation
+
+- Règle des opérations en attente précisée : elles modifient le solde du compte comme une opération pointée (comportement des triggers depuis 2.16.0).
+- `CLAUDE.md`, `README.md`, `.github/copilot-instructions.md` et les guides `startup/` à jour (installation, en-têtes Vercel, contrat des actions, accessibilité).
+
+> ℹ️ Migration `20261208230000_money_two_decimals.sql` à appliquer avec `npm run supabase:push`, de préférence avant ou au moment du déploiement. Le client 2.19.0 n'en dépend pas : l'ordre n'a pas d'incidence. Les types générés ne changent pas (`npm run supabase:types` peut être relancé pour le vérifier).
+
+---
+
 ## [2.18.0] - 2026-12-08
 
 ### 🔒 Sécurité et accès

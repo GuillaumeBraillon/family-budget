@@ -25,6 +25,7 @@ import { VariableTransaction, Account, AccountType, Person, SavedLabel, Category
 import { useCategoryAutoSuggest } from "../useCategoryAutoSuggest";
 import { getDefaultAccountId } from "../accounts/getDefaultAccountId";
 import { getCommonInputErrors, parseAmountInput } from "../../services/validation";
+import { formatCurrency } from "../../services/currencyFormat";
 
 /**
  * Type du mode formulaire.
@@ -389,7 +390,7 @@ export const useTransactionForm = ({
     const sumBeneficiaryAmounts = normalizedBeneficiaryAmounts.reduce((sum, beneficiaryAmount) => sum + beneficiaryAmount.amount, 0);
     if (sumBeneficiaryAmounts > totalAmount + 0.01) {
       errors.push(
-        `La somme des montants affectés aux bénéficiaires (${sumBeneficiaryAmounts.toFixed(2)}€) dépasse le montant total (${totalAmount.toFixed(2)}€)`
+        `La somme des montants affectés aux bénéficiaires (${formatCurrency(sumBeneficiaryAmounts)}) dépasse le montant total (${formatCurrency(totalAmount)})`
       );
     }
 

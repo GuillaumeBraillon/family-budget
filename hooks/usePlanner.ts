@@ -35,6 +35,7 @@ import {
   CategoryDef,
   BeneficiaryAmount,
 } from "../types";
+import { parseLocalDate } from "../services/dateUtils";
 
 const getValidBeneficiaryAmounts = (
   beneficiaryAmounts: BeneficiaryAmount[] | undefined,
@@ -286,11 +287,11 @@ export const usePlanner = (
 
     variableTransactions
       .filter((vt) => {
-        const d = new Date(vt.date);
+        const d = parseLocalDate(vt.date);
         return d.getMonth() === currentDate.getMonth() && d.getFullYear() === currentDate.getFullYear();
       })
       .forEach((vt) => {
-        const d = new Date(vt.date).getDate();
+        const d = parseLocalDate(vt.date).getDate();
         assignedInstanceIds.add(vt.id);
         assignToPeriod({
           type: vt.type === "INCOME" ? "INCOME" : "EXPENSE",
@@ -330,7 +331,7 @@ export const usePlanner = (
         if (paid.isVariable) return false;
         if (assignedInstanceIds.has(paid.instanceId)) return false;
 
-        const paidDate = new Date(paid.paymentDate);
+        const paidDate = parseLocalDate(paid.paymentDate);
         return paidDate.getMonth() === currentDate.getMonth() && paidDate.getFullYear() === currentDate.getFullYear();
       })
       .forEach((paid) => {

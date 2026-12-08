@@ -73,7 +73,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ userEmail, onLogout, session
           />
         )}
         <div className="flex flex-col items-end mr-1">
-          <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Connecté</span>
+          <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Connecté</span>
           <span className="text-xs font-medium text-slate-700 max-w-[100px] truncate">{userName || userEmail?.split("@")[0]}</span>
         </div>
         <ChevronDown size={14} className={`text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -82,7 +82,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ userEmail, onLogout, session
       {/* BOUTON DÉCONNEXION */}
       <button
         onClick={onLogout}
-        className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+        className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
         title="Se déconnecter"
         aria-label="Se déconnecter"
       >

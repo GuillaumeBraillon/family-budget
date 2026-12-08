@@ -29,10 +29,10 @@ jobs:
           node-version: "22"
           cache: npm
 
-      # --legacy-peer-deps : @testing-library/react 14 et les plugins ESLint React
-      # déclarent des peer deps incompatibles avec React 19 / ESLint 10
+      # Sans --legacy-peer-deps depuis 2.19.0 : les deux plugins ESLint qui n'annoncent pas encore
+      # ESLint 10 sont couverts par "overrides" dans package.json.
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Check formatting
         run: npm run format:check

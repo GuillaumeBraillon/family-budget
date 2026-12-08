@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, CheckSquare, Square } from "lucide-react";
+import { onActivationKey } from "../keyboard";
 
 export interface FilterOption {
   id: string;
@@ -132,7 +133,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
             isActive ? activeBtnClass : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300"
           }`}
         >
-          <span className={isActive ? activeTextClass : "text-slate-400"}>{icon}</span>
+          <span className={isActive ? activeTextClass : "text-slate-500"}>{icon}</span>
           <span>{getButtonLabel()}</span>
           <ChevronDown size={14} className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""} opacity-50`} />
         </button>
@@ -143,6 +144,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
         createPortal(
           <div className="absolute z-[9999] top-0 left-0 w-full h-full">
             <div
+              role="presentation"
               className="fixed inset-0 bg-transparent"
               onClick={(e) => {
                 e.stopPropagation();
@@ -151,6 +153,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
             />
 
             <div
+              role="presentation"
               className="absolute w-64 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100 flex flex-col max-h-[400px]"
               style={{
                 top: menuPos.top,
@@ -171,7 +174,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                           return (
                             <button
                               onClick={allSelected ? () => onChange([]) : onSelectAll}
-                              className="flex-1 py-1.5 px-2 text-[10px] font-bold bg-white border border-slate-200 rounded text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-colors"
+                              className="flex-1 py-1.5 px-2 text-[11px] font-bold bg-white border border-slate-200 rounded text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-colors"
                             >
                               {allSelected ? "Tout décocher" : "Tout cocher"}
                             </button>
@@ -180,7 +183,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                       {onClear && (
                         <button
                           onClick={onClear}
-                          className="flex-1 py-1.5 px-2 text-[10px] font-bold bg-white border border-slate-200 rounded text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                          className="flex-1 py-1.5 px-2 text-[11px] font-bold bg-white border border-slate-200 rounded text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors"
                         >
                           Effacer
                         </button>
@@ -198,20 +201,24 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                   return (
                     <div
                       key={opt.id}
+                      role="checkbox"
+                      aria-checked={isSelected}
+                      tabIndex={0}
                       onClick={() => handleOptionClick(opt.id)}
+                      onKeyDown={onActivationKey(() => handleOptionClick(opt.id))}
                       className={`relative flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer text-xs group transition-colors mb-0.5 ${rowBg}`}
                     >
                       <div className="flex items-center gap-2.5 overflow-hidden">
                         <div className="flex-shrink-0">
-                          {isSelected ? <CheckSquare size={16} className={activeTextClass} /> : <Square size={16} className="text-slate-300" />}
+                          {isSelected ? <CheckSquare size={16} className={activeTextClass} /> : <Square size={16} className="text-slate-500" />}
                         </div>
                         <span className={`truncate font-medium ${isSelected ? "text-slate-900" : "text-slate-600"}`}>{opt.label}</span>
                       </div>
-                      {opt.icon && <span className="text-slate-400 scale-75">{opt.icon}</span>}
+                      {opt.icon && <span className="text-slate-500 scale-75">{opt.icon}</span>}
                     </div>
                   );
                 })}
-                {options.length === 0 && <div className="p-4 text-center text-xs text-slate-400 italic">Aucune option disponible</div>}
+                {options.length === 0 && <div className="p-4 text-center text-xs text-slate-500 italic">Aucune option disponible</div>}
               </div>
             </div>
           </div>,

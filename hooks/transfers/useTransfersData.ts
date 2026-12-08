@@ -25,6 +25,7 @@
  */
 import { useMemo } from "react";
 import { Transfer, VariableTransaction, Account, AccountType, WeeklyBudget } from "../../types";
+import { parseLocalDate } from "../../services/dateUtils";
 
 /**
  * Type guard pour différencier Transfer et VariableTransaction.
@@ -229,7 +230,7 @@ export const useTransfersData = ({
     const selectedPeriod = periodBudgets.find((period) => period.weekNumber === activeWeek);
 
     const isInSelectedScope = (dateString: string): boolean => {
-      const date = new Date(dateString);
+      const date = parseLocalDate(dateString);
       const inCurrentMonth = date.getMonth() === currentMonth && date.getFullYear() === currentYear;
       if (!inCurrentMonth) return false;
 
@@ -332,7 +333,7 @@ export const useTransfersData = ({
     let history: TransfersHistoryEntry[] = [];
     if (specificAccountId) {
       const chronological = [...combinedOps].sort((a, b) => {
-        const timeDiff = new Date(a.date).getTime() - new Date(b.date).getTime();
+        const timeDiff = parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime();
         if (timeDiff !== 0) return timeDiff;
         return (a.createdAt || "").localeCompare(b.createdAt || "");
       });

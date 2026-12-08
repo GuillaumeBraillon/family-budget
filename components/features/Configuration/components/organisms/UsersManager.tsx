@@ -1,12 +1,12 @@
 import React, { useState } from "react";
 import { Users, Check, X, Trash2, Edit2, UserCheck, UserX, Calendar, Mail, MessageSquare } from "lucide-react";
 import { AuthorizedUser } from "../../../../../types";
-import { logger } from "../../../../../services/logger";
 import { getSafeAvatarUrl } from "../../../../../services/avatarUtils";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 
 interface UsersManagerProps {
   users: AuthorizedUser[];
-  onToggleAuthorization: (email: string, isAllowed: boolean) => void;
+  onToggleAuthorization: (email: string, isAllowed: boolean) => Promise<ActionResult<unknown>>;
   onUpdateNotes: (email: string, notes: string) => void;
   onDeleteUser: (email: string) => void;
 }
@@ -38,28 +38,23 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
     setNotesValue("");
   };
 
+  // Avant, le message de succès s'affichait même quand l'écriture échouait (l'action ne levait pas).
+  // Le détail de l'erreur est affiché par l'action (modale) ; ce retour visuel indique le résultat.
+  const showFeedback = (type: "success" | "error", message: string) => {
+    setFeedback({ type, message });
+    setTimeout(() => setFeedback(null), 3000);
+  };
+
   const handleAuthorize = async (email: string) => {
-    try {
-      await onToggleAuthorization(email, true);
-      setFeedback({ type: "success", message: "Utilisateur autorisé avec succès" });
-      setTimeout(() => setFeedback(null), 3000);
-    } catch (err) {
-      logger.error("❌ Erreur d'autorisation:", err);
-      setFeedback({ type: "error", message: "Erreur lors de l'autorisation" });
-      setTimeout(() => setFeedback(null), 3000);
-    }
+    const result = await onToggleAuthorization(email, true);
+    if (result.ok) showFeedback("success", "Utilisateur autorisé avec succès");
+    else showFeedback("error", "Erreur lors de l'autorisation");
   };
 
   const handleRevoke = async (email: string) => {
-    try {
-      await onToggleAuthorization(email, false);
-      setFeedback({ type: "success", message: "Accès révoqué" });
-      setTimeout(() => setFeedback(null), 3000);
-    } catch (err) {
-      logger.error("❌ Erreur de révocation:", err);
-      setFeedback({ type: "error", message: "Erreur lors de la révocation" });
-      setTimeout(() => setFeedback(null), 3000);
-    }
+    const result = await onToggleAuthorization(email, false);
+    if (result.ok) showFeedback("success", "Accès révoqué");
+    else showFeedback("error", "Erreur lors de la révocation");
   };
 
   const formatDate = (dateStr?: string) => {
@@ -127,7 +122,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
                       <div className="font-medium text-slate-900 truncate">{user.name || user.email}</div>
                       {user.isAdmin && (
                         <span
-                          className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800"
+                          className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800"
                           title="Administrateur"
                           aria-label="Administrateur"
                         >
@@ -136,7 +131,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
                       )}
                     </div>
                     {user.name && <div className="text-xs text-slate-500 truncate">{user.email}</div>}
-                    <div className="text-xs text-slate-400 mt-0.5">Demande le {formatDate(user.addedAt)}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">Demande le {formatDate(user.addedAt)}</div>
                   </div>
                 </div>
 
@@ -151,6 +146,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
                   </button>
 
                   <button
+                    aria-label={`Supprimer définitivement ${user.email}`}
                     onClick={() => {
                       onDeleteUser(user.email);
                     }}
@@ -198,7 +194,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
                       <div className="font-medium text-slate-900 truncate">{user.name || user.email}</div>
                       {user.isAdmin && (
                         <span
-                          className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800"
+                          className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800"
                           title="Administrateur"
                           aria-label="Administrateur"
                         >
@@ -248,7 +244,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
                       </div>
                     ) : user.notes ? (
                       <div className="mt-2 flex items-start gap-2">
-                        <MessageSquare size={12} className="text-slate-400 mt-0.5 flex-shrink-0" />
+                        <MessageSquare size={12} className="text-slate-500 mt-0.5 flex-shrink-0" />
                         <p className="text-xs text-slate-600 italic">{user.notes}</p>
                       </div>
                     ) : null}
@@ -257,26 +253,29 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
 
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <button
+                    aria-label={`Modifier les notes de ${user.email}`}
                     onClick={() => handleStartEditNotes(user)}
-                    className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                    className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                     title="Modifier les notes"
                   >
                     <Edit2 size={16} />
                   </button>
 
                   <button
+                    aria-label={`Révoquer l'accès de ${user.email}`}
                     onClick={() => handleRevoke(user.email)}
-                    className="p-2 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                    className="p-2 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
                     title="Révoquer l'accès"
                   >
                     <X size={16} />
                   </button>
 
                   <button
+                    aria-label={`Supprimer définitivement ${user.email}`}
                     onClick={() => {
                       onDeleteUser(user.email);
                     }}
-                    className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                     title="Supprimer définitivement"
                   >
                     <Trash2 size={16} />

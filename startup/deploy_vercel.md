@@ -44,10 +44,10 @@ Guide complet pour déployer l'application React sur Vercel avec connexion à Su
    Framework Preset: Vite
    Build Command: npm run build
    Output Directory: dist
-   Install Command: npm install --legacy-peer-deps
+   Install Command: npm ci
    ```
 
-   `--legacy-peer-deps` est nécessaire : `@testing-library/react` 14 et les plugins ESLint React déclarent des versions de React et d'ESLint plus anciennes que celles du projet, et `npm install` échoue sinon avec une erreur `ERESOLVE`.
+   Depuis 2.19.0, `--legacy-peer-deps` n'est plus nécessaire : les conflits de peer dependencies des plugins ESLint (`eslint-plugin-react`, `eslint-plugin-jsx-a11y`, qui ne déclarent pas encore ESLint 10) sont résolus par la section `overrides` de `package.json`. La commande d'installation par défaut de Vercel (`npm install`) fonctionne aussi ; `npm ci` installe exactement le `package-lock.json`.
 
 4. **Version de Node.js**
    - Dans "Settings" > "General" > "Node.js Version", choisissez **22.x**
@@ -156,30 +156,17 @@ Chaque Pull Request crée un déploiement de preview :
 
 ## En-têtes HTTP et cache (`vercel.json`)
 
-Le repository ne contient pas de `vercel.json` : Vercel applique ses valeurs par défaut, adaptées à une application Vite. Si vous en créez un, voici une base sûre :
+Depuis 2.19.0, le dépôt contient un `vercel.json` qui ne fait qu'ajouter des en-têtes (aucune réécriture, aucune fonction serverless) :
 
-```json
-{
-  "headers": [
-    {
-      "source": "/assets/(.*)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
-    },
-    {
-      "source": "/(.*)",
-      "headers": [
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" }
-      ]
-    }
-  ]
-}
-```
+- **`Content-Security-Policy`** : scripts, styles, polices, manifeste et service worker servis par l'application elle-même ; connexions vers `https://*.supabase.co` (API et Auth) ; images aussi depuis `https://*.googleusercontent.com` (avatars Google) ; `frame-ancestors 'none'` (l'application ne peut pas être affichée dans une iframe, protection contre le clickjacking) ; `upgrade-insecure-requests`. `style-src` autorise `'unsafe-inline'` pour les attributs `style` de React (barres des graphiques).
+- **`X-Frame-Options: DENY`**, **`X-Content-Type-Options: nosniff`**, **`Referrer-Policy: strict-origin-when-cross-origin`**, **`Permissions-Policy`** (caméra, micro, géolocalisation, paiement et USB désactivés).
+- **Cache** : `public, max-age=31536000, immutable` seulement sur `/assets/` (noms de fichiers avec hash) ; `no-cache` sur `/sw.js`.
 
-- ⚠️ Ne mettez **jamais** de cache long ni `immutable` sur `/(.*)` : `index.html` et `sw.js` seraient conservés un an par les navigateurs, et plus aucune mise à jour (y compris de sécurité) n'atteindrait les utilisateurs. Seuls les fichiers de `/assets/`, dont le nom contient un hash, peuvent être mis en cache longtemps.
-- Une `Content-Security-Policy` stricte est recommandée, mais `index.html` contient aujourd'hui des scripts inline (enregistrement du service worker, `importmap` hérité) et charge Google Fonts : ils doivent être retirés ou autorisés explicitement avant d'activer une CSP.
+`index.html` ne contient plus aucun script ni style inline (le service worker est enregistré dans `index.tsx`) : ne pas en réintroduire, la CSP les bloquerait.
+
+Après un déploiement qui touche ces en-têtes, ouvrez l'application connectée et vérifiez la console du navigateur : une ressource bloquée y apparaît comme « violates the following Content Security Policy directive ». Si vous ajoutez un service externe (autre domaine d'API, CDN, analytics), ajoutez son domaine à la directive concernée.
+
+- ⚠️ Ne mettez **jamais** de cache long ni `immutable` sur `/(.*)` : `index.html` et `sw.js` seraient conservés un an par les navigateurs, et plus aucune mise à jour (y compris de sécurité) n'atteindrait les utilisateurs.
 
 ### Analytics
 
@@ -209,8 +196,8 @@ Le repository ne contient pas de `vercel.json` : Vercel applique ses valeurs par
 
 ### ❌ Build Failed: `ERESOLVE unable to resolve dependency tree`
 
-**Cause** : Conflits de peer dependencies  
-**Solution** : Install Command `npm install --legacy-peer-deps` (Étape 2)
+**Cause** : Conflits de peer dependencies (une dépendance ajoutée déclare une version de React ou d'ESLint incompatible)  
+**Solution** : ajoutez une entrée dans `overrides` de `package.json` (voir celles d'`eslint-plugin-react` et `eslint-plugin-jsx-a11y`), relancez `npm install` et commitez le `package-lock.json`. N'utilisez pas `--legacy-peer-deps` dans l'Install Command : la CI (`npm ci`) ne l'utilise plus.
 
 ### ❌ Build Failed: "Cannot find module"
 
@@ -218,7 +205,7 @@ Le repository ne contient pas de `vercel.json` : Vercel applique ses valeurs par
 **Solution** :
 
 ```bash
-npm install --legacy-peer-deps
+npm install
 git add package.json package-lock.json
 git commit -m "fix: update dependencies"
 git push

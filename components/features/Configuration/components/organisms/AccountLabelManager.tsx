@@ -26,6 +26,7 @@ import { CategorySelector } from "../../../../ui/molecules/CategorySelector";
 import { AccountSelector, BeneficiarySelector } from "../../../../ui/molecules/SmartSelectors";
 import { AdvancedOptionsAccordion } from "../../../../ui/molecules/AdvancedOptionsAccordion";
 import { InfoBox } from "../../../../ui/InfoBox";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 
 interface AccountLabelManagerProps {
   labels: SavedLabel[];
@@ -34,8 +35,8 @@ interface AccountLabelManagerProps {
   people: Person[];
   onUpsertLabel: (l: SavedLabel) => void;
   onDeleteLabel: (id: string) => void;
-  onImportLabels?: () => Promise<{ count?: number; error?: unknown }> | void;
-  onImportVirLabels?: () => Promise<{ count?: number; error?: unknown }> | void;
+  onImportLabels?: () => Promise<ActionResult<{ count?: number }>>;
+  onImportVirLabels?: () => Promise<ActionResult<{ count?: number }>>;
 }
 
 // Utilisation directe des types pour les onglets
@@ -196,20 +197,22 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
     }
   };
 
-  const runImport = async (importFn: () => Promise<{ count?: number; error?: unknown }> | void, sourceName: string) => {
+  const runImport = async (importFn: () => Promise<ActionResult<{ count?: number }>>, sourceName: string) => {
     const result = await importFn();
 
-    if (result && typeof result.count === "number") {
-      if (result.count > 0) {
+    if (!result.ok) {
+      // Le détail de l'erreur est affiché par l'action (modale d'erreur)
+      setImportStatus({ type: "error", message: "Erreur lors de l'import." });
+    } else {
+      const count = result.data.count ?? 0;
+      if (count > 0) {
         setImportStatus({
           type: "success",
-          message: `${result.count} libellé${result.count > 1 ? "s" : ""} (${sourceName}) importé${result.count > 1 ? "s" : ""}.`,
+          message: `${count} libellé${count > 1 ? "s" : ""} (${sourceName}) importé${count > 1 ? "s" : ""}.`,
         });
       } else {
         setImportStatus({ type: "info", message: `Aucun nouveau libellé ${sourceName} à importer.` });
       }
-    } else if (result && result.error) {
-      setImportStatus({ type: "error", message: "Erreur lors de l'import." });
     }
 
     setTimeout(() => setImportStatus(null), 4000);
@@ -285,8 +288,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
                   <p className="text-xs text-slate-600 leading-relaxed">
                     Pré-remplissez les toggles "Extra" / "Remboursement" lors de la saisie d'une opération avec ce libellé.
                   </p>
-                  <div
-                    onClick={() => setIsExtra(!isExtra)}
+                  <label
                     className={`cursor-pointer px-3 py-2 rounded-lg border transition-all flex items-center gap-3 ${
                       isExtra ? "bg-amber-50 border-amber-200" : "bg-white border-slate-200 hover:border-slate-300"
                     }`}
@@ -295,12 +297,11 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
                       <Star size={14} fill={isExtra ? "currentColor" : "none"} />
                     </div>
                     <span className={`text-xs font-bold flex-1 ${isExtra ? "text-amber-800" : "text-slate-600"}`}>Hors Budget (Extra)</span>
-                    <input type="checkbox" checked={isExtra} onChange={() => {}} className="pointer-events-none" />
-                  </div>
+                    <input type="checkbox" checked={isExtra} onChange={() => setIsExtra(!isExtra)} />
+                  </label>
 
                   {isExpenseMode && (
-                    <div
-                      onClick={() => setIsRefund(!isRefund)}
+                    <label
                       className={`cursor-pointer px-3 py-2 rounded-lg border transition-all flex items-center gap-3 ${
                         isRefund ? "bg-emerald-50 border-emerald-200" : "bg-white border-slate-200 hover:border-slate-300"
                       }`}
@@ -309,8 +310,8 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
                         <RefreshCcw size={14} />
                       </div>
                       <span className={`text-xs font-bold flex-1 ${isRefund ? "text-emerald-800" : "text-slate-600"}`}>Remboursement</span>
-                      <input type="checkbox" checked={isRefund} onChange={() => {}} className="pointer-events-none" />
-                    </div>
+                      <input type="checkbox" checked={isRefund} onChange={() => setIsRefund(!isRefund)} />
+                    </label>
                   )}
                 </div>
               )}
@@ -320,6 +321,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
           <div className="flex gap-3 pt-2">
             {editingLabel && (
               <button
+                aria-label={`Supprimer le libellé ${editingLabel.name}`}
                 type="button"
                 onClick={() => setDeleteConfirm({ id: editingLabel.id, name: editingLabel.name })}
                 className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100"
@@ -458,7 +460,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
 
       {/* Barre de Recherche */}
       <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
         <input
           type="text"
           placeholder="Rechercher un libellé..."

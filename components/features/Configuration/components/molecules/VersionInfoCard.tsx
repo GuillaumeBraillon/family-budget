@@ -58,7 +58,7 @@ export const VersionInfoCard: React.FC = () => {
             <div className="text-4xl font-black text-indigo-600">v{packageJson.version}</div>
             <div className="flex flex-col">
               <span className="text-xs font-bold text-slate-600">Version actuelle</span>
-              <span className="text-[10px] text-slate-400">Family Budget</span>
+              <span className="text-[11px] text-slate-500">Family Budget</span>
             </div>
           </div>
 

@@ -283,7 +283,7 @@ export const useFilterBarLogic = (
     .map((c) => ({
       id: c.id,
       label: c.name,
-      icon: <FolderOpen size={14} className="text-slate-400" />,
+      icon: <FolderOpen size={14} className="text-slate-500" />,
     }));
 
   /**
@@ -318,7 +318,7 @@ export const useFilterBarLogic = (
       .map((sc) => ({
         id: sc.id,
         label: `${sc.name}`,
-        icon: <FolderOpen size={14} className="text-slate-400" />,
+        icon: <FolderOpen size={14} className="text-slate-500" />,
       }))
   );
 
@@ -345,14 +345,14 @@ export const useFilterBarLogic = (
     .map((p) => ({
       id: p.id,
       label: p.name,
-      icon: <FolderOpen size={14} className="text-slate-400" />,
+      icon: <FolderOpen size={14} className="text-slate-500" />,
     }));
 
   const PROJECT_WITH_ID = "__WITH_PROJECT__";
   const PROJECT_WITHOUT_ID = "__WITHOUT_PROJECT__";
   const projectOptions: FilterOption[] = [
     { id: PROJECT_WITH_ID, label: "Avec projet", icon: <Briefcase size={14} className="text-indigo-500" /> },
-    { id: PROJECT_WITHOUT_ID, label: "Sans projet", icon: <Circle size={14} className="text-slate-400" /> },
+    { id: PROJECT_WITHOUT_ID, label: "Sans projet", icon: <Circle size={14} className="text-slate-500" /> },
     ...projectItemOptions,
   ];
 
@@ -405,7 +405,7 @@ export const useFilterBarLogic = (
   const benOptions: FilterOption[] = people.map((p) => ({
     id: p.id,
     label: p.name,
-    icon: p.isChild ? <Users size={14} className="text-indigo-400" /> : <Users size={14} className="text-slate-400" />,
+    icon: p.isChild ? <Users size={14} className="text-indigo-400" /> : <Users size={14} className="text-slate-500" />,
   }));
 
   /**
@@ -426,7 +426,7 @@ export const useFilterBarLogic = (
    * Options du dropdown Salaires (binaire : Autres/Salaires).
    */
   const salaryOptions: FilterOption[] = [
-    { id: "OTHER", label: "Autres flux", icon: <Wallet size={14} className="text-slate-400" /> },
+    { id: "OTHER", label: "Autres flux", icon: <Wallet size={14} className="text-slate-500" /> },
     { id: "SALARY", label: "Salaires", icon: <Briefcase size={14} className="text-emerald-600" /> },
   ];
 

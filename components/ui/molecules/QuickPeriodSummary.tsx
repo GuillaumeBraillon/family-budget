@@ -1,5 +1,6 @@
 import React from "react";
 import { TrendingDown, TrendingUp, Wallet, Clock, AlertCircle } from "lucide-react";
+import { formatCurrency } from "../../../services/currencyFormat";
 
 interface SummaryStats {
   real: number;
@@ -28,17 +29,19 @@ export const QuickPeriodSummary: React.FC<QuickPeriodSummaryProps> = ({ expenses
             <TrendingDown size={14} />
           </div>
           <div className="flex flex-col">
-            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Dépenses</span>
-            <span className="text-xl md:text-2xl font-black leading-tight">{(expenses.real + expenses.pending + expenses.delays).toFixed(0)} €</span>
+            <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest leading-none">Dépenses</span>
+            <span className="text-xl md:text-2xl font-black leading-tight">
+              {formatCurrency(expenses.real + expenses.pending + expenses.delays, { decimals: 0 })}
+            </span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px]">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
           <MetricLabel icon={<Clock size={9} />} label="Attente" value={expenses.pending} color="text-amber-400" />
           {expenses.delays > 0.01 && (
             <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-red-500/20 border border-red-500/50 rounded-md">
               <AlertCircle size={9} className="text-red-500 animate-pulse" />
               <span className="font-bold text-red-500 uppercase">Retards</span>
-              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded">{expenses.delays.toFixed(0)}€</span>
+              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded">{formatCurrency(expenses.delays, { decimals: 0 })}</span>
             </div>
           )}
         </div>
@@ -53,17 +56,19 @@ export const QuickPeriodSummary: React.FC<QuickPeriodSummaryProps> = ({ expenses
             <TrendingUp size={14} />
           </div>
           <div className="flex flex-col">
-            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Revenus</span>
-            <span className="text-xl md:text-2xl font-black leading-tight">{(income.real + income.pending + income.delays).toFixed(0)} €</span>
+            <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest leading-none">Revenus</span>
+            <span className="text-xl md:text-2xl font-black leading-tight">
+              {formatCurrency(income.real + income.pending + income.delays, { decimals: 0 })}
+            </span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[9px]">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px]">
           <MetricLabel icon={<Clock size={9} />} label="Attente" value={income.pending} color="text-amber-400" />
           {income.delays > 0.01 && (
             <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-red-500/20 border border-red-500/50 rounded-md">
               <AlertCircle size={9} className="text-red-500 animate-pulse" />
               <span className="font-bold text-red-500 uppercase">Retards</span>
-              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded">{income.delays.toFixed(0)}€</span>
+              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded">{formatCurrency(income.delays, { decimals: 0 })}</span>
             </div>
           )}
         </div>
@@ -78,16 +83,16 @@ export const QuickPeriodSummary: React.FC<QuickPeriodSummaryProps> = ({ expenses
             <Wallet size={14} />
           </div>
           <div className="flex flex-col items-end">
-            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest leading-none">Total</span>
+            <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest leading-none">Total</span>
             <span className={`text-2xl md:text-3xl font-black tracking-tighter leading-tight ${isPositive ? "text-emerald-400" : "text-rose-400"}`}>
               {isPositive ? "+" : ""}
-              {netReal.toFixed(0)} €
+              {formatCurrency(netReal, { decimals: 0 })}
             </span>
           </div>
         </div>
-        <div className="flex flex-col items-end gap-0.5 text-[9px]">
+        <div className="flex flex-col items-end gap-0.5 text-[11px]">
           <div className="flex items-center gap-1 font-medium text-slate-400">
-            Attente : <span className="text-amber-400 font-bold">{netPending.toFixed(0)}€</span>
+            Attente : <span className="text-amber-400 font-bold">{formatCurrency(netPending, { decimals: 0 })}</span>
           </div>
         </div>
       </div>
@@ -99,6 +104,6 @@ const MetricLabel: React.FC<{ icon: React.ReactNode; label: string; value: numbe
   <div className="flex items-center gap-1">
     <span className={`${color} opacity-70`}>{icon}</span>
     <span className="font-bold text-slate-500 uppercase">{label}</span>
-    <span className={`font-black ${color}`}>{value.toFixed(0)}€</span>
+    <span className={`font-black ${color}`}>{formatCurrency(value, { decimals: 0 })}</span>
   </div>
 );

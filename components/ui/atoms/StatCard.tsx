@@ -1,5 +1,6 @@
 import React from "react";
 import { Card } from "../Card";
+import { formatCurrency } from "../../../services/currencyFormat";
 
 interface StatCardProps {
   title: string;
@@ -17,7 +18,7 @@ export const StatCard: React.FC<StatCardProps> = ({ title, amount, icon, border 
         {icon}
         {title}
       </p>
-      {!hideAmount && <h3 className="text-2xl font-bold text-slate-900 mt-1">{amount.toFixed(2)} €</h3>}
+      {!hideAmount && <h3 className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(amount)}</h3>}
     </div>
     {children}
   </Card>

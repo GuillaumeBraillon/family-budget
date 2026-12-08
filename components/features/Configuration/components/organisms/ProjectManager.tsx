@@ -118,6 +118,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({ projects, onUpse
           <div className="flex gap-3 pt-2">
             {editingProject && (
               <button
+                aria-label={`Supprimer le projet ${editingProject.name}`}
                 type="button"
                 onClick={() => setDeleteConfirm({ id: editingProject.id, name: editingProject.name })}
                 className="px-4 bg-red-50 text-red-600 rounded-lg font-bold hover:bg-red-100"
@@ -149,7 +150,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({ projects, onUpse
             label={p.name}
             category={p.isArchived ? "Archivé" : "Actif"}
             onClick={() => handleEditClick(p)}
-            badge={p.isArchived ? <span className="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase">Archivé</span> : null}
+            badge={p.isArchived ? <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase">Archivé</span> : null}
           />
         ))}
       </DataList>

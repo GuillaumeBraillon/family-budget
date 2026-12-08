@@ -3,10 +3,11 @@ import { X, Check, MessageSquare } from "lucide-react";
 import { Modal } from "../../../ui/Modal";
 import { FormField } from "../../../ui/atoms/FormField";
 import { Account, PaidItemDetails, PlannedItem, Person, BeneficiaryAmount, Project } from "../../../../types";
-import { useError } from "../../../../contexts/ErrorContext";
 import { AdvancedOptionsAccordion } from "../../../ui/molecules/AdvancedOptionsAccordion";
 import { BeneficiaryAmountSelector } from "../../../ui/molecules/BeneficiaryAmountSelector";
 import { ProjectSelector } from "../../../ui/molecules/SmartSelectors";
+import type { ActionResult } from "../../../../hooks/budget/actionResult";
+import { useDialog } from "../../../../hooks/ui/useDialog";
 
 type ConfirmModalState = {
   isOpen: boolean;
@@ -31,7 +32,7 @@ interface PlannerModalsProps {
   accounts: Account[];
   people: Person[];
   projects?: Project[];
-  onTogglePaid: (details: PaidItemDetails | null, instanceId: string) => void;
+  onTogglePaid: (details: PaidItemDetails | null, instanceId: string) => Promise<ActionResult>;
   onCloseConfirm: () => void;
   onCloseUncheck: () => void;
   setConfirmModal: React.Dispatch<React.SetStateAction<ConfirmModalState>>;
@@ -48,22 +49,31 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
   onCloseUncheck,
   setConfirmModal,
 }) => {
-  const { showError } = useError();
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const validBeneficiaryAmounts = confirmModal.beneficiaryAmounts.filter(
     (beneficiaryAmount) => beneficiaryAmount.beneficiaryId?.trim() && Number.isFinite(beneficiaryAmount.amount) && beneficiaryAmount.amount > 0
   );
   const hasValidBeneficiaryAllocation = validBeneficiaryAmounts.length > 0;
+  const { titleId: confirmTitleId, dialogProps: confirmDialogProps } = useDialog(confirmModal.isOpen, onCloseConfirm);
 
   return (
     <>
       {confirmModal.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200" onClick={onCloseConfirm}>
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        <div
+          role="presentation"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (e.target === e.currentTarget) onCloseConfirm();
+          }}
+        >
+          <div {...confirmDialogProps} className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] focus:outline-none">
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-              <h3 className="font-semibold text-slate-900">{confirmModal.item?.type === "INCOME" ? "Confirmer la réception" : "Confirmer le paiement"}</h3>
-              <button onClick={onCloseConfirm} className="text-slate-400 hover:text-slate-600" aria-label="Fermer">
+              <h3 id={confirmTitleId} className="font-semibold text-slate-900">
+                {confirmModal.item?.type === "INCOME" ? "Confirmer la réception" : "Confirmer le paiement"}
+              </h3>
+              <button onClick={onCloseConfirm} className="text-slate-500 hover:text-slate-600" aria-label="Fermer">
                 <X size={20} />
               </button>
             </div>
@@ -125,7 +135,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
               <AdvancedOptionsAccordion isOpen={showAdvanced} onToggle={setShowAdvanced}>
                 <FormField label="Note / Commentaire">
                   <div className="relative">
-                    <MessageSquare size={14} className="absolute left-3 top-3 text-slate-400" />
+                    <MessageSquare size={14} className="absolute left-3 top-3 text-slate-500" />
                     <input
                       type="text"
                       placeholder="Note optionnelle..."
@@ -139,33 +149,31 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
 
               <button
                 onClick={async () => {
-                  try {
-                    if (!hasValidBeneficiaryAllocation) {
-                      return;
-                    }
-
-                    if (confirmModal.item) {
-                      await onTogglePaid(
-                        {
-                          ...confirmModal.item,
-                          amount: confirmModal.amount,
-                          paymentDate: confirmModal.paymentDate,
-                          accountId: confirmModal.accountId,
-                          beneficiaryId: validBeneficiaryAmounts[0]?.beneficiaryId || confirmModal.item.beneficiaryId,
-                          beneficiaryAmounts: validBeneficiaryAmounts,
-                          label: confirmModal.label,
-                          comments: confirmModal.comments.trim() || undefined,
-                          isWaiting: false,
-                          isVariable: false,
-                          projectId: confirmModal.projectId || undefined,
-                        } as PaidItemDetails,
-                        confirmModal.item.instanceId
-                      );
-                    }
-                    onCloseConfirm();
-                  } catch (err) {
-                    showError(err as Error, "Pointage d'opération");
+                  if (!hasValidBeneficiaryAllocation) {
+                    return;
                   }
+
+                  // L'action affiche elle-même l'erreur ; la modale reste ouverte en cas d'échec
+                  if (confirmModal.item) {
+                    const result = await onTogglePaid(
+                      {
+                        ...confirmModal.item,
+                        amount: confirmModal.amount,
+                        paymentDate: confirmModal.paymentDate,
+                        accountId: confirmModal.accountId,
+                        beneficiaryId: validBeneficiaryAmounts[0]?.beneficiaryId || confirmModal.item.beneficiaryId,
+                        beneficiaryAmounts: validBeneficiaryAmounts,
+                        label: confirmModal.label,
+                        comments: confirmModal.comments.trim() || undefined,
+                        isWaiting: false,
+                        isVariable: false,
+                        projectId: confirmModal.projectId || undefined,
+                      } as PaidItemDetails,
+                      confirmModal.item.instanceId
+                    );
+                    if (!result.ok) return;
+                  }
+                  onCloseConfirm();
                 }}
                 disabled={!hasValidBeneficiaryAllocation}
                 className={`w-full py-3 rounded-lg text-white font-medium shadow-sm flex items-center justify-center gap-2 ${
@@ -191,14 +199,11 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
           </button>
           <button
             onClick={async () => {
-              try {
-                if (uncheckModal.item) {
-                  await onTogglePaid(null, uncheckModal.item.instanceId);
-                }
-                onCloseUncheck();
-              } catch (err) {
-                showError(err as Error, "Annulation du pointage");
+              if (uncheckModal.item) {
+                const result = await onTogglePaid(null, uncheckModal.item.instanceId);
+                if (!result.ok) return;
               }
+              onCloseUncheck();
             }}
             className="flex-1 py-2.5 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700"
           >

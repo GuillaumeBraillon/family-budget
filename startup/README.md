@@ -66,7 +66,7 @@ Supabase Storage n'est pas utilisé.
 **Étapes clés** :
 
 - Pusher le code sur GitHub
-- Connecter Vercel au repository (Install Command `npm install --legacy-peer-deps`, Node 22.x)
+- Connecter Vercel au repository (Install Command par défaut ou `npm ci`, Node 22.x ; `vercel.json` ajoute la CSP et les en-têtes de sécurité)
 - Configurer les variables d'environnement
 - Déployer automatiquement
 
@@ -97,8 +97,8 @@ git --version  # Toute version récente
 # NPM
 npm --version  # fourni avec Node
 
-# Installation des dépendances (le flag est nécessaire, voir le README principal)
-npm install --legacy-peer-deps
+# Installation des dépendances
+npm install
 
 # Optionnel : CLI Supabase, installée globalement, pour les scripts npm run supabase:*
 supabase --version
@@ -145,7 +145,7 @@ Les mêmes variables, configurées dans l'interface Vercel. Ce sont des valeurs 
 ### Déploiement Vercel
 
 - [ ] Repository GitHub connecté
-- [ ] Install Command `npm install --legacy-peer-deps`, Node 22.x
+- [ ] Install Command par défaut ou `npm ci` (sans `--legacy-peer-deps`), Node 22.x
 - [ ] Variables d'environnement configurées
 - [ ] Build réussi
 - [ ] Application accessible

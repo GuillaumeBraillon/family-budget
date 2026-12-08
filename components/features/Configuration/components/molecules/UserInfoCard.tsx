@@ -68,7 +68,7 @@ export const UserInfoCard: React.FC<UserInfoCardProps> = ({ session }) => {
 
         {/* Email */}
         <div className="flex items-start gap-3">
-          <Mail size={16} className="text-slate-400 mt-0.5 flex-shrink-0" />
+          <Mail size={16} className="text-slate-500 mt-0.5 flex-shrink-0" />
           <div>
             <div className="text-xs font-medium text-slate-500">Email</div>
             <div className="text-sm text-slate-900 font-medium">{user.email || "N/A"}</div>
@@ -78,7 +78,7 @@ export const UserInfoCard: React.FC<UserInfoCardProps> = ({ session }) => {
         {/* Provider */}
         {user.app_metadata?.provider && (
           <div className="flex items-start gap-3">
-            <Shield size={16} className="text-slate-400 mt-0.5 flex-shrink-0" />
+            <Shield size={16} className="text-slate-500 mt-0.5 flex-shrink-0" />
             <div>
               <div className="text-xs font-medium text-slate-500">Fournisseur</div>
               <div className="text-sm text-slate-900 font-medium capitalize">{user.app_metadata.provider}</div>
@@ -88,7 +88,7 @@ export const UserInfoCard: React.FC<UserInfoCardProps> = ({ session }) => {
 
         {/* Compte créé le */}
         <div className="flex items-start gap-3">
-          <Calendar size={16} className="text-slate-400 mt-0.5 flex-shrink-0" />
+          <Calendar size={16} className="text-slate-500 mt-0.5 flex-shrink-0" />
           <div>
             <div className="text-xs font-medium text-slate-500">Compte créé le</div>
             <div className="text-sm text-slate-900">{createdAt}</div>
@@ -97,7 +97,7 @@ export const UserInfoCard: React.FC<UserInfoCardProps> = ({ session }) => {
 
         {/* Dernière connexion */}
         <div className="flex items-start gap-3">
-          <Calendar size={16} className="text-slate-400 mt-0.5 flex-shrink-0" />
+          <Calendar size={16} className="text-slate-500 mt-0.5 flex-shrink-0" />
           <div>
             <div className="text-xs font-medium text-slate-500">Dernière connexion</div>
             <div className="text-sm text-slate-900">{lastSignIn}</div>
@@ -107,7 +107,7 @@ export const UserInfoCard: React.FC<UserInfoCardProps> = ({ session }) => {
         {/* ID Utilisateur (technique) */}
         {user.id && (
           <div className="pt-3 border-t border-slate-100">
-            <div className="text-xs font-medium text-slate-400 mb-1">ID Utilisateur</div>
+            <div className="text-xs font-medium text-slate-500 mb-1">ID Utilisateur</div>
             <code className="text-xs text-slate-600 bg-slate-50 px-2 py-1 rounded border border-slate-200 break-all block">{user.id}</code>
           </div>
         )}

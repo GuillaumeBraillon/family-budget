@@ -306,10 +306,9 @@ Les analyses sont des tableaux et visuels réalisés en composants Tailwind, san
 git clone https://github.com/votre-username/family-budget.git
 cd family-budget
 
-# Installer les dépendances
-# --legacy-peer-deps est nécessaire : @testing-library/react 14 et les plugins ESLint React
-# déclarent des versions de React / ESLint antérieures à celles du projet
-npm install --legacy-peer-deps
+# Installer les dépendances (les conflits de peer dependencies des plugins ESLint
+# sont résolus par la section "overrides" de package.json)
+npm install
 
 # Configurer les variables d'environnement
 cp default.env.txt .env
@@ -331,9 +330,9 @@ L'application sera accessible sur `http://localhost:3000`. Le serveur n'écoute 
 | `npm run tsc`                                                      | Vérification TypeScript (`tsc --noEmit`)                                                                   |
 | `npm run lint` / `npm run lint:fix`                                | ESLint (zéro warning toléré) / correction automatique                                                      |
 | `npm run format` / `npm run format:check`                          | Prettier : formatage / vérification                                                                        |
-| `npm test`                                                         | Vitest en mode watch (`npx vitest run` pour une exécution unique)                                          |
+| `npm test` / `npm run test:watch`                                  | Vitest en une exécution / en mode watch                                                                    |
 | `npm run test:coverage`                                            | Tests en une exécution + couverture v8 (lancé par la CI, rapport dans `coverage/`)                         |
-| `npm run "check commit"`                                           | Format + lint:fix + tsc + tests (les tests tournent en mode watch)                                         |
+| `npm run "check commit"`                                           | Format + lint:fix + tsc + tests (une exécution)                                                            |
 | `npm run supabase:check` / `supabase:link` / `supabase:migrations` | Vérifie le projet Supabase lié, le lie, liste les migrations distantes (CLI Supabase requise)              |
 | `npm run supabase:push:dry` / `supabase:push`                      | Affiche / applique les migrations en attente sur le projet de production lié (`supabase db push --remote`) |
 | `npm run supabase:types`                                           | Régénère `services/database.types.ts` depuis le schéma de production (après chaque migration appliquée)    |
@@ -427,6 +426,8 @@ Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appli
 
 **Intégrité (2.18.0)** : les données ne sont chargées qu'après l'autorisation ; un compte ou une personne encore utilisé par une opération, un virement, une ventilation ou une règle ne peut plus être supprimé (l'historique n'est jamais effacé en cascade) ; catégories et sous-catégories sont enregistrées en une seule transaction ; les montants sont arrondis au centime avant écriture. Migration : [supabase/migrations/20261208213138_data_integrity.sql](./supabase/migrations/20261208213138_data_integrity.sql), à appliquer avant de déployer la 2.18.0. Le script `startup/database_complete.sql` reproduit désormais le schéma de production.
 
+**Montants et en-têtes (2.19.0)** : toutes les colonnes de montants sont en `numeric(12,2)` (au centime) ; migration [supabase/migrations/20261208230000_money_two_decimals.sql](./supabase/migrations/20261208230000_money_two_decimals.sql), qui s'arrête sans rien modifier si une valeur a plus de deux décimales. Le fichier [vercel.json](./vercel.json) ajoute une Content Security Policy et des en-têtes de sécurité (anti-iframe, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) ; l'export CSV neutralise les cellules qui commencent par `=`, `+`, `-` ou `@` (injection de formules dans un tableur) ; les vues réservées aux administrateurs ne sont plus accessibles par balayage à un non-administrateur.
+
 Les autres points de sécurité et de fiabilité identifiés sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
 ---
@@ -447,6 +448,8 @@ Les autres points de sécurité et de fiabilité identifiés sont suivis dans [A
 
 Les visualisations sont réalisées en Tailwind, sans bibliothèque de graphiques.
 
+Les vues autres que le tableau de bord sont chargées à la demande (`React.lazy`) et les dépendances lourdes (React, Supabase, DnD Kit) sont dans des fichiers séparés (`manualChunks` dans `vite.config.ts`). Les montants s'affichent avec `formatCurrency` ([services/currencyFormat.ts](./services/currencyFormat.ts), format français) ; les dates `YYYY-MM-DD` se lisent avec `parseLocalDate` ([services/dateUtils.ts](./services/dateUtils.ts)), jamais avec `new Date("YYYY-MM-DD")` qui les interprète en UTC.
+
 ### Backend & Infrastructure
 
 - **Supabase** : Backend-as-a-Service (PostgreSQL + Auth) ; Supabase Storage n'est pas utilisé
@@ -463,9 +466,9 @@ Les visualisations sont réalisées en Tailwind, sans bibliothèque de graphique
 
 ### Outils de développement
 
-- **ESLint** : Linter JavaScript/TypeScript (typescript-eslint, React, React Hooks)
+- **ESLint** : Linter JavaScript/TypeScript, configuration flat native (typescript-eslint, React, React Hooks, jsx-a11y pour l'accessibilité), appliqué aussi aux tests
 - **Prettier** : Formatage du code
-- **Vitest** + **Testing Library** + **jsdom** : Tests unitaires et de hooks
+- **Vitest** + **Testing Library 16** + **jsdom** : Tests unitaires et de hooks (Vitest réutilise la config Vite, l'alias `@/` fonctionne dans les tests)
 - **PostCSS** : Processeur CSS pour Tailwind
 - **CLI Supabase** : Vérification du projet lié et des migrations
 
@@ -473,9 +476,9 @@ Les visualisations sont réalisées en Tailwind, sans bibliothèque de graphique
 
 - **ErrorContext** : State management global des erreurs
 - **ErrorDisplay** : Composant réutilisable pour UI unifiée
-- **ErrorModal** : Modal overlay pour erreurs de handlers
-- **ErrorBoundary** : Capture des erreurs React avec fallback UI
-- **Try/catch systématique** : Handlers critiques protégés (voir la liste dans [Architecture](#-architecture))
+- **ErrorModal** : Modal overlay pour les erreurs signalées par `showError`
+- **ErrorBoundary** : une frontière par vue (la vue fautive est remplacée par une modale d'erreur) + une frontière racine
+- **Actions sans exception** : chaque action de `useBudget` renvoie un `ActionResult` et affiche elle-même son erreur (voir [Architecture](#-architecture))
 
 ---
 
@@ -504,6 +507,7 @@ components/
 ├── ui/
 │   ├── atoms/          # Primitives (ClickableAmount, ConfirmModal, FormField, SearchBar, StatCard…)
 │   ├── molecules/      # Composants composés (FilterBar, MonthNavigator, PeriodNavigationBar, DataList…)
+│   ├── keyboard.ts     # onActivationKey : Entrée / Espace sur les éléments cliquables non natifs
 │   └── *.tsx           # Modal, Card, Toast, ErrorDisplay, ErrorModal…
 ├── features/           # Vues métier
 │   ├── Dashboard/
@@ -520,20 +524,21 @@ components/
 └── ErrorBoundary.tsx
 ```
 
-L'application n'a pas de routeur : `App.tsx` vérifie la configuration, l'authentification et l'autorisation, puis affiche la vue courante (navigation par onglets et par balayage sur mobile).
+L'application n'a pas de routeur : `App.tsx` vérifie la configuration, l'authentification et l'autorisation, puis affiche la vue courante (navigation par onglets et par balayage sur mobile). Les vues Transferts, Analytics et Réglages sont réservées aux administrateurs (`ADMIN_ONLY_VIEWS` dans `constants/navigation.ts`) ; chaque vue est chargée à la demande et entourée de sa propre `ErrorBoundary`.
 
 ### Hooks métier
 
 ```
 hooks/
 ├── useBudget.ts        # Hub central des données (single source of truth)
-├── budget/             # useBudgetActions (CRUD + rechargement), useBudgetBalances (calcul des variations, affichage optimiste)
+├── budget/             # useBudgetActions (CRUD + rechargement), useBudgetBalances (calcul des variations, affichage optimiste), actionResult (contrat ActionResult)
+├── ui/                 # useDialog : rôle dialog, piège du focus, Échap, retour du focus (Modal, ConfirmModal, ErrorDisplay)
 ├── usePlanner.ts       # Génération des instances mensuelles
 ├── usePlannerUI.ts     # État UI (navigation, recherche, tri)
 ├── useAuth.ts          # Authentification Supabase
 ├── useAuthorization.ts # Whitelist utilisateur
-├── useAppNavigation.ts # Vue courante et navigation par balayage
-├── useCsvExport.ts     # Export CSV
+├── useAppNavigation.ts # Vue courante et navigation par balayage, limitées aux vues autorisées (constants/navigation.ts)
+├── useCsvExport.ts     # Export CSV (cellules échappées contre l'injection de formules)
 ├── accounts/ balances/ dashboard/ filterBar/ operations/ sorting/ transactions/ transfers/
 │                       # Hooks par domaine (données dérivées, filtres, tris, formulaires)
 contexts/               # AdminViewContext, ErrorContext, PeriodNavigationContext
@@ -550,7 +555,8 @@ services/
 ├── supabaseSchema.ts   # Corrections des limites du générateur (arguments nullables, RPC récentes)
 ├── dbTypes.ts          # Types des lignes lues (snake_case), dérivés des types générés
 ├── financeUtils.ts     # Règles de calcul partagées (exclusions, extra/standard, parts bénéficiaires, centimes)
-├── dateUtils.ts        # Date du jour en heure locale
+├── dateUtils.ts        # Date du jour en heure locale (toLocalISODate), lecture locale des dates YYYY-MM-DD (parseLocalDate)
+├── currencyFormat.ts   # formatCurrency : affichage des montants au format français
 ├── validation.ts       # Validation des saisies (montant, date, libellé)
 ├── transferRules.ts    # Règle pivot de l'épargne pour les virements
 ├── avatarUtils.ts      # Filtrage des URL d'avatar
@@ -567,45 +573,39 @@ services/
 **Système global avec design élégant pour toutes les erreurs applicatives.**
 
 ```
-Erreurs Applicatives
+Erreurs applicatives
         ↓
-┌───────────────────┬───────────────────┐
-│  Handler Errors   │  Render Errors    │
-│   try/catch       │ Error Boundary    │
-│   → showError()   │ componentDidCatch │
-└────────┬──────────┴────────┬──────────┘
-         ↓                   ↓
-    ErrorContext        ErrorBoundary
-         ↓                   ↓
-    ErrorModal          ErrorDisplay
-         ↓                   ↓
-         └───────────────────┘
-              ErrorDisplay
-       (composant réutilisable)
+┌──────────────────────────┬──────────────────────────┐
+│  Actions de useBudget    │  Erreurs de rendu        │
+│  (ActionResult, jamais   │  ErrorBoundary par vue   │
+│   d'exception)           │  + ErrorBoundary racine  │
+└────────────┬─────────────┴────────────┬─────────────┘
+             ↓                          ↓
+  showError() → ErrorContext     ErrorDisplay
+             ↓                   (modale si la vue a planté,
+        ErrorModal                plein écran sinon)
 ```
 
 **Composants clés** :
 
-- **ErrorContext** : State management global (hook `useError`)
-- **ErrorDisplay** : Composant réutilisable avec design unifié
-- **ErrorModal** : Modal pour erreurs de handlers (try/catch)
-- **ErrorBoundary** : Capture erreurs React (render/lifecycle)
+- **ErrorContext** : état global des erreurs (hook `useError`)
+- **ErrorDisplay** : composant réutilisable avec design unifié
+- **ErrorModal** : modale pour les erreurs signalées par `showError`
+- **ErrorBoundary** : chaque vue est entourée de sa propre frontière (`key` = vue courante) ; une vue qui plante affiche l'erreur en modale, et « Fermer » ramène au tableau de bord sans perdre le reste de l'application. Une frontière racine dans `index.tsx` couvre le reste.
+
+**Contrat des actions (2.19.0)** : `useBudget(showError)` reçoit la fonction de signalement. Chaque action (`actions.*`) renvoie un `ActionResult` (`{ ok: true, data }` ou `{ ok: false, error }`, [hooks/budget/actionResult.ts](./hooks/budget/actionResult.ts)) et ne lève jamais d'exception : en cas d'échec, l'erreur est déjà affichée dans la modale avec un contexte en français et un message lisible (contraintes de base expliquées par `services/errorFormatter.ts`). L'écran d'erreur global n'apparaît que si le premier chargement échoue ; un rechargement silencieux qui échoue est signalé dans la modale.
 
 **Pattern standard** :
 
 ```typescript
-import { useError } from "../contexts/ErrorContext";
-
-const { showError } = useError();
-
-const handleAction = async () => {
-  try {
-    await riskyOperation();
-  } catch (err) {
-    showError(err as Error, "Contexte descriptif");
-  }
+const handleDelete = async (id: string) => {
+  const result = await actions.deleteTransfer(id);
+  if (!result.ok) return; // erreur déjà affichée, on garde le formulaire ouvert
+  onClose();
 };
 ```
+
+Pour une erreur qui ne vient pas d'une action (lecture d'un fichier importé, presse-papiers…), utilisez `useError().showError(err, "Contexte descriptif")` dans un `try/catch`.
 
 **Design unifié** :
 
@@ -613,13 +613,6 @@ const handleAction = async () => {
 - Stack trace pliable avec chevrons
 - Contexte coloré (blue pour info, rose pour erreur)
 - Actions : Fermer, Rafraîchir, Retour accueil
-
-**Handlers protégés** :
-
-1. Drag & drop opérations/virements
-2. Suppression opérations/transactions
-3. Soumission formulaires
-4. Pointage/dépointage opérations
 
 ### Concepts clés
 
@@ -720,11 +713,11 @@ git push -u origin feature/nouvelle-fonction
 
 ### Tests
 
-Les tests Vitest se trouvent dans `tests/` (environnement jsdom). Ils couvrent les règles de calcul (`financeUtils`, budgets, écarts, enveloppe famille, montants au centime), les variations de solde et les soldes à date, les filtres des opérations (dont le filtre actif mais vide), la règle pivot de l'épargne, les mappers, les appels RPC, l'autorisation, la validation des saisies et les rechargements concurrents. Des seuils de couverture sont fixés dans `vitest.config.ts` pour les fichiers les plus sensibles.
+Les tests Vitest se trouvent dans `tests/` (environnement jsdom). Ils couvrent les règles de calcul (`financeUtils`, budgets, écarts, enveloppe famille, montants au centime), les variations de solde et les soldes à date, les filtres des opérations (dont le filtre actif mais vide), la règle pivot de l'épargne, les mappers, les appels RPC, l'autorisation, la validation des saisies, les rechargements concurrents, le contrat d'erreur des actions, la navigation selon les droits, l'accessibilité des modales, l'export CSV, le formatage monétaire et les dates locales. Des seuils de couverture sont fixés dans `vitest.config.ts` pour les fichiers les plus sensibles.
 
 ```bash
 # Tous les tests, une seule exécution
-npx vitest run
+npm test
 
 # Avec la couverture (comme la CI)
 npm run test:coverage

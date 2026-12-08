@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { ViewState, VIEW_ORDER } from "../constants/navigation";
+import { ViewState } from "../constants/navigation";
 import { ConfigTab } from "./useConfigurationUI";
 import { OperationFilters } from "../types";
-
-const VIEWS: ViewState[] = VIEW_ORDER;
 
 interface TouchPos {
   x: number;
@@ -12,9 +10,23 @@ interface TouchPos {
 
 /**
  * Hook centralisant la navigation et la gestion des gestes (swipe) de l'application.
+ *
+ * @param setActiveTab - Onglet de la vue Réglages à ouvrir (navigateToConfig)
+ * @param allowedViews - Vues accessibles, dans l'ordre (`getAllowedViews`, statut admin effectif).
+ *   La vue courante est toujours l'une d'elles : une vue demandée mais interdite (passage en
+ *   « voir comme non-admin », droits retirés) affiche la première vue autorisée, et le balayage
+ *   ne parcourt que ces vues (P2-7).
  */
-export const useAppNavigation = (setActiveTab: (tab: ConfigTab) => void) => {
-  const [currentView, setCurrentView] = useState<ViewState>("dashboard");
+export const useAppNavigation = (setActiveTab: (tab: ConfigTab) => void, allowedViews: readonly ViewState[]) => {
+  const [requestedView, setRequestedView] = useState<ViewState>("dashboard");
+  const currentView: ViewState = allowedViews.includes(requestedView) ? requestedView : (allowedViews[0] ?? "dashboard");
+
+  const setCurrentView = useCallback(
+    (view: ViewState) => {
+      if (allowedViews.includes(view)) setRequestedView(view);
+    },
+    [allowedViews]
+  );
   const [plannerContext, setPlannerContext] = useState<{
     date: Date;
     weekNumber?: number;
@@ -70,13 +82,13 @@ export const useAppNavigation = (setActiveTab: (tab: ConfigTab) => void) => {
     const isRightSwipe = xDist < -minSwipeDistance;
 
     if (isLeftSwipe || isRightSwipe) {
-      const currentIndex = VIEWS.indexOf(currentView);
-      const nextView = isLeftSwipe ? VIEWS[currentIndex + 1] : currentIndex > 0 ? VIEWS[currentIndex - 1] : undefined;
+      const currentIndex = allowedViews.indexOf(currentView);
+      const nextView = isLeftSwipe ? allowedViews[currentIndex + 1] : currentIndex > 0 ? allowedViews[currentIndex - 1] : undefined;
       if (nextView) {
         setCurrentView(nextView);
       }
     }
-  }, [touchStart, touchEnd, currentView]);
+  }, [touchStart, touchEnd, currentView, allowedViews, setCurrentView]);
 
   // --- NAVIGATION HELPERS ---
 
@@ -85,13 +97,16 @@ export const useAppNavigation = (setActiveTab: (tab: ConfigTab) => void) => {
       setActiveTab(tab);
       setCurrentView("config");
     },
-    [setActiveTab]
+    [setActiveTab, setCurrentView]
   );
 
-  const navigateToPlannerWithContext = useCallback((date: Date, filters?: Partial<OperationFilters>, weekNumber?: number) => {
-    setPlannerContext({ date, filters, weekNumber });
-    setCurrentView("planner");
-  }, []);
+  const navigateToPlannerWithContext = useCallback(
+    (date: Date, filters?: Partial<OperationFilters>, weekNumber?: number) => {
+      setPlannerContext({ date, filters, weekNumber });
+      setCurrentView("planner");
+    },
+    [setCurrentView]
+  );
 
   // Effacer le contexte de navigation quand on quitte Operations
   useEffect(() => {

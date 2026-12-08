@@ -6,24 +6,24 @@
  *
  * @architecture
  * **Principes appliqués :**
- * - **Composition fonctionnelle** : `wrapCrudWithReload` comme HOF
+ * - **Composition fonctionnelle** : `wrap` comme HOF
  * - **DRY (Don't Repeat Yourself)** : Logique de reload factorisée
- * - **Error handling centralisé** : Gestion uniforme des erreurs DB
- * - **Logging structuré** : Traçabilité complète des opérations
+ * - **Contrat d'erreur unique** (`actionResult.ts`) : jamais d'exception, erreur signalée puis
+ *   renvoyée sous la forme `{ ok: false, error }`
  *
  * **Pattern wrapper :**
  * ```
- * API Function → wrapCrudWithReload → Decorated Function
- *    ↓                    ↓                    ↓
- * apiUpsertConfig → [log + reload] → upsertConfig (exposé)
+ * API Function → wrap → Decorated Function
+ *    ↓              ↓            ↓
+ * apiUpsertConfig → [erreur ? signalée : reload] → upsertConfig (exposé, renvoie ActionResult)
  * ```
  *
  * @dependencies
  * - services/api : Toutes les fonctions CRUD Supabase
- * - services/logger : Traçage des opérations
- * - services/errorFormatter : Formatage des erreurs DB
+ * - hooks/budget/actionResult : contrat `ActionResult` et formatage des erreurs
  */
-import { formatDatabaseError } from "../../services/errorFormatter";
+import { useMemo } from "react";
+import { runAction, throwIfApiError, type ActionResult, type ReportError } from "./actionResult";
 import {
   apiToggleUserAuthorization,
   apiUpdateUserNotes,
@@ -39,7 +39,6 @@ import {
   apiUpsertAccount,
   apiSetAccountBalance,
   apiDeleteAccount,
-  apiUpdateSettings as _apiUpdateSettings,
   apiUpsertLabel,
   apiDeleteLabel,
   apiImportLabels,
@@ -52,154 +51,70 @@ import {
  * Hook des actions CRUD avec rechargement automatique.
  *
  * @description
- * Fournit toutes les actions CRUD nécessaires pour manipuler les entités budgétaires.
- * Chaque action est wrappée par `wrapCrudWithReload` pour :
- * - Logger l'opération (début/fin/erreur)
- * - Recharger silencieusement les données après succès
- * - Gérer les erreurs de manière centralisée
+ * Chaque fonction API est enveloppée par `wrap` : appel, vérification de `error`, rechargement
+ * silencieux des données après succès. En cas d'échec, l'erreur est signalée par `reportError`
+ * (modale d'erreur) avec le contexte donné, et l'action renvoie `{ ok: false, error }` sans lever
+ * d'exception. En cas de succès, elle renvoie `{ ok: true, data }`, où `data` est la réponse
+ * de l'API (par exemple `{ count }` pour les imports de libellés).
  *
- * **Avantages du pattern HOF :**
- * - Code DRY : logique de reload écrite une seule fois
- * - Testabilité : chaque fonction API peut être testée isolément
- * - Maintenabilité : ajout de nouvelles actions trivial
+ * Les actions sont stables d'un rendu à l'autre (P2-3) tant que `loadData` et `reportError` le
+ * sont : `useBudget` passe des fonctions mémoïsées.
  *
- * @param {Function} loadData - Fonction de rechargement des données (mode silencieux)
- * @param {Function} setErrorMessage - Setter pour afficher les erreurs à l'utilisateur
- *
- * @returns {Object} Actions CRUD wrappées
- * @returns {Function} toggleUserAuthorization - Activer/désactiver un utilisateur
- * @returns {Function} updateUserNotes - Modifier les notes d'un utilisateur
- * @returns {Function} deleteAuthorizedUser - Supprimer un utilisateur autorisé
- * @returns {Function} upsertConfig - Créer/modifier une dépense récurrente
- * @returns {Function} deleteConfig - Supprimer une dépense récurrente
- * @returns {Function} upsertIncome - Créer/modifier un revenu récurrent
- * @returns {Function} deleteIncome - Supprimer un revenu récurrent
- * @returns {Function} upsertCategory - Créer/modifier une catégorie
- * @returns {Function} deleteCategory - Supprimer une catégorie
- * @returns {Function} upsertPerson - Créer/modifier une personne
- * @returns {Function} deletePerson - Supprimer une personne
- * @returns {Function} upsertAccount - Créer/modifier un compte (le solde n'est écrit qu'à la création)
- * @returns {Function} setAccountBalance - Régulariser le solde d'un compte (RPC, administrateurs)
- * @returns {Function} deleteAccount - Supprimer un compte
- * @returns {Function} upsertLabel - Créer/modifier un libellé sauvegardé
- * @returns {Function} deleteLabel - Supprimer un libellé
- * @returns {Function} importLabels - Importer les libellés CB depuis paid_items
- * @returns {Function} importVirLabels - Importer les libellés VIR depuis paid_items
+ * @param loadData - Rechargement des données (appelé en mode silencieux après chaque succès)
+ * @param reportError - Affichage d'une erreur d'action (modale)
  *
  * @example
  * ```tsx
- * const actions = useBudgetActions(loadData, setErrorMessage);
- *
- * // Créer une nouvelle dépense récurrente
- * await actions.upsertConfig({
- *   id: 'exp_new',
- *   label: 'Loyer',
- *   amount: 800,
- *   // ... autres champs
- * });
- * // → API call + reload automatique + error handling
- *
- * // Supprimer une catégorie
- * await actions.deleteCategory('cat_123');
- * // → API call + reload automatique + error handling
+ * const result = await actions.deletePerson("p1");
+ * if (!result.ok) return; // l'erreur a déjà été affichée
  * ```
  */
-export const useBudgetActions = (loadData: (silent?: boolean) => Promise<void>, setErrorMessage: (message: string) => void) => {
-  /**
-   * HOF pour wrapper les fonctions CRUD avec logging et rechargement.
-   *
-   * @param {Function} apiFunction - Fonction API à wrapper (ex: apiUpsertConfig)
-   * @param {string} operationName - Nom de l'opération pour les logs (ex: "Upsert Config")
-   * @param {boolean} [reloadOnSuccess=true] - Recharger les données après succès
-   * @returns {Function} Fonction wrappée
-   */
-  type ApiResult = { error?: unknown };
-  type WrappedError = { data: null; error: Error };
-
-  const wrapCrudWithReload = <Args extends unknown[], R extends ApiResult>(
-    apiFunction: (...args: Args) => Promise<R>,
-    operationName: string,
-    reloadOnSuccess = true
-  ) => {
-    return async (...args: Args): Promise<R | WrappedError> => {
-      try {
-        const result = await apiFunction(...args);
-        if (result.error) {
-          const rawMessage =
-            typeof result.error === "string" ? result.error : ((result.error as { message?: string } | null | undefined)?.message ?? "Erreur base de données");
-          const formattedError = formatDatabaseError(rawMessage);
-          setErrorMessage(formattedError);
-          return { data: null, error: new Error(formattedError) };
-        }
-        if (reloadOnSuccess) {
+export const useBudgetActions = (loadData: (silent?: boolean) => Promise<void>, reportError: ReportError) =>
+  useMemo(() => {
+    const wrap =
+      <Args extends unknown[], R extends { error?: unknown }>(apiFunction: (...args: Args) => Promise<R>, context: string) =>
+      (...args: Args): Promise<ActionResult<R>> =>
+        runAction(context, reportError, async () => {
+          const response = throwIfApiError(await apiFunction(...args));
           await loadData(true);
-        }
+          return response;
+        });
 
-        // Important: conserver la forme de retour originale (ex: { count } pour imports)
-        return result;
-      } catch (err) {
-        const error = err instanceof Error ? err : new Error(String(err));
-        const formattedError = `Erreur inconnue lors de l'opération ${operationName}: ${error.message}`;
-        setErrorMessage(formattedError);
-        return { data: null, error };
-      }
+    return {
+      // Utilisateurs autorisés
+      toggleUserAuthorization: wrap(apiToggleUserAuthorization, "Autorisation d'un utilisateur"),
+      updateUserNotes: wrap(apiUpdateUserNotes, "Notes d'un utilisateur"),
+      deleteAuthorizedUser: wrap(apiDeleteAuthorizedUser, "Suppression d'un utilisateur"),
+
+      // Dépenses récurrentes
+      upsertConfig: wrap(apiUpsertConfig, "Enregistrement d'une dépense récurrente"),
+      deleteConfig: wrap(apiDeleteConfig, "Suppression d'une dépense récurrente"),
+
+      // Revenus récurrents
+      upsertIncome: wrap(apiUpsertIncome, "Enregistrement d'un revenu récurrent"),
+      deleteIncome: wrap(apiDeleteIncome, "Suppression d'un revenu récurrent"),
+
+      // Catégories
+      upsertCategory: wrap(apiUpsertCategory, "Enregistrement des catégories"),
+      deleteCategory: wrap(apiDeleteCategory, "Suppression d'une catégorie"),
+
+      // Personnes
+      upsertPerson: wrap(apiUpsertPerson, "Enregistrement d'une personne"),
+      deletePerson: wrap(apiDeletePerson, "Suppression d'une personne"),
+
+      // Comptes (le solde n'est écrit qu'à la création ; régularisation par RPC réservée aux admins)
+      upsertAccount: wrap(apiUpsertAccount, "Enregistrement d'un compte"),
+      setAccountBalance: wrap(apiSetAccountBalance, "Régularisation d'un solde"),
+      deleteAccount: wrap(apiDeleteAccount, "Suppression d'un compte"),
+
+      // Libellés
+      upsertLabel: wrap(apiUpsertLabel, "Enregistrement d'un libellé"),
+      deleteLabel: wrap(apiDeleteLabel, "Suppression d'un libellé"),
+      importLabels: wrap(apiImportLabels, "Import des libellés CB"),
+      importVirLabels: wrap(apiImportVirLabels, "Import des libellés VIR"),
+
+      // Projets
+      upsertProject: wrap(apiUpsertProject, "Enregistrement d'un projet"),
+      deleteProject: wrap(apiDeleteProject, "Suppression d'un projet"),
     };
-  };
-
-  // Wrapper toutes les actions CRUD
-  const upsertConfig = wrapCrudWithReload(apiUpsertConfig, "Upsert Config");
-  const deleteConfig = wrapCrudWithReload(apiDeleteConfig, "Delete Config");
-  const upsertIncome = wrapCrudWithReload(apiUpsertIncome, "Upsert Income");
-  const deleteIncome = wrapCrudWithReload(apiDeleteIncome, "Delete Income");
-  const upsertCategory = wrapCrudWithReload(apiUpsertCategory, "Upsert Category");
-  const deleteCategory = wrapCrudWithReload(apiDeleteCategory, "Delete Category");
-  const upsertPerson = wrapCrudWithReload(apiUpsertPerson, "Upsert Person");
-  const deletePerson = wrapCrudWithReload(apiDeletePerson, "Delete Person");
-  const upsertAccount = wrapCrudWithReload(apiUpsertAccount, "Upsert Account");
-  const setAccountBalance = wrapCrudWithReload(apiSetAccountBalance, "Set Account Balance");
-  const deleteAccount = wrapCrudWithReload(apiDeleteAccount, "Delete Account");
-  const upsertLabel = wrapCrudWithReload(apiUpsertLabel, "Upsert Label");
-  const deleteLabel = wrapCrudWithReload(apiDeleteLabel, "Delete Label");
-  const importLabels = wrapCrudWithReload(apiImportLabels, "Import Labels");
-  const importVirLabels = wrapCrudWithReload(apiImportVirLabels, "Import VIR Labels");
-  const upsertProject = wrapCrudWithReload(apiUpsertProject, "Upsert Project");
-  const deleteProject = wrapCrudWithReload(apiDeleteProject, "Delete Project");
-
-  return {
-    // Utilisateurs autorisés
-    toggleUserAuthorization: wrapCrudWithReload(apiToggleUserAuthorization, "Toggle User Authorization"),
-    updateUserNotes: wrapCrudWithReload(apiUpdateUserNotes, "Update User Notes"),
-    deleteAuthorizedUser: wrapCrudWithReload(apiDeleteAuthorizedUser, "Delete Authorized User"),
-
-    // Dépenses récurrentes
-    upsertConfig,
-    deleteConfig,
-
-    // Revenus récurrents
-    upsertIncome,
-    deleteIncome,
-
-    // Catégories
-    upsertCategory,
-    deleteCategory,
-
-    // Personnes
-    upsertPerson,
-    deletePerson,
-
-    // Comptes
-    upsertAccount,
-    setAccountBalance,
-    deleteAccount,
-
-    // Libellés
-    upsertLabel,
-    deleteLabel,
-    importLabels,
-    importVirLabels,
-
-    // Projets
-    upsertProject,
-    deleteProject,
-  };
-};
+  }, [loadData, reportError]);

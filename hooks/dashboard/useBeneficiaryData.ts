@@ -22,6 +22,7 @@
 import { useMemo } from "react";
 import { Account, ExpenseConfig, IncomeConfig, PaidItemDetails, VariableTransaction, CategoryDef, Person, AccountType, OperationFilters } from "../../types";
 import { resolveBeneficiaryAmounts, getStandardAmount, getExtraAmount, isBudgetExcluded } from "../../services/financeUtils";
+import { parseLocalDate } from "../../services/dateUtils";
 
 /**
  * Interface des données d'un bénéficiaire au sein d'un mois.
@@ -181,7 +182,7 @@ export const useBeneficiaryData = ({
         .filter((vt) => {
           if (vt.type !== "INCOME") return false;
           if (!checkingAccountIds.includes(vt.accountId)) return false;
-          const d = new Date(vt.date);
+          const d = parseLocalDate(vt.date);
           return d.getFullYear() === selectedYear && d.getMonth() === monthIndex;
         })
         .forEach((vt) => {
@@ -234,7 +235,7 @@ export const useBeneficiaryData = ({
         .filter((vt) => {
           if (vt.type !== "EXPENSE") return false;
           if (!checkingAccountIds.includes(vt.accountId)) return false;
-          const d = new Date(vt.date);
+          const d = parseLocalDate(vt.date);
           return d.getFullYear() === selectedYear && d.getMonth() === monthIndex;
         })
         .forEach((vt) => {

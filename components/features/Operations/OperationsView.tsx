@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { usePlannerUI } from "../../../hooks/usePlannerUI";
 import { usePlanner } from "../../../hooks/usePlanner";
-import { useError } from "../../../contexts/ErrorContext";
 import { useCsvExport } from "../../../hooks/useCsvExport";
 import { useOperationsFilters, useOperationsSorting, useOperationsData } from "../../../hooks/operations";
 import { usePeriodNav } from "../../../contexts/PeriodNavigationContext";
@@ -33,6 +32,8 @@ import { OperationsList } from "./components/OperationsList";
 import { PlannerModals } from "./components/PlannerModals";
 import { VariableTransactionForm } from "./components/VariableTransactionForm";
 import { toLocalISODate } from "../../../services/dateUtils";
+import { formatCurrency } from "../../../services/currencyFormat";
+import type { ActionResult } from "../../../hooks/budget/actionResult";
 
 interface OperationsViewProps {
   initialDate?: Date;
@@ -48,10 +49,10 @@ interface OperationsViewProps {
   categories: CategoryDef[];
   savedLabels?: SavedLabel[];
   projects?: Project[];
-  onTogglePaid: (details: PaidItemDetails | null, instanceId: string) => void;
-  onUpsertVariable: (t: VariableTransaction) => void;
-  onDeleteVariable: (id: string) => void;
-  onMoveItem?: (item: PlannedItem, targetId: string) => void;
+  onTogglePaid: (details: PaidItemDetails | null, instanceId: string) => Promise<ActionResult>;
+  onUpsertVariable: (t: VariableTransaction) => Promise<ActionResult>;
+  onDeleteVariable: (id: string) => Promise<ActionResult>;
+  onMoveItem?: (item: PlannedItem, targetId: string) => Promise<ActionResult>;
   onVariableCreated?: (type: "EXPENSE" | "INCOME") => void;
 }
 
@@ -75,7 +76,6 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   onMoveItem,
   onVariableCreated,
 }) => {
-  const { showError } = useError();
   const { exportToCsv, escapeCsv, formatNumberFr } = useCsvExport();
 
   // Navigation partagée (contexte global, persistante entre vues)
@@ -147,22 +147,23 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   const currentItems = sortItemsWithCallback(unsortedItems);
 
   // Handlers
-  const handleDeleteVariable = async (id: string) => {
-    try {
-      await onDeleteVariable(id);
+  // Les actions affichent elles-mêmes leurs erreurs (ActionResult) : on ne réagit qu'au succès
+  const handleDeleteVariable = async (id: string): Promise<ActionResult> => {
+    const result = await onDeleteVariable(id);
+    if (result.ok) {
       setFeedback({ type: "success", message: "Opération supprimée" });
       setTimeout(() => setFeedback(null), 3000);
-    } catch (err) {
-      showError(err as Error, "Suppression d'opération variable");
     }
+    return result;
   };
 
-  const handleUpsertVariable = async (transaction: VariableTransaction) => {
+  const handleUpsertVariable = async (transaction: VariableTransaction): Promise<ActionResult> => {
     const isCreation = !editingVar;
-    await onUpsertVariable(transaction);
-    if (isCreation) {
+    const result = await onUpsertVariable(transaction);
+    if (result.ok && isCreation) {
       onVariableCreated?.(transaction.type);
     }
+    return result;
   };
 
   const { actualIsAdmin, isAdmin } = useAdminStatus();
@@ -200,7 +201,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
           ? item.beneficiaryAmounts
               .map((beneficiaryAmount) => {
                 const person = people.find((p) => p.id === beneficiaryAmount.beneficiaryId);
-                return person ? `${person.name} (${beneficiaryAmount.amount.toFixed(2)}€)` : "";
+                return person ? `${person.name} (${formatCurrency(beneficiaryAmount.amount)})` : "";
               })
               .filter(Boolean)
               .join(" | ")
@@ -232,19 +233,12 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
 
   // DRAG & DROP : SYSTÈME ROBUSTE BASÉ SUR ARRAY DETERMINISTE
   const handleReorder = (item: PlannedItem, _oldIndex: number, newIndex: number) => {
-    try {
-      if (onMoveItem && sortKey === "manual") {
-        // On passe l'instanceId du drop target (et non un index d'affichage)
-        // pour que moveItem trouve la bonne position dans l'array global operations_sorting
-        const targetId = currentItems[newIndex]?.instanceId;
-        // reorder:start
-        if (targetId) {
-          onMoveItem(item, targetId);
-        }
-      }
-    } catch (err) {
-      showError(err as Error, "Drag & drop d'opération");
-    }
+    if (!onMoveItem || sortKey !== "manual") return;
+    // On passe l'instanceId du drop target (et non un index d'affichage)
+    // pour que moveItem trouve la bonne position dans l'array global operations_sorting.
+    // En cas d'échec, moveItem recharge le tri enregistré et affiche l'erreur.
+    const targetId = currentItems[newIndex]?.instanceId;
+    if (targetId) void onMoveItem(item, targetId);
   };
 
   return (

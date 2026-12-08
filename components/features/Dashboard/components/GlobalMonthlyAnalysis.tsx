@@ -5,6 +5,7 @@ import { getGlobalAnalysisFilters } from "../../../../hooks/dashboard";
 import { useAdminStatus } from "../../../../contexts/AdminViewContext";
 import { OperationFilters } from "../../../../types";
 import { MonthSelector } from "./MonthSelector";
+import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface MonthlyGlobalData {
   monthName: string;
@@ -56,7 +57,7 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
           <tbody className="divide-y divide-slate-100">
             {activeMonths.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-400 italic">
+                <td colSpan={7} className="px-4 py-8 text-center text-slate-500 italic">
                   Aucune donnée consolidée pour l'année {year}.
                 </td>
               </tr>
@@ -72,7 +73,7 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
                   <td className="px-3 py-3 text-right bg-emerald-50/10 group-hover:bg-emerald-50/30 font-medium text-emerald-700">
                     {m.salaries > 0 ? (
                       <ClickableAmount date={monthDate} filters={getGlobalAnalysisFilters("salaries")} onNavigate={onNavigateToPlanner}>
-                        {m.salaries.toFixed(2)} €
+                        {formatCurrency(m.salaries)}
                       </ClickableAmount>
                     ) : (
                       "-"
@@ -81,7 +82,7 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
                   <td className="px-3 py-3 text-right text-slate-500">
                     {m.otherIncome > 0 ? (
                       <ClickableAmount date={monthDate} filters={getGlobalAnalysisFilters("otherIncome")} onNavigate={onNavigateToPlanner}>
-                        {m.otherIncome.toFixed(2)} €
+                        {formatCurrency(m.otherIncome)}
                       </ClickableAmount>
                     ) : (
                       "-"
@@ -89,12 +90,12 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
                   </td>
                   <td className="px-3 py-3 text-right font-bold text-emerald-600 border-r border-slate-100">
                     <ClickableAmount date={monthDate} filters={getGlobalAnalysisFilters("totalIncome")} onNavigate={onNavigateToPlanner}>
-                      {m.totalIncome.toFixed(2)} €
+                      {formatCurrency(m.totalIncome)}
                     </ClickableAmount>
                   </td>
                   <td className="px-3 py-3 text-right text-rose-600 font-medium">
                     <ClickableAmount date={monthDate} filters={getGlobalAnalysisFilters("expenses")} onNavigate={onNavigateToPlanner}>
-                      {m.expenses.toFixed(2)} €
+                      {formatCurrency(m.expenses)}
                     </ClickableAmount>
                   </td>
                   <td
@@ -103,12 +104,12 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
                     }`}
                   >
                     {isPos ? "+" : ""}
-                    {m.balance.toFixed(2)} €
+                    {formatCurrency(m.balance)}
                   </td>
                   <td className="px-3 py-3 text-right">
                     {m.savingsRate !== 0 ? (
                       <span
-                        className={`px-2 py-1 rounded text-[10px] font-bold ${m.savingsRate > 0 ? "bg-indigo-100 text-indigo-700" : "bg-rose-100 text-rose-700"}`}
+                        className={`px-2 py-1 rounded text-[11px] font-bold ${m.savingsRate > 0 ? "bg-indigo-100 text-indigo-700" : "bg-rose-100 text-rose-700"}`}
                       >
                         {m.savingsRate.toFixed(0)}%
                       </span>

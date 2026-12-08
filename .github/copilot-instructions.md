@@ -6,7 +6,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 ## Objectif et périmètre
 
 - Stack: React 19, TypeScript strict, Vite 7, Tailwind 3.4, Supabase (PostgreSQL + Auth Google + RLS), Vitest.
-- Prérequis: Node ≥ 20.19, installation avec `npm install --legacy-peer-deps`.
+- Prérequis: Node ≥ 20.19, installation avec `npm install` (conflits de peer dependencies des plugins ESLint résolus par `overrides` dans `package.json`, plus de `--legacy-peer-deps` depuis 2.19.0).
 - Application mono-foyer : une seule base Supabase par foyer, réglages dans la ligne `app_settings` `id = 'global'`.
 - Version actuelle : voir `package.json` (synchronisée depuis `CHANGELOG.md`).
 - Architecture front en Atomic Design + hooks métier.
@@ -105,9 +105,9 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Si tu touches une règle de calcul: ajouter/adapter des tests Vitest associés.
 - Si tu touches un mapper DB: valider les tests de mapping.
 - Si tu touches opérations/filtres: vérifier cas Standard/Extra/Salaire + actif vide.
-- Si tu touches balances: vérifier standard vs extra vs pending et exclusions de virements internes.
+- Si tu touches balances: vérifier standard vs extra vs pending (les opérations en attente comptent dans le solde stocké) et exclusions de virements internes.
 
-## Points d'attention récents (2.15.x)
+## Points d'attention récents (2.15 à 2.19)
 
 - Suppression complète du système de tags (ne pas réintroduire de types ou logique tags).
 - RPC de référence pour pointage: `upsert_paid_item_atomic`. Régularisation manuelle d'un solde : RPC `set_account_balance` (admins).
@@ -118,7 +118,12 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Sécurité RLS (2.15.0) : toute nouvelle table doit activer RLS et recevoir les policies lecture `is_allowed_user()` / écriture `is_admin_user()`, dans la migration et dans `startup/database_complete.sql`.
 - Intégrité (2.18.0) : aucune cascade de l'historique vers `people`/`accounts` (clés en `ON DELETE RESTRICT`) ; montants arrondis avec `roundMoney` avant écriture ; date du jour via `toLocalISODate()` ; types Supabase générés (`npm run supabase:types`), jamais modifiés à la main.
 - Soldes stockés (2.16.0) : `accounts.current_balance` est ajusté par des triggers SQL sur `paid_items` et `transfers`, dans la même transaction que l'opération (migration `20261208180207_atomic_account_balances.sql`). Le client n'écrit jamais de solde : `useBudgetBalances` ne sert qu'à l'affichage optimiste (fonctions pures `getPaidItemBalanceDeltas` / `getTransferBalanceDeltas`, testées). Le rôle `authenticated` n'a pas le droit UPDATE sur `current_balance` ; `apiUpsertAccount` ne l'envoie qu'à la création. Toujours vérifier `error` après chaque appel Supabase.
-- Dates : `toISOString().split("T")[0]` renvoie la date UTC (veille en France après minuit). Construire les dates locales avec `getFullYear/getMonth/getDate`.
+- Opérations « en attente » (`is_waiting`) : elles modifient le solde stocké comme une opération pointée (dépense : solde - montant, revenu : solde + montant), quel que soit leur statut. C'est la règle des triggers SQL, de `useBudgetBalances` et du calcul des soldes à une date (`getAccountBalancesAtDate`) ; l'attente ne change que l'affichage (opérations à venir).
+- Dates : `toLocalISODate()` pour la date du jour, `parseLocalDate("YYYY-MM-DD")` pour lire une date calendaire (`services/dateUtils.ts`). Jamais `toISOString().slice(0, 10)` (date UTC, veille en France après minuit) ni `new Date("YYYY-MM-DD")` (minuit UTC).
+- Montants affichés : `formatCurrency` (`services/currencyFormat.ts`), jamais `toFixed(2) + " €"`.
+- Actions de `useBudget` (2.19.0) : aucune ne lève d'exception. En cas d'échec, l'action affiche elle-même l'erreur (modale, `showError`) et renvoie `{ ok: false, error }` ; sinon `{ ok: true, data }` (`hooks/budget/actionResult.ts`). Un composant teste `ok` seulement pour réagir (garder un formulaire ouvert), sans `try/catch` ni second message.
+- Vues réservées aux admins : `ADMIN_ONLY_VIEWS` / `getAllowedViews` (`constants/navigation.ts`), utilisées par le header, le balayage et `App.tsx`.
+- Fenêtres modales : `Modal` ou `useDialog` (`hooks/ui/useDialog.ts`) pour le rôle dialog, Échap et le focus. Boutons-icônes : `aria-label` en français obligatoire (lint jsx-a11y).
 - Audit de référence : `AUDIT_2026-12-08.md` (priorités P0 à P3).
 
 ## Modifications de base de données
