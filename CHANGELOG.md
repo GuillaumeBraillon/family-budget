@@ -7,6 +7,16 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.22.0] - 2026-12-09
+
+### ✨ Nouveautés
+
+- **Budget personnel mois par mois (Analytics)** : nouveau tableau « Budget personnel (mois par mois) », version mensuelle de la carte « Budget personnel (Mensuel) » du tableau de bord. Pour chaque mois de l'année choisie et chaque bénéficiaire : le disponible (allocation + reste du mois précédent, remis à zéro en janvier), les dépenses et le reste. Un mois qui commence en négatif est signalé en rouge, le mois en cours est indiqué, et la ligne « Total » donne la somme des allocations, des dépenses et le reste en fin de période. Les dépenses ouvrent les Opérations du mois filtrées sur le bénéficiaire. Export CSV disponible. L'année en cours s'arrête au mois en cours.
+
+### 🔧 Technique
+
+- Le calcul du report du budget personnel est extrait de `useAllowanceContext` dans `services/personalBudget.ts` (fonctions pures, testées) et partagé avec le nouveau tableau : le disponible d'un mois y est exactement celui du tableau de bord.
+
 ## [2.21.1] - 2026-12-09
 
 ### 🐛 Corrections

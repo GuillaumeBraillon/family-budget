@@ -33,6 +33,7 @@ import {
 } from "../../../types";
 import { SavingsByCategoryCard } from "../Dashboard/components/SavingsByCategoryCard";
 import { ProjectsCostCard } from "./components/ProjectsCostCard";
+import { PersonalBudgetHistoryCard } from "./components/PersonalBudgetHistoryCard";
 
 interface AnalyticsViewProps {
   accounts: Account[];
@@ -103,6 +104,18 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       <GlobalMonthlyAnalysis data={globalMonthlyData} year={selectedYear} onNavigateToPlanner={onNavigateToPlanner} onYearChange={setSelectedYear} />
       {/* SECTION MICRO : Analyse Complète (Réel) */}
       <AnnualIncomeAnalysis data={annualData} year={selectedYear} onYearChange={setSelectedYear} onNavigateToPlanner={onNavigateToPlanner} />
+
+      {/* SECTION BUDGET PERSONNEL : Disponible / Dépenses / Reste par bénéficiaire, mois par mois */}
+      <PersonalBudgetHistoryCard
+        accounts={accounts}
+        people={people}
+        paidItems={paidItems}
+        configs={configs}
+        incomeConfigs={incomeConfigs}
+        settings={settings}
+        year={selectedYear}
+        onNavigateToPlanner={onNavigateToPlanner}
+      />
 
       {/* SECTION BÉNÉFICIAIRES : Analyse Complète (Bénéficiaires) */}
       <AnnualBeneficiaryAnalysis

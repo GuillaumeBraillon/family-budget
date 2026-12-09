@@ -18,6 +18,7 @@ import {
   AllowanceContext,
 } from "../../types";
 import { getFamilyBeneficiaryIds } from "../../services/financeUtils";
+import { getPersonalBeneficiaryIds } from "../../services/personalBudget";
 import { useAllowanceContext } from "./useAllowanceContext";
 import useFamilyVariableBudget, {
   calculateFamilyVariableNet,
@@ -86,12 +87,7 @@ export const useBalancesData = ({
   scope,
   activeWeek,
 }: UseBalancesDataParams): UseBalancesDataReturn => {
-  const personalBeneficiaryIds = useMemo(() => {
-    const nonChildIds = new Set(people.filter((person) => !person.isChild).map((person) => person.id));
-    return Array.from(new Set(accounts.filter((account) => account.type === "COURANT" && !account.isJoint).map((account) => account.ownerId))).filter((id) =>
-      nonChildIds.has(id)
-    );
-  }, [accounts, people]);
+  const personalBeneficiaryIds = useMemo(() => getPersonalBeneficiaryIds(accounts, people), [accounts, people]);
 
   const familyBeneficiaryIds = useMemo(() => getFamilyBeneficiaryIds(people), [people]);
 
