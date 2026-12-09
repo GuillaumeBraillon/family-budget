@@ -7,6 +7,21 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.23.0] - 2026-12-09
+
+### ✨ Nouveautés
+
+- **Onglets dans la vue Analytics** : les tableaux ne s'enchaînent plus sur une seule page. Chaque section a son onglet : Projets, Catégories, Trésorerie, Revenus & dépenses, Budget personnel, Bénéficiaires. Un seul sélecteur d'année, commun, sous les onglets (masqué sur Projets, qui ne dépend pas de l'année) : les onglets Catégories et Trésorerie n'affichent plus leur propre sélecteur. L'onglet choisi est mémorisé : on le retrouve en revenant des Opérations après un clic sur un montant, ou après un rechargement.
+
+### 🗑️ Suppressions
+
+- **Tableaux en doublon retirés du tableau de bord** : « Analyse matricielle détaillée » (par catégorie) et « Trésorerie globale & épargne » ne sont plus sur le tableau de bord, qui reste centré sur le mois en cours. Ils sont dans Analytics (onglets Catégories et Trésorerie). Ces deux tableaux étaient déjà réservés aux administrateurs, comme la vue Analytics : rien ne change pour les autres utilisateurs.
+
+### 🔧 Technique
+
+- **Composant d'onglets réutilisable** `TabBar` + `TabPanel` (`components/ui/molecules/TabBar.tsx`), au style des onglets des Réglages, qui l'utilisent désormais aussi. Accessibles : rôles `tablist` / `tab` / `tabpanel`, seul l'onglet actif est dans l'ordre de tabulation, navigation aux flèches gauche/droite, Début et Fin. Hook `usePersistentTab` (`hooks/ui/usePersistentTab.ts`) pour mémoriser l'onglet actif dans le localStorage.
+- `SavingsByCategoryCard`, `GlobalMonthlyAnalysis` et `MonthSelector` passent de `components/features/Dashboard/components/` à `components/features/Analytics/components/`, seule vue qui les utilise ; leur sélecteur d'année interne est supprimé.
+
 ## [2.22.0] - 2026-12-09
 
 ### ✨ Nouveautés

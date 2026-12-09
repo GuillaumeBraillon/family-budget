@@ -1,23 +1,12 @@
 /**
- * @file Vue principale du Dashboard (refactorisée)
- * @description Composant orchestrateur simplifié qui délègue les calculs aux hooks spécialisés.
- * Applique les principes Atomic Design + SRP pour une architecture maintenable.
- *
- * @architecture
- * **Refactorisation appliquée :**
- * - Logique de calcul → useDashboardData (globalMonthlyData + annualData)
- * - Composant → Orchestration pure (~60L au lieu de 313L)
- *
- * **Réduction de complexité :**
- * - Avant : 313 lignes, logique mélangée avec UI (2 useMemo massifs)
- * - Après : ~60 lignes, séparation claire des responsabilités
- * - Gain : -81% de code dans le composant, +testabilité
+ * @file Vue principale du Dashboard
+ * @description Suivi du mois (ou de la période) sélectionné : épargne, budget personnel, flux
+ * joint/épargne, budget famille, opérations en attente. Les analyses annuelles (matrice par
+ * catégorie, trésorerie globale) sont dans la vue Analytics.
  */
-import React, { useState, useMemo } from "react";
-import { useDashboardData } from "../../../hooks/dashboard";
+import React, { useMemo } from "react";
 import { useBalancesData } from "../../../hooks/balances";
 import { usePeriodNav } from "../../../contexts/PeriodNavigationContext";
-import { GlobalMonthlyAnalysis } from "./components/GlobalMonthlyAnalysis";
 import { PendingOperationsCard } from "../Balances/components/PendingOperationsCard";
 import { FamilyVariableBalanceCard } from "../Balances/components/FamilyVariableBalanceCard";
 import { SimplifiedFamilyCard } from "./components/SimplifiedFamilyCard";
@@ -39,7 +28,6 @@ import {
 } from "../../../types";
 import { useAccountBalancesAtDate } from "../../../hooks/accounts/useAccountBalancesAtDate";
 import { SavingsSummaryCard } from "./components/SavingsSummaryCard";
-import { SavingsByCategoryCard } from "./components/SavingsByCategoryCard";
 import { parseLocalDate } from "../../../services/dateUtils";
 
 interface DashboardViewProps {
@@ -68,24 +56,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   categories,
   onNavigateToPlanner,
 }) => {
-  // Récupérer les paidItems depuis la prop (chargés par App.tsx via useBudget)
-  // --- ÉTAT UI (Navigation année) ---
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-
   // --- NAVIGATION DE PÉRIODE (partagée via context) ---
   const { currentDate, scope, activeWeek } = usePeriodNav();
-
-  // --- HOOK SPÉCIALISÉ (Logique métier déléguée) ---
-  const { globalMonthlyData } = useDashboardData({
-    accounts,
-    configs,
-    incomeConfigs,
-    paidItems: paidItemsFromBudget,
-    variableTransactions,
-    settings,
-    categories,
-    selectedYear,
-  });
 
   const {
     familyBeneficiaryIds,
@@ -329,23 +301,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           onNavigateToOperations={handleNavigateToOperations}
         />
       </div>
-
-      {/* Soldes par catégorie */}
-      <SavingsByCategoryCard
-        accounts={accounts}
-        configs={configs}
-        incomeConfigs={incomeConfigs}
-        paidItems={paidItemsFromBudget}
-        variableTransactions={variableTransactions}
-        categories={categories}
-        year={selectedYear}
-        onYearChange={setSelectedYear}
-        onNavigateToPlanner={onNavigateToPlanner}
-        people={people}
-      />
-
-      {/* Trésorerie Globale & Épargne */}
-      <GlobalMonthlyAnalysis data={globalMonthlyData} year={selectedYear} onNavigateToPlanner={onNavigateToPlanner} onYearChange={setSelectedYear} />
     </div>
   );
 };

@@ -6,7 +6,6 @@ import { ListSorter, SortOrder, SortOption } from "../../../ui/molecules/ListSor
 import { FilterDropdown, FilterOption } from "../../../ui/molecules/FilterDropdown";
 import { useAdminStatus } from "@/contexts/AdminViewContext";
 import { Account, AccountType, CategoryDef, ExpenseConfig, IncomeConfig, PaidItemDetails, VariableTransaction, OperationFilters, Person } from "@/types";
-import { MonthSelector } from "./MonthSelector";
 import { parseLocalDate } from "../../../../services/dateUtils";
 import { formatCurrency } from "../../../../services/currencyFormat";
 
@@ -37,7 +36,6 @@ interface SavingsByCategoryCardProps {
   people: Person[];
   year: number;
   onNavigateToPlanner: (date: Date, filters?: Partial<OperationFilters>, weekNumber?: number) => void;
-  onYearChange: (year: number) => void;
 }
 
 const getMonthName = (monthIndex: number) => {
@@ -65,7 +63,6 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
   people,
   year,
   onNavigateToPlanner,
-  onYearChange,
 }) => {
   const { isAdmin } = useAdminStatus();
 
@@ -332,7 +329,6 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
       <CardHeader className="p-4 pb-3 border-b border-slate-100 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-1">
           <CardTitle className="text-sm font-bold text-slate-700 uppercase tracking-widest">Analyse Matricielle Détaillée</CardTitle>
-          <MonthSelector year={year} onYearChange={onYearChange} />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

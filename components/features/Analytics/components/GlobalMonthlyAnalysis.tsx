@@ -4,7 +4,6 @@ import { ClickableAmount } from "../../../ui/atoms/ClickableAmount";
 import { getGlobalAnalysisFilters } from "../../../../hooks/dashboard";
 import { useAdminStatus } from "../../../../contexts/AdminViewContext";
 import { OperationFilters } from "../../../../types";
-import { MonthSelector } from "./MonthSelector";
 import { formatCurrency } from "../../../../services/currencyFormat";
 
 interface MonthlyGlobalData {
@@ -22,10 +21,9 @@ interface GlobalMonthlyAnalysisProps {
   data: MonthlyGlobalData[];
   year: number;
   onNavigateToPlanner: (date: Date, filters?: Partial<OperationFilters>, weekNumber?: number) => void;
-  onYearChange: (year: number) => void;
 }
 
-export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ data, year, onNavigateToPlanner, onYearChange }) => {
+export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ data, year, onNavigateToPlanner }) => {
   // Filtrer les mois vides (futur ou pas de données)
   const activeMonths = data.filter((m) => m.totalIncome > 0 || m.expenses > 0);
 
@@ -38,7 +36,6 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
     <Card className="rounded-3xl">
       <CardHeader className="p-4 pb-0 border-b-0">
         <CardTitle className="text-sm font-bold text-slate-700 uppercase tracking-widest flex items-center gap-2">Trésorerie Globale & Épargne</CardTitle>
-        <MonthSelector year={year} onYearChange={onYearChange} />
       </CardHeader>
 
       <CardContent className="p-0 overflow-x-auto">

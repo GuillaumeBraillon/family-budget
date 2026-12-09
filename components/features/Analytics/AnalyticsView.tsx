@@ -14,9 +14,10 @@
  * - Gain : -81% de code dans le composant, +testabilité
  */
 import React, { useState } from "react";
+import { ArrowLeftRight, Briefcase, Landmark, LayoutGrid, Users, Wallet } from "lucide-react";
 import { useDashboardData } from "../../../hooks/dashboard";
-import { MonthSelector } from "../Dashboard/components/MonthSelector";
-import { GlobalMonthlyAnalysis } from "../Dashboard/components/GlobalMonthlyAnalysis";
+import { MonthSelector } from "./components/MonthSelector";
+import { GlobalMonthlyAnalysis } from "./components/GlobalMonthlyAnalysis";
 import { AnnualIncomeAnalysis } from "./charts/AnnualIncomeAnalysis";
 import { AnnualBeneficiaryAnalysis } from "./charts/AnnualBeneficiaryAnalysis";
 import {
@@ -31,9 +32,23 @@ import {
   OperationFilters,
   Project,
 } from "../../../types";
-import { SavingsByCategoryCard } from "../Dashboard/components/SavingsByCategoryCard";
+import { SavingsByCategoryCard } from "./components/SavingsByCategoryCard";
 import { ProjectsCostCard } from "./components/ProjectsCostCard";
 import { PersonalBudgetHistoryCard } from "./components/PersonalBudgetHistoryCard";
+import { TabBar, TabItem, TabPanel } from "../../ui/molecules/TabBar";
+import { usePersistentTab } from "../../../hooks/ui/usePersistentTab";
+
+type AnalyticsTab = "projects" | "categories" | "treasury" | "income" | "personalBudget" | "beneficiaries";
+
+const ANALYTICS_TABS: readonly TabItem<AnalyticsTab>[] = [
+  { id: "projects", label: "Projets", icon: <Briefcase size={14} /> },
+  { id: "categories", label: "Catégories", icon: <LayoutGrid size={14} /> },
+  { id: "treasury", label: "Trésorerie", icon: <Landmark size={14} /> },
+  { id: "income", label: "Revenus & dépenses", icon: <ArrowLeftRight size={14} /> },
+  { id: "personalBudget", label: "Budget personnel", icon: <Wallet size={14} /> },
+  { id: "beneficiaries", label: "Bénéficiaires", icon: <Users size={14} /> },
+];
+const ANALYTICS_TAB_IDS = ANALYTICS_TABS.map((tab) => tab.id);
 
 interface AnalyticsViewProps {
   accounts: Account[];
@@ -63,6 +78,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 }) => {
   // --- ÉTAT UI (Navigation année) ---
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  // Onglet mémorisé : il est retrouvé au retour depuis Opérations (clic sur un montant).
+  const [activeTab, setActiveTab] = usePersistentTab<AnalyticsTab>("analyticsUI_activeTab", ANALYTICS_TAB_IDS, "projects");
 
   // --- HOOK SPÉCIALISÉ (Logique métier déléguée) ---
 
@@ -80,55 +97,69 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
   return (
     <div className="flex flex-col gap-1.5 md:gap-2 m-2">
-      {/* HEADER : Situation financière + Sélecteur d'année + navigation vers la config */}
-      <MonthSelector year={selectedYear} onYearChange={setSelectedYear} />
+      <TabBar idPrefix="analytics" ariaLabel="Sections de l'analyse" tabs={ANALYTICS_TABS} activeTab={activeTab} onTabChange={setActiveTab} />
 
-      {/* SECTION PROJETS : Coût réel par projet/événement (transverse aux catégories) */}
-      <ProjectsCostCard projects={projects} paidItems={paidItems} categories={categories} onNavigateToPlanner={onNavigateToPlanner} />
+      {/* Sélecteur d'année partagé par toutes les sections annuelles (les projets ne dépendent pas de l'année) */}
+      {activeTab !== "projects" && <MonthSelector year={selectedYear} onYearChange={setSelectedYear} />}
 
-      {/* Soldes par catégorie */}
-      <SavingsByCategoryCard
-        accounts={accounts}
-        configs={configs}
-        incomeConfigs={incomeConfigs}
-        paidItems={paidItems}
-        variableTransactions={variableTransactions}
-        categories={categories}
-        year={selectedYear}
-        onYearChange={setSelectedYear}
-        onNavigateToPlanner={onNavigateToPlanner}
-        people={people}
-      />
+      <TabPanel idPrefix="analytics" tabId={activeTab} className="flex flex-col gap-1.5 md:gap-2">
+        {/* SECTION PROJETS : Coût réel par projet/événement (transverse aux catégories) */}
+        {activeTab === "projects" && (
+          <ProjectsCostCard projects={projects} paidItems={paidItems} categories={categories} onNavigateToPlanner={onNavigateToPlanner} />
+        )}
 
-      {/* SECTION MACRO : Trésorerie Globale & Épargne */}
-      <GlobalMonthlyAnalysis data={globalMonthlyData} year={selectedYear} onNavigateToPlanner={onNavigateToPlanner} onYearChange={setSelectedYear} />
-      {/* SECTION MICRO : Analyse Complète (Réel) */}
-      <AnnualIncomeAnalysis data={annualData} year={selectedYear} onYearChange={setSelectedYear} onNavigateToPlanner={onNavigateToPlanner} />
+        {/* Soldes par catégorie */}
+        {activeTab === "categories" && (
+          <SavingsByCategoryCard
+            accounts={accounts}
+            configs={configs}
+            incomeConfigs={incomeConfigs}
+            paidItems={paidItems}
+            variableTransactions={variableTransactions}
+            categories={categories}
+            year={selectedYear}
+            onNavigateToPlanner={onNavigateToPlanner}
+            people={people}
+          />
+        )}
 
-      {/* SECTION BUDGET PERSONNEL : Disponible / Dépenses / Reste par bénéficiaire, mois par mois */}
-      <PersonalBudgetHistoryCard
-        accounts={accounts}
-        people={people}
-        paidItems={paidItems}
-        configs={configs}
-        incomeConfigs={incomeConfigs}
-        settings={settings}
-        year={selectedYear}
-        onNavigateToPlanner={onNavigateToPlanner}
-      />
+        {/* SECTION MACRO : Trésorerie Globale & Épargne */}
+        {activeTab === "treasury" && <GlobalMonthlyAnalysis data={globalMonthlyData} year={selectedYear} onNavigateToPlanner={onNavigateToPlanner} />}
 
-      {/* SECTION BÉNÉFICIAIRES : Analyse Complète (Bénéficiaires) */}
-      <AnnualBeneficiaryAnalysis
-        accounts={accounts}
-        people={people}
-        configs={configs}
-        incomeConfigs={incomeConfigs}
-        paidItems={paidItems}
-        variableTransactions={variableTransactions}
-        categories={categories}
-        year={selectedYear}
-        onNavigateToPlanner={onNavigateToPlanner}
-      />
+        {/* SECTION MICRO : Analyse Complète (Réel) */}
+        {activeTab === "income" && (
+          <AnnualIncomeAnalysis data={annualData} year={selectedYear} onYearChange={setSelectedYear} onNavigateToPlanner={onNavigateToPlanner} />
+        )}
+
+        {/* SECTION BUDGET PERSONNEL : Disponible / Dépenses / Reste par bénéficiaire, mois par mois */}
+        {activeTab === "personalBudget" && (
+          <PersonalBudgetHistoryCard
+            accounts={accounts}
+            people={people}
+            paidItems={paidItems}
+            configs={configs}
+            incomeConfigs={incomeConfigs}
+            settings={settings}
+            year={selectedYear}
+            onNavigateToPlanner={onNavigateToPlanner}
+          />
+        )}
+
+        {/* SECTION BÉNÉFICIAIRES : Analyse Complète (Bénéficiaires) */}
+        {activeTab === "beneficiaries" && (
+          <AnnualBeneficiaryAnalysis
+            accounts={accounts}
+            people={people}
+            configs={configs}
+            incomeConfigs={incomeConfigs}
+            paidItems={paidItems}
+            variableTransactions={variableTransactions}
+            categories={categories}
+            year={selectedYear}
+            onNavigateToPlanner={onNavigateToPlanner}
+          />
+        )}
+      </TabPanel>
     </div>
   );
 };
