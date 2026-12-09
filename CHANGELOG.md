@@ -7,6 +7,13 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.20.2] - 2026-12-09
+
+### 🐛 Corrections
+
+- **Erreur réseau lisible** : une requête qui n'atteint pas le serveur (« TypeError: Failed to fetch » sous Chrome, « NetworkError » sous Firefox, « Load failed » sous Safari) affiche « Impossible de joindre le serveur. Vérifiez votre connexion internet puis réessayez. ».
+- **Pas de doublon en réessayant** : une nouvelle opération reçoit son identifiant à l'ouverture du formulaire, et non à chaque clic sur Valider. Si un enregistrement a atteint la base mais que la réponse s'est perdue, un nouvel essai met à jour la même opération au lieu d'en créer une seconde (le solde n'est ajusté qu'une fois).
+
 ## [2.20.1] - 2026-12-09
 
 ### 🐛 Corrections

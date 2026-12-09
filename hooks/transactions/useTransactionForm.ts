@@ -194,6 +194,10 @@ export const useTransactionForm = ({
   const [isSalary, setIsSalary] = useState<boolean>(false);
   const [comments, setComments] = useState<string>("");
   const [projectId, setProjectId] = useState<string>("");
+  // Identifiant d'une nouvelle opération, fixé à l'ouverture du formulaire : si l'enregistrement
+  // échoue après avoir atteint la base (réponse perdue), un nouvel essai met à jour la même
+  // opération au lieu d'en créer une seconde.
+  const [draftId, setDraftId] = useState("");
 
   // Filtrer les comptes COURANTS pour l'initialisation par défaut
   const checkingAccounts = useMemo(() => accounts.filter((a) => a.type === AccountType.CHECKING), [accounts]);
@@ -283,6 +287,7 @@ export const useTransactionForm = ({
     setProjectId("");
     setAccountId(defaultAccountId);
     setValidationErrors([]);
+    setDraftId(`var_${Date.now()}`);
   }, [initialMode, defaultDate, defaultBeneficiary, defaultAccountId]);
 
   /**
@@ -409,7 +414,7 @@ export const useTransactionForm = ({
     const finalAmount = normalizedAmount;
 
     const transaction: VariableTransaction = {
-      id: editingTransaction?.id || `var_${Date.now()}`,
+      id: editingTransaction?.id || draftId || `var_${Date.now()}`,
       date,
       label,
       amount: finalAmount,

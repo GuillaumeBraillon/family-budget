@@ -2,6 +2,13 @@
  * Formatte les messages d'erreur PostgreSQL en messages user-friendly
  */
 export const formatDatabaseError = (errorMessage: string): string => {
+  // Requête qui n'a pas atteint le serveur (coupure réseau, changement de réseau sur mobile, onglet
+  // réveillé…) : Chrome « Failed to fetch », Firefox « NetworkError… », Safari « Load failed ».
+  // supabase-js renvoie alors `{ error: { message: "TypeError: Failed to fetch" } }`.
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(errorMessage)) {
+    return "Impossible de joindre le serveur. Vérifiez votre connexion internet puis réessayez.";
+  }
+
   // Erreurs de contrainte CHECK
   if (errorMessage.includes('check constraint "check_day_of_month_valid"')) {
     return "Le jour du mois doit être compris entre 1 et 31.";

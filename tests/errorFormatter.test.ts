@@ -32,4 +32,11 @@ describe("formatDatabaseError", () => {
     const raw = "Un virement depuis un compte d'épargne (Livret) doit aller vers le compte joint";
     expect(formatDatabaseError(raw)).toBe(raw);
   });
+
+  it("traduit une requête qui n'a pas atteint le serveur (Chrome, Firefox, Safari)", () => {
+    const expected = "Impossible de joindre le serveur. Vérifiez votre connexion internet puis réessayez.";
+    expect(formatDatabaseError("TypeError: Failed to fetch")).toBe(expected);
+    expect(formatDatabaseError("TypeError: NetworkError when attempting to fetch resource.")).toBe(expected);
+    expect(formatDatabaseError("TypeError: Load failed")).toBe(expected);
+  });
 });
