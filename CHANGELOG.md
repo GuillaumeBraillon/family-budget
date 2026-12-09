@@ -7,6 +7,12 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.20.1] - 2026-12-09
+
+### 🐛 Corrections
+
+- **« Failed to fetch dynamically imported module » après un déploiement** : un onglet ou la PWA ouvert avant une mise en ligne demandait une vue (Opérations, Soldes…) dont le fichier n'existe plus. La page se recharge maintenant automatiquement pour prendre la nouvelle version (`services/staleChunkReload.ts`, événement `vite:preloadError`), une seule fois par période de 10 secondes, pour ne pas boucler si le fichier manque vraiment.
+
 ## [2.20.0] - 2026-12-08
 
 ### ✨ Nouveautés
