@@ -8,6 +8,7 @@ import { ShoppingBag, CalendarClock, Plus, Briefcase, FileUp } from "lucide-reac
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { formatCurrency } from "../../../../services/currencyFormat";
+import { isRecurringNotPaid } from "../../../../services/financeUtils";
 
 interface OperationsListProps {
   items: PlannedItem[];
@@ -172,6 +173,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
                 <CalendarClock size={10} /> Récurrent
               </span>
             )}
+            {isRecurringNotPaid(item) && <span className="text-[11px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-bold uppercase">Non payée</span>}
             {item.isSalary && (
               <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
                 <Briefcase size={10} /> Salaire

@@ -168,3 +168,33 @@ describe("usePlanner - filtre projets", () => {
     ).toEqual(["projet-b"]);
   });
 });
+
+describe("usePlanner - échéance récurrente non payée (0 €)", () => {
+  it("affiche l'échéance comme pointée à 0 €, sans bénéficiaire ni montant restant", () => {
+    const configs: ExpenseConfig[] = [
+      { id: "cfg-cantine", label: "CB Rest Scol", amount: 149.6, category: "Logement", beneficiaryId: "pers-1", accountId: "acc-1", dayOfMonth: 5 },
+    ];
+    const paidItems: Record<string, PaidItemDetails> = {
+      "cfg-cantine-2026-11": {
+        instanceId: "cfg-cantine-2026-11",
+        amount: 0,
+        paymentDate: "2026-11-05",
+        accountId: "acc-1",
+        label: "CB Rest Scol",
+        category: "Logement",
+        type: "EXPENSE",
+        isVariable: false,
+        isWaiting: false,
+        isExtra: false,
+        beneficiaryAmounts: [],
+      },
+    };
+
+    const { result } = renderHook(() =>
+      usePlanner(configs, [] as IncomeConfig[], paidItems, [] as VariableTransaction[], new Date(2026, 10, 1), "", settings, categories)
+    );
+    const item = result.current.filteredPeriodBudgets.flatMap((period) => period.items).find((planned) => planned.instanceId === "cfg-cantine-2026-11");
+
+    expect(item).toMatchObject({ isPaid: true, isWaiting: false, amount: 0, originalAmount: 149.6, beneficiaryAmounts: [] });
+  });
+});

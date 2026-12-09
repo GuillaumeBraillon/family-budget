@@ -229,8 +229,18 @@ describe("apiCrud - apiSetPaidStatus", () => {
     expect(rpcMock).not.toHaveBeenCalled();
   });
 
-  it("lève une erreur si montant = 0", async () => {
-    const details: PaidItemDetails = { ...baseDetails, amount: 0 };
+  it("accepte 0 € pour une échéance récurrente (non payée ce mois-là), sans ventilation", async () => {
+    rpcMock.mockResolvedValue({ data: null, error: null });
+    const details: PaidItemDetails = { ...baseDetails, amount: 0, beneficiaryAmounts: [{ beneficiaryId: "b1", amount: 800 }] };
+
+    const res = await apiSetPaidStatus(details, details.instanceId);
+
+    expect(res.error).toBeNull();
+    expect(rpcMock).toHaveBeenCalledWith("upsert_paid_item_atomic", expect.objectContaining({ p_amount: 0, p_is_variable: false, p_beneficiary_amounts: [] }));
+  });
+
+  it("lève une erreur si montant = 0 pour une opération variable", async () => {
+    const details: PaidItemDetails = { ...baseDetails, amount: 0, isVariable: true };
     await expect(apiSetPaidStatus(details, details.instanceId)).rejects.toThrow("montant doit être strictement supérieur à 0");
     expect(rpcMock).not.toHaveBeenCalled();
   });

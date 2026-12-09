@@ -99,11 +99,21 @@ const normalizePaidItemForRpc = (amount: number, type: "EXPENSE" | "INCOME") => 
   };
 };
 
-const validatePaidItemForRpc = (payload: { instanceId: string; amount: number; paymentDate: string; accountId: string; label: string; category: string }) => {
+const validatePaidItemForRpc = (payload: {
+  instanceId: string;
+  amount: number;
+  paymentDate: string;
+  accountId: string;
+  label: string;
+  category: string;
+  isVariable: boolean;
+}) => {
   if (!payload.instanceId?.trim()) {
     throw new Error("Instance ID manquant pour l'enregistrement de l'opération.");
   }
-  if (!Number.isFinite(payload.amount) || payload.amount <= 0) {
+  // 0 € : échéance récurrente non payée ce mois-là (migration 20261209100000_recurring_not_paid.sql)
+  const isRecurringNotPaid = !payload.isVariable && payload.amount === 0;
+  if (!Number.isFinite(payload.amount) || (payload.amount <= 0 && !isRecurringNotPaid)) {
     throw new Error("Le montant doit être strictement supérieur à 0.");
   }
   if (!payload.paymentDate?.trim()) {
@@ -498,6 +508,7 @@ export const apiSetPaidStatus = async (details: PaidItemDetails | null, instance
       accountId: details.accountId,
       label: details.label,
       category: details.category,
+      isVariable: !!details.isVariable,
     });
 
     const rpcPayload = {
@@ -515,7 +526,8 @@ export const apiSetPaidStatus = async (details: PaidItemDetails | null, instance
       p_is_refund: !!details.isRefund,
       p_is_salary: !!details.isSalary,
       p_comments: details.comments || null,
-      p_beneficiary_amounts: normalizedBeneficiaryAmounts,
+      // Échéance non payée (0 €) : aucune ventilation, la base refuse un bénéficiaire
+      p_beneficiary_amounts: normalizedPaidItem.amount === 0 ? [] : normalizedBeneficiaryAmounts,
       p_project_id: details.projectId || null,
     };
 
@@ -568,6 +580,7 @@ export const apiUpsertVariableTransaction = async (transaction: VariableTransact
     accountId: transaction.accountId,
     label: transaction.label,
     category: transaction.category,
+    isVariable: true,
   });
 
   const rpcPayload = {

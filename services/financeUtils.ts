@@ -183,6 +183,13 @@ export const getBeneficiaryExtraShare = (item: HasBeneficiaryAmounts & HasExtraI
 // ---------------------------------------------------------------------------
 
 /**
+ * Échéance récurrente pointée à 0 € : elle n'a pas été payée ce mois-là (ni à payer, ni en retard,
+ * sans effet sur le solde). Dépointer l'échéance la remet à payer.
+ */
+export const isRecurringNotPaid = (item: { source: "RECURRING" | "VARIABLE"; isPaid: boolean; amount: number }): boolean =>
+  item.source === "RECURRING" && item.isPaid && item.amount === 0;
+
+/**
  * Retourne true si l'item doit être exclu des calculs budgétaires.
  * (virement interne ou intérêts d'épargne)
  */

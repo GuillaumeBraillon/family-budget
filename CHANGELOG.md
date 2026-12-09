@@ -7,6 +7,16 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.21.0] - 2026-12-09
+
+### ✨ Nouveautés
+
+- **Échéance récurrente non payée un mois** : une échéance qui n'a pas été prélevée un mois (ex. cantine de novembre réglée seulement en décembre) peut être marquée « Non payée » : bouton « Non payée ce mois-ci » dans la fenêtre de pointage, ou montant à 0 €. Elle n'est plus à payer ni en retard, ne compte pour rien dans le budget et le tableau de bord, ne demande pas de bénéficiaire et ne change pas le solde du compte. Elle apparaît avec le badge « Non payée » ; la dépointer la remet à payer.
+
+### 🗄️ Base de données
+
+- **Migration `20261209100000_recurring_not_paid.sql`, à appliquer AVANT le déploiement** (`npm run supabase:push`) : la contrainte `paid_items_amount_range` et la RPC `upsert_paid_item_atomic` acceptent 0 € pour une échéance récurrente (`is_variable = false`), sans ventilation par bénéficiaire. Une opération variable reste strictement positive. Même signature de fonction (types générés inchangés), droits réaffirmés. Testée sur PostgreSQL 17 (bootstrap et migration rejoués deux fois, triggers de solde et RLS). `startup/database_complete.sql` est à jour.
+
 ## [2.20.2] - 2026-12-09
 
 ### 🐛 Corrections

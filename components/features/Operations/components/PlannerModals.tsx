@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { X, Check, MessageSquare } from "lucide-react";
+import { X, Check, MessageSquare, Ban } from "lucide-react";
 import { Modal } from "../../../ui/Modal";
 import { FormField } from "../../../ui/atoms/FormField";
 import { Account, PaidItemDetails, PlannedItem, Person, BeneficiaryAmount, Project } from "../../../../types";
@@ -55,7 +55,38 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
     (beneficiaryAmount) => beneficiaryAmount.beneficiaryId?.trim() && Number.isFinite(beneficiaryAmount.amount) && beneficiaryAmount.amount > 0
   );
   const hasValidBeneficiaryAllocation = validBeneficiaryAmounts.length > 0;
+  // 0 € : échéance non payée ce mois-là, sans bénéficiaire (migration 20261209100000_recurring_not_paid.sql)
+  const isNotPaid = confirmModal.amount === 0;
+  const canSubmit = isNotPaid || hasValidBeneficiaryAllocation;
   const { titleId: confirmTitleId, dialogProps: confirmDialogProps } = useDialog(confirmModal.isOpen, onCloseConfirm);
+
+  /** Pointe l'échéance ; `amount` = 0 la marque comme non payée ce mois-là */
+  const submitConfirm = async (amount: number) => {
+    const notPaid = amount === 0;
+    if (!notPaid && !hasValidBeneficiaryAllocation) return;
+
+    // L'action affiche elle-même l'erreur ; la modale reste ouverte en cas d'échec
+    if (confirmModal.item) {
+      const result = await onTogglePaid(
+        {
+          ...confirmModal.item,
+          amount,
+          paymentDate: confirmModal.paymentDate,
+          accountId: confirmModal.accountId,
+          beneficiaryId: notPaid ? confirmModal.item.beneficiaryId : validBeneficiaryAmounts[0]?.beneficiaryId || confirmModal.item.beneficiaryId,
+          beneficiaryAmounts: notPaid ? [] : validBeneficiaryAmounts,
+          label: confirmModal.label,
+          comments: confirmModal.comments.trim() || undefined,
+          isWaiting: false,
+          isVariable: false,
+          projectId: confirmModal.projectId || undefined,
+        } as PaidItemDetails,
+        confirmModal.item.instanceId
+      );
+      if (!result.ok) return;
+    }
+    onCloseConfirm();
+  };
 
   return (
     <>
@@ -119,12 +150,19 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                 </select>
               </FormField>
 
-              <BeneficiaryAmountSelector
-                people={people}
-                totalAmount={Math.abs(confirmModal.amount)}
-                selectedBeneficiaryAmounts={confirmModal.beneficiaryAmounts}
-                onBeneficiaryAmountsChange={(beneficiaryAmounts) => setConfirmModal({ ...confirmModal, beneficiaryAmounts })}
-              />
+              {isNotPaid ? (
+                <p className="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                  À 0 €, l&apos;échéance est marquée <strong>non payée</strong> pour ce mois : elle n&apos;est plus à payer ni en retard, et le solde du compte
+                  ne change pas. Pour l&apos;annuler, dépointez-la.
+                </p>
+              ) : (
+                <BeneficiaryAmountSelector
+                  people={people}
+                  totalAmount={Math.abs(confirmModal.amount)}
+                  selectedBeneficiaryAmounts={confirmModal.beneficiaryAmounts}
+                  onBeneficiaryAmountsChange={(beneficiaryAmounts) => setConfirmModal({ ...confirmModal, beneficiaryAmounts })}
+                />
+              )}
 
               <ProjectSelector
                 projects={projects}
@@ -148,44 +186,35 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
               </AdvancedOptionsAccordion>
 
               <button
-                onClick={async () => {
-                  if (!hasValidBeneficiaryAllocation) {
-                    return;
-                  }
-
-                  // L'action affiche elle-même l'erreur ; la modale reste ouverte en cas d'échec
-                  if (confirmModal.item) {
-                    const result = await onTogglePaid(
-                      {
-                        ...confirmModal.item,
-                        amount: confirmModal.amount,
-                        paymentDate: confirmModal.paymentDate,
-                        accountId: confirmModal.accountId,
-                        beneficiaryId: validBeneficiaryAmounts[0]?.beneficiaryId || confirmModal.item.beneficiaryId,
-                        beneficiaryAmounts: validBeneficiaryAmounts,
-                        label: confirmModal.label,
-                        comments: confirmModal.comments.trim() || undefined,
-                        isWaiting: false,
-                        isVariable: false,
-                        projectId: confirmModal.projectId || undefined,
-                      } as PaidItemDetails,
-                      confirmModal.item.instanceId
-                    );
-                    if (!result.ok) return;
-                  }
-                  onCloseConfirm();
-                }}
-                disabled={!hasValidBeneficiaryAllocation}
+                onClick={() => void submitConfirm(confirmModal.amount)}
+                disabled={!canSubmit}
                 className={`w-full py-3 rounded-lg text-white font-medium shadow-sm flex items-center justify-center gap-2 ${
-                  confirmModal.item?.type === "INCOME"
-                    ? "bg-emerald-600 hover:opacity-90 disabled:bg-emerald-300 disabled:cursor-not-allowed"
-                    : "bg-indigo-600 hover:opacity-90 disabled:bg-indigo-300 disabled:cursor-not-allowed"
+                  isNotPaid
+                    ? "bg-slate-600 hover:opacity-90"
+                    : confirmModal.item?.type === "INCOME"
+                      ? "bg-emerald-600 hover:opacity-90 disabled:bg-emerald-300 disabled:cursor-not-allowed"
+                      : "bg-indigo-600 hover:opacity-90 disabled:bg-indigo-300 disabled:cursor-not-allowed"
                 }`}
               >
-                <Check size={20} /> Valider l'opération
+                {isNotPaid ? (
+                  <>
+                    <Ban size={20} aria-hidden="true" /> Marquer comme non payée
+                  </>
+                ) : (
+                  <>
+                    <Check size={20} aria-hidden="true" /> Valider l&apos;opération
+                  </>
+                )}
               </button>
-              {!hasValidBeneficiaryAllocation && (
-                <p className="text-xs text-rose-600 font-medium">Ajoutez au moins un bénéficiaire valide pour valider l'opération.</p>
+              {!canSubmit && <p className="text-xs text-rose-600 font-medium">Ajoutez au moins un bénéficiaire valide pour valider l&apos;opération.</p>}
+              {!isNotPaid && (
+                <button
+                  type="button"
+                  onClick={() => void submitConfirm(0)}
+                  className="w-full py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 flex items-center justify-center gap-2"
+                >
+                  <Ban size={16} aria-hidden="true" /> Non payée ce mois-ci
+                </button>
               )}
             </div>
           </div>

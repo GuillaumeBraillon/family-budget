@@ -47,7 +47,11 @@ export const formatDatabaseError = (errorMessage: string): string => {
 
   // Contraintes de saisie (migration 20261208211040_input_constraints.sql)
   if (errorMessage.includes('"paid_items_amount_range"') || errorMessage.includes('"transfers_amount_max"')) {
-    return "Le montant doit être supérieur à 0 et ne pas dépasser 1 000 000 €.";
+    return "Le montant doit être supérieur à 0 (0 € seulement pour une échéance récurrente non payée) et ne pas dépasser 1 000 000 €.";
+  }
+
+  if (errorMessage.includes("échéance non payée (0 €) n'a pas de bénéficiaire")) {
+    return "Une échéance non payée (0 €) ne peut pas avoir de bénéficiaire.";
   }
 
   if (errorMessage.includes('"paid_items_label_length"') || errorMessage.includes('"transfers_label_length"')) {

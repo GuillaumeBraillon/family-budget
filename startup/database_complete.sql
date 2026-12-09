@@ -1,8 +1,8 @@
 -- =====================================================
 -- SCHÉMA COMPLET - FAMILY BUDGET
 -- Base de données PostgreSQL pour Supabase
--- Version: 2.19.0
--- Date: 2026-12-08
+-- Version: 2.21.0
+-- Date: 2026-12-09
 -- =====================================================
 --
 -- Sections 0 à 2 réécrites le 2026-12-08 à partir du schéma de production exporté
@@ -455,12 +455,20 @@ BEGIN
     RAISE EXCEPTION 'instance_id requis';
   END IF;
 
-  IF p_amount IS NULL OR p_amount <= 0 THEN
+  -- 0 € : échéance récurrente non payée ce mois-là (jamais pour une opération variable)
+  IF p_amount IS NULL OR p_amount < 0 OR (p_amount = 0 AND COALESCE(p_is_variable, false)) THEN
     RAISE EXCEPTION 'amount invalide: %', p_amount;
   END IF;
 
-  -- p_beneficiary_amounts obligatoire (min 1 entrée)
-  IF p_beneficiary_amounts IS NULL
+  IF p_amount = 0 THEN
+    -- Aucune ventilation pour une échéance non payée
+    IF p_beneficiary_amounts IS NOT NULL
+       AND (jsonb_typeof(p_beneficiary_amounts) <> 'array' OR jsonb_array_length(p_beneficiary_amounts) > 0) THEN
+      RAISE EXCEPTION 'Une échéance non payée (0 €) n''a pas de bénéficiaire';
+    END IF;
+    p_beneficiary_amounts := '[]'::jsonb;
+  -- Sinon p_beneficiary_amounts obligatoire (min 1 entrée)
+  ELSIF p_beneficiary_amounts IS NULL
      OR jsonb_typeof(p_beneficiary_amounts) <> 'array'
      OR jsonb_array_length(p_beneficiary_amounts) = 0 THEN
     RAISE EXCEPTION 'p_beneficiary_amounts requis et doit contenir au moins 1 bénéficiaire';
@@ -515,7 +523,7 @@ BEGIN
     comments     = EXCLUDED.comments,
     project_id   = EXCLUDED.project_id;
 
-  -- Bénéficiaires (déjà validés ci-dessus : non NULL, array, min 1 entrée)
+  -- Bénéficiaires (déjà validés ci-dessus : array, min 1 entrée sauf à 0 €)
   SELECT COALESCE(sum((entry->>'amount')::numeric), 0)
     INTO v_sum_beneficiaries
   FROM jsonb_array_elements(p_beneficiary_amounts) AS entry;
@@ -756,10 +764,12 @@ $$;
 -- plafonnés, libellés non vides, règle pivot épargne sur les virements, index de saved_labels.
 -- Les contraintes sont en NOT VALID pour rester rejouables sur une base existante.
 
--- 1. Montants : strictement positifs, plafonnés à 1 000 000 € (MAX_OPERATION_AMOUNT côté client)
+-- 1. Montants : strictement positifs, plafonnés à 1 000 000 € (MAX_OPERATION_AMOUNT côté client).
+--    0 € est permis pour une échéance récurrente seulement : elle n'a pas été payée ce mois-là
+--    (migration 20261209100000_recurring_not_paid.sql).
 ALTER TABLE public.paid_items DROP CONSTRAINT IF EXISTS paid_items_amount_range;
 ALTER TABLE public.paid_items
-  ADD CONSTRAINT paid_items_amount_range CHECK (amount > 0 AND amount <= 1000000) NOT VALID;
+  ADD CONSTRAINT paid_items_amount_range CHECK (amount >= 0 AND amount <= 1000000 AND (amount > 0 OR NOT is_variable)) NOT VALID;
 
 ALTER TABLE public.transfers DROP CONSTRAINT IF EXISTS transfers_amount_max;
 ALTER TABLE public.transfers

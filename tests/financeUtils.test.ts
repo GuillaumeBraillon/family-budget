@@ -13,6 +13,7 @@ import {
   getBeneficiaryStandardShare,
   getBeneficiaryExtraShare,
   isBudgetExcluded,
+  isRecurringNotPaid,
   getFamilyBeneficiaryIds,
   buildOperationsFilters,
   type HasBeneficiaryAmounts,
@@ -361,5 +362,14 @@ describe("buildOperationsFilters", () => {
     const r2 = buildOperationsFilters({ accountIds: ["acc-2"] });
     expect(r1.accountIds).toEqual(["acc-1"]);
     expect(r2.accountIds).toEqual(["acc-2"]);
+  });
+});
+
+describe("isRecurringNotPaid", () => {
+  it("vrai seulement pour une échéance récurrente pointée à 0 €", () => {
+    expect(isRecurringNotPaid({ source: "RECURRING", isPaid: true, amount: 0 })).toBe(true);
+    expect(isRecurringNotPaid({ source: "RECURRING", isPaid: false, amount: 0 })).toBe(false);
+    expect(isRecurringNotPaid({ source: "RECURRING", isPaid: true, amount: 12 })).toBe(false);
+    expect(isRecurringNotPaid({ source: "VARIABLE", isPaid: true, amount: 0 })).toBe(false);
   });
 });
