@@ -7,6 +7,14 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.21.1] - 2026-12-09
+
+### 🐛 Corrections
+
+- **Barre de progression d'un budget en déficit** : quand le disponible du mois d'une personne est négatif (report d'un déficit des mois précédents), la barre du budget personnel affichait 0 % alors que le budget était déjà épuisé (ex. 178 € dépensés sur un disponible de -237 €). Elle est désormais pleine, en rouge, avec le badge « Budget dépassé ».
+- **Mois qui commence en négatif** : sous la barre de la personne concernée, le message « Attention : le mois commence en négatif (disponible -236,72 €) » rappelle le disponible de départ. Aucun pourcentage n'est affiché dans ce cas : il faudrait le calculer sur une autre base que le disponible, et il ne serait plus comparable à celui des autres mois. Un disponible positif garde son pourcentage habituel (dépensé / disponible, ex. « +650% dépassé »).
+- **Autres barres** : toute barre dont le budget est négatif, ou nul alors qu'il est déjà entamé (budget variable familial, flux d'épargne…), affiche aussi « Budget dépassé » au lieu de 0 %.
+
 ## [2.21.0] - 2026-12-09
 
 ### ✨ Nouveautés

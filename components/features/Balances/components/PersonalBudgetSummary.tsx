@@ -94,6 +94,9 @@ export const PersonalBudgetSummary: React.FC<PersonalBudgetSummaryProps> = ({
                   </span>
                 </div>
                 <BudgetProgressBar consumed={d.amount} budget={budget} />
+                {budget < 0 && (
+                  <p className="text-[10px] font-bold text-rose-600">Attention : le mois commence en négatif (disponible {formatCurrency(budget)}).</p>
+                )}
               </div>
             );
           })

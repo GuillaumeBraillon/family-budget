@@ -1,22 +1,24 @@
 import React, { useMemo } from "react";
+import { computeBudgetProgress } from "../../../../services/budgetProgress";
 
 interface BudgetProgressBarProps {
   /** Montant consommé */
   consumed: number;
-  /** Budget total alloué */
+  /** Budget total alloué (peut être nul ou négatif après un report déficitaire) */
   budget: number;
   /** Libellé optionnel */
   label?: string;
 }
 
 export const BudgetProgressBar: React.FC<BudgetProgressBarProps> = ({ consumed, budget }) => {
-  const rawPct = budget > 0 ? (consumed / budget) * 100 : 0;
+  // Budget nul ou négatif (déficit reporté) : déjà épuisé, la barre est entièrement en dépassement.
+  const { percent: rawPct, exhausted } = computeBudgetProgress(consumed, budget);
   const pctRounded = Math.round(rawPct);
   const cappedNormal = Math.min(rawPct, 100);
   const overflowPct = Math.max(0, rawPct - 100);
-  const overflowWidth = Math.min(overflowPct, 100); // overflow visible dans 100% de la track
+  const overflowWidth = exhausted ? 100 : Math.min(overflowPct, 100); // overflow visible dans 100% de la track
 
-  const isOver = rawPct > 100;
+  const isOver = exhausted || rawPct > 100;
   const isWarn = rawPct >= 75 && rawPct <= 100;
 
   // Couleur de la barre principale selon l'état
@@ -47,6 +49,7 @@ export const BudgetProgressBar: React.FC<BudgetProgressBarProps> = ({ consumed, 
           aria-valuenow={pctRounded}
           aria-valuemin={0}
           aria-valuemax={100}
+          aria-valuetext={exhausted ? "Budget dépassé" : `${pctRounded} %`}
         >
           {/* Barre principale (0–100%) */}
           <div
@@ -124,7 +127,7 @@ export const BudgetProgressBar: React.FC<BudgetProgressBarProps> = ({ consumed, 
                 whiteSpace: "nowrap",
               }}
             >
-              +{Math.round(rawPct - 100)}% dépassé
+              {exhausted ? "Budget dépassé" : `+${Math.round(rawPct - 100)}% dépassé`}
             </span>
           </div>
         ) : (
