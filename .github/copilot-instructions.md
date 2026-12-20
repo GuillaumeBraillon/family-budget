@@ -26,7 +26,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 ## Source de vérité des données
 
-- Point d'entrée unique côté UI: `hooks/useBudget.ts`, appelé uniquement dans `App.tsx` (chaque appel recharge les 13 tables ; les composants reçoivent les données par props).
+- Point d'entrée unique côté UI: `hooks/useBudget.ts`, appelé uniquement dans `App.tsx` (chaque appel recharge les 14 tables ; les composants reçoivent les données par props).
 - Les composants ne doivent pas appeler Supabase directement.
 - Accès DB via services seulement (`services/api.ts`, `services/apiCrud.ts`, `services/supabase.ts`).
 

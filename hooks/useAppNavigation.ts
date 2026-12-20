@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { ViewState } from "../constants/navigation";
+import { clearPendingView, readPendingView } from "../services/viewDeepLink";
 import { ConfigTab } from "./useConfigurationUI";
 import { OperationFilters } from "../types";
 
@@ -18,7 +19,9 @@ interface TouchPos {
  *   ne parcourt que ces vues (P2-7).
  */
 export const useAppNavigation = (setActiveTab: (tab: ConfigTab) => void, allowedViews: readonly ViewState[]) => {
-  const [requestedView, setRequestedView] = useState<ViewState>("dashboard");
+  // Vue demandée par un lien direct (`/?vue=a-valider`), sinon le tableau de bord
+  const [requestedView, setRequestedView] = useState<ViewState>(() => readPendingView() ?? "dashboard");
+  useEffect(() => clearPendingView(), []);
   const currentView: ViewState = allowedViews.includes(requestedView) ? requestedView : (allowedViews[0] ?? "dashboard");
 
   const setCurrentView = useCallback(

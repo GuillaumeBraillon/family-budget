@@ -9,6 +9,8 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { formatCurrency } from "../../../../services/currencyFormat";
 import { isRecurringNotPaid } from "../../../../services/financeUtils";
+import type { ReviewStatusMap } from "../../../../services/operationReviews";
+import { ReviewStatusBadge } from "../../../ui/atoms/ReviewStatusBadge";
 
 interface OperationsListProps {
   items: PlannedItem[];
@@ -24,6 +26,8 @@ interface OperationsListProps {
   onReorder?: (item: PlannedItem, oldIndex: number, newIndex: number) => void;
   isAdmin?: boolean;
   projects?: Project[];
+  /** État de validation des opérations par la personne concernée */
+  reviewStatuses?: ReviewStatusMap;
 }
 
 export const OperationsList: React.FC<OperationsListProps> = ({
@@ -39,6 +43,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
   onReorder,
   isAdmin,
   projects = [],
+  reviewStatuses,
 }) => {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -145,6 +150,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
     const isVariable = item.source === "VARIABLE";
     const project = item.projectId ? projects.find((p) => p.id === item.projectId) : undefined;
     const projectName = project?.name ?? "Projet";
+    const review = reviewStatuses?.get(item.instanceId);
 
     return (
       <DataListRow
@@ -188,6 +194,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
                 <span className="truncate">{projectName}</span>
               </span>
             )}
+            {review && <ReviewStatusBadge status={review.status} comment={review.comment} personName={people.find((p) => p.id === review.personId)?.name} />}
             {item.isExtra &&
               (progress ? (
                 <span

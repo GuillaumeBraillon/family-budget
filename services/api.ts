@@ -2,7 +2,7 @@ import { supabase, isSupabaseConfigured } from "./supabase";
 import * as mappers from "./apiMappers";
 import { createDefaultAppSettings } from "../constants/settings";
 import { VariableTransaction, PaidItemDetails, BeneficiaryAmount } from "../types";
-import { DbPaidItem, DbPaidItemBeneficiary } from "./dbTypes";
+import { DbOperationReview, DbPaidItem, DbPaidItemBeneficiary } from "./dbTypes";
 import {
   apiToggleUserAuthorization,
   apiUpdateUserNotes,
@@ -16,6 +16,12 @@ import {
   apiDeleteCategory,
   apiUpsertProject,
   apiDeleteProject,
+  apiUpdateUserReviewSettings,
+  apiRequestOperationReviews,
+  apiCancelOperationReview,
+  apiAnswerOperationReview,
+  apiReassignPaidItem,
+  apiResolveOperationReview,
   apiUpdateSettings,
   apiUpsertConfig,
   apiDeleteConfig,
@@ -65,6 +71,7 @@ export const fetchInitialData = async () => {
       variableTransactions: [],
       savedLabels: [],
       projects: [],
+      operationReviews: [],
     };
   }
 
@@ -82,6 +89,7 @@ export const fetchInitialData = async () => {
     authUsersRes,
     projectsRes,
     beneficiariesRes,
+    reviewsRes,
   ] = await Promise.all([
     supabase.from("people").select("id, name, is_child, display_order"),
     supabase.from("accounts").select("id, name, type, owner_id, current_balance, bank_name, is_joint").order("id", { ascending: true }),
@@ -117,7 +125,7 @@ export const fetchInitialData = async () => {
     supabase.from("saved_labels").select("id, name, type, is_expense, category_id, sub_category_id, account_id, beneficiary_id, is_extra, is_refund"),
     supabase
       .from("authorized_users")
-      .select("email, name, avatar_url, is_allowed, added_at, added_by, last_login_at, notes, is_admin")
+      .select("email, name, avatar_url, is_allowed, added_at, added_by, last_login_at, notes, is_admin, person_id, review_since")
       .order("added_at", { ascending: false }),
     supabase.from("projects").select("id, name, is_archived, created_at").order("name", { ascending: true }),
     // Ventilations : chargées en parallèle (elles étaient lues après les autres tables, un aller-retour
@@ -127,6 +135,15 @@ export const fetchInitialData = async () => {
         .from("paid_item_beneficiaries")
         .select("id, paid_item_instance_id, beneficiary_id, amount, created_at")
         .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    fetchAllRows<DbOperationReview>((from, to) =>
+      supabase
+        .from("operation_reviews")
+        .select(
+          "paid_item_instance_id, person_id, status, comment, suggested_person_id, requested_at, requested_by, answered_at, answered_by, reassigned, resolved_at"
+        )
+        .order("paid_item_instance_id", { ascending: true })
         .range(from, to)
     ),
   ]);
@@ -145,6 +162,7 @@ export const fetchInitialData = async () => {
     authUsersRes,
     projectsRes,
     beneficiariesRes,
+    reviewsRes,
   ];
   const errors = responses.map((r) => r.error).filter((e) => e !== null);
 
@@ -163,6 +181,7 @@ export const fetchInitialData = async () => {
   const savedLabels = (savedLabelsRes.data || []).map(mappers.mapDbSavedLabel);
   const authorizedUsers = (authUsersRes.data || []).map(mappers.mapDbAuthorizedUser);
   const projects = (projectsRes.data || []).map(mappers.mapDbProject);
+  const operationReviews = (reviewsRes.data || []).map(mappers.mapDbOperationReview);
 
   const paidItemBeneficiariesData: DbPaidItemBeneficiary[] = beneficiariesRes.data || [];
 
@@ -185,7 +204,21 @@ export const fetchInitialData = async () => {
     if (mapped.isVariable) variableTransactions.push(mappers.paidItemToVariableTransaction(mapped));
   });
 
-  return { people, accounts, categories, configs, incomeConfigs, paidItems, settings, transfers, variableTransactions, savedLabels, authorizedUsers, projects };
+  return {
+    people,
+    accounts,
+    categories,
+    configs,
+    incomeConfigs,
+    paidItems,
+    settings,
+    transfers,
+    variableTransactions,
+    savedLabels,
+    authorizedUsers,
+    projects,
+    operationReviews,
+  };
 };
 
 // Ré-exports explicites
@@ -202,6 +235,12 @@ export {
   apiDeleteCategory,
   apiUpsertProject,
   apiDeleteProject,
+  apiUpdateUserReviewSettings,
+  apiRequestOperationReviews,
+  apiCancelOperationReview,
+  apiAnswerOperationReview,
+  apiReassignPaidItem,
+  apiResolveOperationReview,
   apiUpdateSettings,
   apiUpsertConfig,
   apiDeleteConfig,

@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installStaleChunkReload } from "./services/staleChunkReload";
+import { captureViewFromUrl } from "./services/viewDeepLink";
 // Police Inter auto-hébergée (aucune requête vers Google Fonts)
 import "@fontsource/inter/latin-300.css";
 import "@fontsource/inter/latin-400.css";
@@ -14,6 +15,9 @@ import "./src/index.css";
 // Après un déploiement, une vue chargée à la demande depuis un onglet resté ouvert n'existe plus :
 // on recharge la page une fois pour prendre la nouvelle version (services/staleChunkReload.ts).
 installStaleChunkReload();
+
+// Lien direct vers une vue (`/?vue=a-valider`) : retenu avant la connexion Google, qui ne le conserve pas
+captureViewFromUrl();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

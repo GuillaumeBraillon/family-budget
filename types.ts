@@ -26,6 +26,31 @@ export interface AuthorizedUser {
   lastLoginAt?: string;
   isAdmin?: boolean;
   notes?: string;
+  /** Personne du foyer représentée par ce compte (validation des opérations) */
+  personId?: string;
+  /** Date `YYYY-MM-DD` à partir de laquelle ses dépenses variables sont à valider (absente = aucune) */
+  reviewSince?: string;
+}
+
+/** Réponse de la personne : en attente, « Pour moi », « Pas pour moi » */
+export type OperationReviewStatus = "PENDING" | "MINE" | "NOT_MINE";
+
+/** Validation d'une opération pointée par la personne concernée (table operation_reviews) */
+export interface OperationReview {
+  instanceId: string;
+  personId: string;
+  status: OperationReviewStatus;
+  comment?: string;
+  requestedAt: string;
+  requestedBy?: string;
+  answeredAt?: string;
+  answeredBy?: string;
+  /** Réponse « Pas pour moi » : personne pour qui est l'opération, selon la personne qui valide */
+  suggestedPersonId?: string;
+  /** La réponse « Pour moi » a remplacé la ventilation par la personne */
+  reassigned: boolean;
+  /** Réponse traitée par un admin (ou sans suite à donner) */
+  resolvedAt?: string;
 }
 
 export interface Account {

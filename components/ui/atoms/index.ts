@@ -11,3 +11,4 @@ export { FormField } from "./FormField";
 export { SearchBar } from "./SearchBar";
 export { StatCard } from "./StatCard";
 export { ValidationErrorBlock } from "./ValidationErrorBlock";
+export { ReviewStatusBadge } from "./ReviewStatusBadge";

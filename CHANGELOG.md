@@ -7,6 +7,31 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.25.0] - 2026-12-20
+
+### ✨ Nouveautés
+
+- **Validation des opérations par la personne concernée (vue « À valider »)** : dans Réglages > Utilisateurs, on indique quelle personne du foyer correspond à un compte (« Ce compte est celui de… ») et à partir de quand ses dépenses lui sont soumises (« À valider à partir du… »). Cette personne voit alors dans la nouvelle vue « À valider » ses dépenses variables à partir de cette date, et les opérations qu'un admin lui soumet. La vue est pensée pour le mobile : une carte par opération, deux gros boutons.
+  - « Pour moi » valide en un geste, sans commentaire. Sur une opération affectée à quelqu'un d'autre (la famille, par exemple), elle passe à son nom pour le montant entier. Sur une opération déjà à son nom, rien ne change.
+  - « Pas pour moi » demande un commentaire (obligatoire), puis pour qui est l'opération : toucher la personne envoie la réponse. Rien n'est modifié automatiquement : la réponse apparaît chez l'admin dans « À traiter », avec la personne proposée déjà choisie, et l'admin réaffecte l'opération en un clic ou la laisse telle quelle.
+  - « Modifier une opération » affiche les réponses déjà données pour les changer.
+  - Côté admin, la même vue montre les réponses à traiter, puis, repliées, les opérations en attente, l'ajout d'opérations à faire valider (par mois, avec recherche) et les réponses récentes. Elle donne aussi le lien à envoyer (`/?vue=a-valider`, bouton « Copier le lien ») et un bouton « Prévenir » qui ouvre un e-mail prérempli. Le lien ouvre directement la vue, même s'il faut d'abord se connecter avec Google.
+  - Dans la liste des Opérations, un badge indique l'état : « À valider », « Validée » ou « Contestée » (commentaire au survol).
+  - La personne reste en lecture seule sur les opérations : elle ne répond que par une fonction de la base qui vérifie que l'opération lui est bien soumise. Les soldes ne changent jamais (seule la ventilation par bénéficiaire peut changer).
+
+### 🗄️ Base de données
+
+Deux migrations, **à appliquer AVANT le déploiement**, dans l'ordre (le front lit les nouvelles tables et colonnes au démarrage et ne se charge pas sans elles) :
+
+- **`20261220120000_operation_reviews.sql`** :
+  - table `operation_reviews` (une validation par opération pointée, supprimée avec l'opération), avec les quatre policies habituelles (lecture : utilisateurs approuvés, écriture : admins) ;
+  - colonnes `authorized_users.person_id` (une personne par compte, `ON DELETE SET NULL`) et `review_since` ;
+  - RPC `answer_operation_review` (SECURITY DEFINER) et `reassign_paid_item` (admin, SECURITY INVOKER) ;
+  - une demande d'accès ne peut plus se relier elle-même à une personne (policy d'insertion de `authorized_users`).
+- **`20261220150000_operation_review_answers.sql`** : commentaire obligatoire pour « Pas pour moi » seulement, colonne `operation_reviews.suggested_person_id` (personne proposée), et nouvelle signature de `answer_operation_review` (commentaire et personne facultatifs). L'ancienne signature est supprimée.
+
+`startup/database_complete.sql` est à jour, testé sur PostgreSQL 17 : installation neuve rejouée deux fois, et les deux migrations rejouées sur une base à l'ancien schéma. Après application, lancer `npm run supabase:types` puis retirer les déclarations provisoires de `services/supabaseSchema.ts`.
+
 ## [2.24.0] - 2026-12-20
 
 ### ✨ Nouveautés

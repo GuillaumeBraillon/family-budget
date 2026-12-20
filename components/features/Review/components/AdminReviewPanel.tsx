@@ -1,0 +1,313 @@
+/**
+ * @file Suivi des validations par un admin (mobile d'abord)
+ * @description Pour la personne choisie : envoi du lien, réponses « Pas pour moi » à traiter, puis,
+ * repliés, les opérations en attente, l'ajout d'opérations à valider et les réponses récentes.
+ */
+import React, { useId, useMemo, useState } from "react";
+import { Check, ChevronDown, Link2, Mail, Plus, Undo2 } from "lucide-react";
+import { ReviewStatusBadge } from "../../../ui/atoms/ReviewStatusBadge";
+import { ReviewItemSummary } from "./ReviewItemSummary";
+import {
+  buildReviewLink,
+  buildReviewMailto,
+  getAdminReviewSummary,
+  getRequestableItems,
+  type ReviewEntry,
+  type Reviewer,
+} from "../../../../services/operationReviews";
+import { toLocalISODate } from "../../../../services/dateUtils";
+import type { Account, OperationReview, PaidItemDetails, Person } from "../../../../types";
+
+interface AdminReviewPanelProps {
+  reviewer: Reviewer;
+  paidItems: Record<string, PaidItemDetails>;
+  operationReviews: OperationReview[];
+  accounts: Account[];
+  people: Person[];
+  onRequest: (instanceIds: string[], personId: string) => Promise<boolean>;
+  onCancel: (instanceId: string) => Promise<boolean>;
+  onReassign: (instanceId: string, personId: string) => Promise<boolean>;
+  onResolve: (instanceId: string) => Promise<boolean>;
+}
+
+const CARD = "bg-white rounded-2xl border border-slate-200";
+const INPUT = "h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500";
+const ICON_BUTTON = "h-10 w-10 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 disabled:opacity-50 shrink-0";
+
+/** Premier et dernier jour d'un mois `YYYY-MM` */
+const monthBounds = (monthKey: string) => {
+  const [year = 0, month = 1] = monthKey.split("-").map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  return { from: `${monthKey}-01`, to: `${monthKey}-${String(lastDay).padStart(2, "0")}` };
+};
+
+/** Section repliable */
+const Fold: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <details className={`group ${CARD}`}>
+    <summary className="flex items-center justify-between px-4 py-3 cursor-pointer list-none text-sm font-semibold text-slate-700">
+      {title}
+      <ChevronDown size={18} className="text-slate-500 transition-transform group-open:rotate-180" aria-hidden="true" />
+    </summary>
+    <div className="border-t border-slate-100">{children}</div>
+  </details>
+);
+
+interface ToHandleCardProps {
+  entry: ReviewEntry;
+  reviewer: Reviewer;
+  accounts: Account[];
+  people: Person[];
+  onReassign: (instanceId: string, personId: string) => Promise<boolean>;
+  onResolve: (instanceId: string) => Promise<boolean>;
+}
+
+const ToHandleCard: React.FC<ToHandleCardProps> = ({ entry, reviewer, accounts, people, onReassign, onResolve }) => {
+  const otherPeople = people.filter((p) => p.id !== reviewer.personId);
+  const suggestedId = entry.review?.suggestedPersonId;
+  const [target, setTarget] = useState(suggestedId && otherPeople.some((p) => p.id === suggestedId) ? suggestedId : (otherPeople[0]?.id ?? ""));
+  const [isBusy, setIsBusy] = useState(false);
+  const selectId = useId();
+  const suggestedName = people.find((p) => p.id === suggestedId)?.name;
+
+  const run = async (action: () => Promise<boolean>) => {
+    setIsBusy(true);
+    await action();
+    setIsBusy(false);
+  };
+
+  return (
+    <li className={`${CARD} p-4`}>
+      <ReviewItemSummary item={entry.item} accounts={accounts} />
+      <p className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-900">
+        {suggestedName && <span className="font-semibold">Pour {suggestedName}. </span>}
+        {entry.review?.comment}
+      </p>
+      <label htmlFor={selectId} className="sr-only">
+        Réaffecter à
+      </label>
+      <div className="mt-3 flex gap-2">
+        <select id={selectId} value={target} onChange={(e) => setTarget(e.target.value)} className={`${INPUT} flex-1 min-w-0`}>
+          {otherPeople.map((person) => (
+            <option key={person.id} value={person.id}>
+              {person.name}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          disabled={!target || isBusy}
+          onClick={() => void run(() => onReassign(entry.item.instanceId, target))}
+          className="h-11 px-4 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-700 disabled:opacity-50"
+        >
+          Réaffecter
+        </button>
+      </div>
+      <button
+        type="button"
+        disabled={isBusy}
+        onClick={() => void run(() => onResolve(entry.item.instanceId))}
+        className="mt-2 text-sm font-semibold text-slate-500 hover:text-slate-700"
+      >
+        Laisser tel quel
+      </button>
+    </li>
+  );
+};
+
+export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
+  reviewer,
+  paidItems,
+  operationReviews,
+  accounts,
+  people,
+  onRequest,
+  onCancel,
+  onReassign,
+  onResolve,
+}) => {
+  const [month, setMonth] = useState(() => toLocalISODate().slice(0, 7));
+  const [query, setQuery] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const monthId = useId();
+  const queryId = useId();
+
+  const reviewerName = people.find((p) => p.id === reviewer.personId)?.name || reviewer.name || reviewer.email;
+  const { toHandle, recent, pending } = useMemo(() => getAdminReviewSummary(paidItems, operationReviews, reviewer), [paidItems, operationReviews, reviewer]);
+  const requestable = useMemo(
+    () => (month ? getRequestableItems(paidItems, operationReviews, reviewer, { ...monthBounds(month), query }) : []),
+    [paidItems, operationReviews, reviewer, month, query]
+  );
+  const link = buildReviewLink(window.location.origin);
+  const nameOf = (personId?: string) => people.find((p) => p.id === personId)?.name;
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Presse-papiers indisponible : le bouton e-mail reste disponible
+    }
+  };
+
+  const runFor = async (instanceId: string, action: () => Promise<boolean>) => {
+    setBusyId(instanceId);
+    await action();
+    setBusyId(null);
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2 px-1">
+        <div className="flex-1 min-w-0">
+          <h2 className="text-xl font-bold text-slate-900 truncate">{reviewerName}</h2>
+          <p className="text-sm text-slate-500">
+            {pending.length} en attente · {toHandle.length} à traiter
+          </p>
+        </div>
+        <button type="button" onClick={() => void handleCopy()} className={ICON_BUTTON} aria-label="Copier le lien à envoyer" title="Copier le lien">
+          {copied ? <Check size={20} className="text-teal-600" aria-hidden="true" /> : <Link2 size={20} aria-hidden="true" />}
+        </button>
+        <a
+          href={buildReviewMailto(reviewer, pending.length, link)}
+          className="h-10 px-3 flex items-center gap-1.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700"
+        >
+          <Mail size={16} aria-hidden="true" /> Prévenir
+        </a>
+      </div>
+
+      {!reviewer.reviewSince && (
+        <p className="px-1 text-sm text-amber-700">
+          Aucune date de début : seules les opérations ajoutées à la main sont à valider (Réglages &gt; Utilisateurs).
+        </p>
+      )}
+
+      {toHandle.length > 0 && (
+        <section aria-label="Réponses « Pas pour moi » à traiter" className="space-y-3">
+          <h3 className="px-1 text-sm font-semibold text-slate-700">À traiter</h3>
+          <ul className="space-y-3">
+            {toHandle.map((entry) => (
+              <ToHandleCard
+                key={entry.item.instanceId}
+                entry={entry}
+                reviewer={reviewer}
+                accounts={accounts}
+                people={people}
+                onReassign={onReassign}
+                onResolve={onResolve}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <Fold title={`En attente (${pending.length})`}>
+        {pending.length === 0 ? (
+          <p className="px-4 py-3 text-sm text-slate-500">Rien en attente.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {pending.map((entry) => (
+              <li key={entry.item.instanceId} className="px-4 py-3 flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <ReviewItemSummary item={entry.item} accounts={accounts} />
+                </div>
+                {entry.review && (
+                  <button
+                    type="button"
+                    disabled={busyId === entry.item.instanceId}
+                    onClick={() => void runFor(entry.item.instanceId, () => onCancel(entry.item.instanceId))}
+                    className={ICON_BUTTON}
+                    aria-label={`Retirer « ${entry.item.label} »`}
+                    title="Retirer"
+                  >
+                    <Undo2 size={18} aria-hidden="true" />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fold>
+
+      <Fold title="Ajouter des opérations">
+        <div className="p-4 space-y-2">
+          <p className="text-sm text-slate-500">En cas de doute sur une opération affectée à quelqu&apos;un d&apos;autre. « Pour moi » la passe à son nom.</p>
+          <div className="flex gap-2">
+            <label htmlFor={monthId} className="sr-only">
+              Mois
+            </label>
+            <input id={monthId} type="month" value={month} onChange={(e) => setMonth(e.target.value)} className={`${INPUT} w-40 shrink-0`} />
+            <label htmlFor={queryId} className="sr-only">
+              Rechercher
+            </label>
+            <input
+              id={queryId}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Rechercher"
+              className={`${INPUT} flex-1 min-w-0`}
+            />
+          </div>
+        </div>
+        {requestable.length === 0 ? (
+          <p className="px-4 pb-4 text-sm text-slate-500">Aucune opération.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100 border-t border-slate-100 max-h-[60vh] overflow-y-auto">
+            {requestable.slice(0, 100).map((item) => (
+              <li key={item.instanceId} className="px-4 py-3 flex items-start gap-2">
+                <div className="flex-1 min-w-0">
+                  <ReviewItemSummary
+                    item={item}
+                    accounts={accounts}
+                    assignedTo={
+                      (item.beneficiaryAmounts ?? [])
+                        .map((share) => nameOf(share.beneficiaryId))
+                        .filter(Boolean)
+                        .join(", ") || undefined
+                    }
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={busyId === item.instanceId}
+                  onClick={() => void runFor(item.instanceId, () => onRequest([item.instanceId], reviewer.personId))}
+                  className={`${ICON_BUTTON} bg-sky-50 text-sky-800 hover:bg-sky-100`}
+                  aria-label={`Faire valider « ${item.label} » par ${reviewerName}`}
+                  title="Faire valider"
+                >
+                  <Plus size={20} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Fold>
+
+      {recent.length > 0 && (
+        <Fold title="Réponses récentes">
+          <ul className="divide-y divide-slate-100">
+            {recent.map((entry) =>
+              entry.review && entry.review.status !== "PENDING" ? (
+                <li key={entry.item.instanceId} className="px-4 py-3">
+                  <ReviewItemSummary item={entry.item} accounts={accounts}>
+                    <ReviewStatusBadge status={entry.review.status} />
+                  </ReviewItemSummary>
+                  {(entry.review.comment || entry.review.suggestedPersonId) && (
+                    <p className="mt-1 text-sm text-slate-600">
+                      {entry.review.status === "NOT_MINE" && nameOf(entry.review.suggestedPersonId) && (
+                        <span className="font-semibold">Pour {nameOf(entry.review.suggestedPersonId)}. </span>
+                      )}
+                      {entry.review.comment}
+                    </p>
+                  )}
+                </li>
+              ) : null
+            )}
+          </ul>
+        </Fold>
+      )}
+    </div>
+  );
+};

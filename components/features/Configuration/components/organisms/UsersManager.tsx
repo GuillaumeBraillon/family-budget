@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Users, Check, X, Trash2, Edit2, UserCheck, UserX, Calendar, Mail, MessageSquare } from "lucide-react";
-import { AuthorizedUser } from "../../../../../types";
+import { AuthorizedUser, Person } from "../../../../../types";
+import { UserReviewSettings } from "../molecules/UserReviewSettings";
 import { getSafeAvatarUrl } from "../../../../../services/avatarUtils";
 import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 
@@ -9,19 +10,30 @@ interface UsersManagerProps {
   onToggleAuthorization: (email: string, isAllowed: boolean) => Promise<ActionResult<unknown>>;
   onUpdateNotes: (email: string, notes: string) => void;
   onDeleteUser: (email: string) => void;
+  people?: Person[];
+  /** Relie un compte à une personne (validation des opérations) */
+  onUpdateReviewSettings?: (email: string, personId: string | null, reviewSince: string | null) => Promise<ActionResult<unknown>>;
 }
 
 /**
  * Gestion des utilisateurs autorisés (whitelist).
  * Permet d'autoriser/refuser l'accès et d'ajouter des notes.
  */
-export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAuthorization, onUpdateNotes, onDeleteUser }) => {
+export const UsersManager: React.FC<UsersManagerProps> = ({
+  users,
+  onToggleAuthorization,
+  onUpdateNotes,
+  onDeleteUser,
+  people = [],
+  onUpdateReviewSettings,
+}) => {
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [notesValue, setNotesValue] = useState("");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const pendingUsers = users.filter((u) => !u.isAllowed);
   const authorizedUsers = users.filter((u) => u.isAllowed);
+  const linkedPersonIds = new Set(users.map((u) => u.personId).filter((id): id is string => !!id));
 
   const handleStartEditNotes = (user: AuthorizedUser) => {
     setEditingNotes(user.email);
@@ -248,6 +260,16 @@ export const UsersManager: React.FC<UsersManagerProps> = ({ users, onToggleAutho
                         <p className="text-xs text-slate-600 italic">{user.notes}</p>
                       </div>
                     ) : null}
+
+                    {onUpdateReviewSettings && people.length > 0 && (
+                      <UserReviewSettings
+                        key={`${user.personId ?? ""}|${user.reviewSince ?? ""}`}
+                        user={user}
+                        people={people}
+                        takenPersonIds={linkedPersonIds}
+                        onSave={onUpdateReviewSettings}
+                      />
+                    )}
                   </div>
                 </div>
 

@@ -50,6 +50,7 @@ import {
   PlannedItem,
   AuthorizedUser,
   Project,
+  OperationReview,
 } from "../types";
 import { useBudgetBalances, getPaidItemBalanceDeltas } from "./budget/useBudgetBalances";
 import { logger } from "../services/logger";
@@ -167,6 +168,7 @@ export const useBudget = (reportError: ReportError) => {
     savedLabels: [] as SavedLabel[],
     authorizedUsers: [] as AuthorizedUser[],
     projects: [] as Project[],
+    operationReviews: [] as OperationReview[],
   });
 
   // Ref pour accéder aux données actuelles dans les fonctions async sans stale closures
@@ -234,6 +236,7 @@ export const useBudget = (reportError: ReportError) => {
           savedLabels: res.savedLabels,
           authorizedUsers: res.authorizedUsers ?? [],
           projects: res.projects ?? [],
+          operationReviews: res.operationReviews ?? [],
         });
       } catch (err) {
         if (seq !== loadSeqRef.current) return;

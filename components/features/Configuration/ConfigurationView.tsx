@@ -52,6 +52,7 @@ interface ConfigurationViewProps {
   onToggleUserAuthorization?: (email: string, isAllowed: boolean) => Promise<ActionResult<unknown>>;
   onUpdateUserNotes?: (email: string, notes: string) => Promise<{ data?: unknown; error?: unknown }> | void;
   onDeleteUser?: (email: string) => Promise<{ data?: unknown; error?: unknown }> | void;
+  onUpdateUserReviewSettings?: (email: string, personId: string | null, reviewSince: string | null) => Promise<ActionResult<unknown>>;
 }
 
 export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
@@ -88,6 +89,7 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
   onToggleUserAuthorization,
   onUpdateUserNotes,
   onDeleteUser,
+  onUpdateUserReviewSettings,
   onUpdateAccountsSorting,
 }) => {
   return (
@@ -199,6 +201,8 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
               onToggleAuthorization={onToggleUserAuthorization}
               onUpdateNotes={onUpdateUserNotes}
               onDeleteUser={onDeleteUser}
+              people={people}
+              onUpdateReviewSettings={onUpdateUserReviewSettings}
             />
           </>
         )}

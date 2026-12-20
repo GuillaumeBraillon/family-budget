@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import type { ReviewStatusMap } from "../../../services/operationReviews";
 import { usePlannerUI } from "../../../hooks/usePlannerUI";
 import { usePlanner } from "../../../hooks/usePlanner";
 import { useCsvExport } from "../../../hooks/useCsvExport";
@@ -53,6 +54,8 @@ interface OperationsViewProps {
   savedLabels?: SavedLabel[];
   projects?: Project[];
   transfers?: Transfer[];
+  /** État de validation des opérations par la personne concernée (badges) */
+  reviewStatuses?: ReviewStatusMap;
   onTogglePaid: (details: PaidItemDetails | null, instanceId: string) => Promise<ActionResult>;
   onUpsertVariable: (t: VariableTransaction) => Promise<ActionResult>;
   onDeleteVariable: (id: string) => Promise<ActionResult>;
@@ -76,6 +79,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   savedLabels,
   projects = [],
   transfers = [],
+  reviewStatuses,
   onTogglePaid,
   onUpsertVariable,
   onDeleteVariable,
@@ -294,6 +298,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
         people={people}
         accounts={accounts}
         projects={projects}
+        reviewStatuses={reviewStatuses}
         currentDate={currentDate}
         onItemClick={handleItemClick}
         onAddClick={() => {

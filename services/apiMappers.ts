@@ -14,6 +14,8 @@ import {
   AuthorizedUser,
   BeneficiaryAmount,
   Project,
+  OperationReview,
+  OperationReviewStatus,
 } from "../types";
 import { createDefaultAppSettings } from "../constants/settings";
 import {
@@ -30,6 +32,7 @@ import {
   DbTransfer,
   DbSettings,
   DbProject,
+  DbOperationReview,
 } from "./dbTypes";
 
 export const mapDbPerson = (person: DbPerson): Person => ({
@@ -50,8 +53,28 @@ export const mapDbAuthorizedUser = (user: DbAuthorizedUser): AuthorizedUser => {
     lastLoginAt: user.last_login_at ?? undefined,
     isAdmin: !!user.is_admin,
     notes: user.notes ?? undefined,
+    personId: user.person_id ?? undefined,
+    reviewSince: user.review_since ?? undefined,
   };
 };
+
+const REVIEW_STATUSES: readonly OperationReviewStatus[] = ["PENDING", "MINE", "NOT_MINE"];
+
+const toReviewStatus = (status: string): OperationReviewStatus => REVIEW_STATUSES.find((s) => s === status) ?? "PENDING";
+
+export const mapDbOperationReview = (review: DbOperationReview): OperationReview => ({
+  instanceId: review.paid_item_instance_id,
+  personId: review.person_id,
+  status: toReviewStatus(review.status),
+  comment: review.comment ?? undefined,
+  suggestedPersonId: review.suggested_person_id ?? undefined,
+  requestedAt: review.requested_at,
+  requestedBy: review.requested_by ?? undefined,
+  answeredAt: review.answered_at ?? undefined,
+  answeredBy: review.answered_by ?? undefined,
+  reassigned: !!review.reassigned,
+  resolvedAt: review.resolved_at ?? undefined,
+});
 
 export const mapDbBeneficiaryAmount = (beneficiaryAmount: DbPaidItemBeneficiary): BeneficiaryAmount => ({
   beneficiaryId: beneficiaryAmount.beneficiary_id,

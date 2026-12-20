@@ -45,6 +45,12 @@ import {
   apiImportVirLabels,
   apiUpsertProject,
   apiDeleteProject,
+  apiUpdateUserReviewSettings,
+  apiRequestOperationReviews,
+  apiCancelOperationReview,
+  apiAnswerOperationReview,
+  apiReassignPaidItem,
+  apiResolveOperationReview,
 } from "../../services/api";
 
 /**
@@ -116,5 +122,13 @@ export const useBudgetActions = (loadData: (silent?: boolean) => Promise<void>, 
       // Projets
       upsertProject: wrap(apiUpsertProject, "Enregistrement d'un projet"),
       deleteProject: wrap(apiDeleteProject, "Suppression d'un projet"),
+
+      // Validation des opérations par la personne concernée
+      updateUserReviewSettings: wrap(apiUpdateUserReviewSettings, "Validation des opérations d'un utilisateur"),
+      requestOperationReviews: wrap(apiRequestOperationReviews, "Demande de validation"),
+      cancelOperationReview: wrap(apiCancelOperationReview, "Retrait d'une demande de validation"),
+      answerOperationReview: wrap(apiAnswerOperationReview, "Réponse à une validation"),
+      reassignPaidItem: wrap(apiReassignPaidItem, "Réaffectation d'une opération"),
+      resolveOperationReview: wrap(apiResolveOperationReview, "Réponse traitée"),
     };
   }, [loadData, reportError]);

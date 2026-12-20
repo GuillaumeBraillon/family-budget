@@ -104,6 +104,8 @@ export type Database = {
           last_login_at: string | null
           name: string | null
           notes: string | null
+          person_id: string | null
+          review_since: string | null
         }
         ComputedFields: never
         Insert: {
@@ -116,6 +118,8 @@ export type Database = {
           last_login_at?: string | null
           name?: string | null
           notes?: string | null
+          person_id?: string | null
+          review_since?: string | null
         }
         Update: {
           added_at?: string | null
@@ -127,8 +131,18 @@ export type Database = {
           last_login_at?: string | null
           name?: string | null
           notes?: string | null
+          person_id?: string | null
+          review_since?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "authorized_users_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       categories: {
         Row: {
@@ -262,6 +276,71 @@ export type Database = {
           {
             foreignKeyName: "income_configs_beneficiary_id_fkey"
             columns: ["beneficiary_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operation_reviews: {
+        Row: {
+          answered_at: string | null
+          answered_by: string | null
+          comment: string | null
+          paid_item_instance_id: string
+          person_id: string
+          reassigned: boolean
+          requested_at: string
+          requested_by: string | null
+          resolved_at: string | null
+          status: string
+          suggested_person_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          answered_at?: string | null
+          answered_by?: string | null
+          comment?: string | null
+          paid_item_instance_id: string
+          person_id: string
+          reassigned?: boolean
+          requested_at?: string
+          requested_by?: string | null
+          resolved_at?: string | null
+          status?: string
+          suggested_person_id?: string | null
+        }
+        Update: {
+          answered_at?: string | null
+          answered_by?: string | null
+          comment?: string | null
+          paid_item_instance_id?: string
+          person_id?: string
+          reassigned?: boolean
+          requested_at?: string
+          requested_by?: string | null
+          resolved_at?: string | null
+          status?: string
+          suggested_person_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operation_reviews_paid_item_instance_id_fkey"
+            columns: ["paid_item_instance_id"]
+            isOneToOne: true
+            referencedRelation: "paid_items"
+            referencedColumns: ["instance_id"]
+          },
+          {
+            foreignKeyName: "operation_reviews_person_id_fkey"
+            columns: ["person_id"]
+            isOneToOne: false
+            referencedRelation: "people"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operation_reviews_suggested_person_id_fkey"
+            columns: ["suggested_person_id"]
             isOneToOne: false
             referencedRelation: "people"
             referencedColumns: ["id"]
@@ -578,6 +657,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      answer_operation_review: {
+        Args: {
+          p_answer: string
+          p_comment?: string
+          p_instance_id: string
+          p_suggested_person_id?: string
+        }
+        Returns: boolean
+      }
       apply_account_balance_delta: {
         Args: { p_account_id: string; p_delta: number }
         Returns: undefined
@@ -587,6 +675,10 @@ export type Database = {
       paid_item_balance_impact: {
         Args: { p_amount: number; p_type: string }
         Returns: number
+      }
+      reassign_paid_item: {
+        Args: { p_instance_id: string; p_person_id: string }
+        Returns: undefined
       }
       set_account_balance: {
         Args: { p_account_id: string; p_balance: number }

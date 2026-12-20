@@ -11,7 +11,7 @@ describe("vues accessibles (P2-7)", () => {
 
   it("un non-admin ne voit ni Comptes, ni Analytics, ni Réglages", () => {
     const views = getAllowedViews(false);
-    expect(views).toEqual(["dashboard", "planner", "balances"]);
+    expect(views).toEqual(["dashboard", "planner", "balances", "review"]);
     for (const view of ADMIN_ONLY_VIEWS) expect(isViewAllowed(view, false)).toBe(false);
   });
 });
@@ -49,16 +49,16 @@ describe("useAppNavigation", () => {
 
   it("le balayage ne parcourt que les vues autorisées", () => {
     const { result } = render(getAllowedViews(false));
-    act(() => result.current.setCurrentView("balances"));
+    act(() => result.current.setCurrentView("review"));
 
     // Balayage vers la gauche depuis la dernière vue autorisée : pas de vue suivante (Comptes est réservée)
     swipe(result.current.touchHandlers, 300, 100);
     act(() => result.current.touchHandlers.onTouchEnd());
-    expect(result.current.currentView).toBe("balances");
+    expect(result.current.currentView).toBe("review");
 
     // Balayage vers la droite : vue précédente
     swipe(result.current.touchHandlers, 100, 300);
     act(() => result.current.touchHandlers.onTouchEnd());
-    expect(result.current.currentView).toBe("planner");
+    expect(result.current.currentView).toBe("balances");
   });
 });

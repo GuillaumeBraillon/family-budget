@@ -1,8 +1,8 @@
 -- =====================================================
 -- SCHÉMA COMPLET - FAMILY BUDGET
 -- Base de données PostgreSQL pour Supabase
--- Version: 2.21.0
--- Date: 2026-12-09
+-- Version: 2.25.0
+-- Date: 2026-12-20
 -- =====================================================
 --
 -- Sections 0 à 2 réécrites le 2026-12-08 à partir du schéma de production exporté
@@ -87,7 +87,10 @@ CREATE TABLE IF NOT EXISTS public.authorized_users (
   avatar_url text,
   last_login_at timestamptz,
   is_allowed boolean DEFAULT false NOT NULL,
-  is_admin boolean DEFAULT false NOT NULL
+  is_admin boolean DEFAULT false NOT NULL,
+  -- Personne du foyer représentée par ce compte et début des validations automatiques (section 3.6)
+  person_id text CONSTRAINT authorized_users_person_id_fkey REFERENCES public.people(id) ON DELETE SET NULL,
+  review_since date
 );
 
 -- Table: app_settings
@@ -199,6 +202,26 @@ CREATE TABLE IF NOT EXISTS public.paid_item_beneficiaries (
   CONSTRAINT unique_paid_item_beneficiary UNIQUE (paid_item_instance_id, beneficiary_id)
 );
 
+-- Table: operation_reviews
+-- Validation d'une opération pointée par la personne concernée (section 3.6). Supprimée avec
+-- l'opération ; une personne qui a des validations ne peut pas être supprimée.
+CREATE TABLE IF NOT EXISTS public.operation_reviews (
+  paid_item_instance_id text PRIMARY KEY CONSTRAINT operation_reviews_paid_item_instance_id_fkey REFERENCES public.paid_items(instance_id) ON DELETE CASCADE,
+  person_id text NOT NULL CONSTRAINT operation_reviews_person_id_fkey REFERENCES public.people(id) ON DELETE RESTRICT,
+  status text DEFAULT 'PENDING' NOT NULL CONSTRAINT operation_reviews_status_check CHECK (status IN ('PENDING', 'MINE', 'NOT_MINE')),
+  comment text,
+  requested_at timestamptz DEFAULT now() NOT NULL,
+  requested_by text,
+  answered_at timestamptz,
+  answered_by text,
+  reassigned boolean DEFAULT false NOT NULL,
+  resolved_at timestamptz,
+  suggested_person_id text CONSTRAINT operation_reviews_suggested_person_id_fkey REFERENCES public.people(id) ON DELETE SET NULL,
+  CONSTRAINT operation_reviews_comment_check CHECK (comment IS NULL OR length(btrim(comment)) BETWEEN 1 AND 500),
+  -- Commentaire obligatoire pour « Pas pour moi » seulement
+  CONSTRAINT operation_reviews_answer_check CHECK (status = 'PENDING' OR (answered_at IS NOT NULL AND (status = 'MINE' OR comment IS NOT NULL)))
+);
+
 -- Table: transfers
 -- Virements internes entre comptes (hors budget). Contraintes de saisie et règle pivot : section 3.3.
 CREATE TABLE IF NOT EXISTS public.transfers (
@@ -216,6 +239,9 @@ CREATE TABLE IF NOT EXISTS public.transfers (
 -- Rattrapage des bases créées avec une ancienne version de ce script (sans effet sinon)
 ALTER TABLE public.people ADD COLUMN IF NOT EXISTS display_order smallint;
 ALTER TABLE public.authorized_users ADD COLUMN IF NOT EXISTS is_admin boolean DEFAULT false NOT NULL;
+ALTER TABLE public.authorized_users ADD COLUMN IF NOT EXISTS person_id text CONSTRAINT authorized_users_person_id_fkey REFERENCES public.people(id) ON DELETE SET NULL;
+ALTER TABLE public.authorized_users ADD COLUMN IF NOT EXISTS review_since date;
+ALTER TABLE public.operation_reviews ADD COLUMN IF NOT EXISTS suggested_person_id text CONSTRAINT operation_reviews_suggested_person_id_fkey REFERENCES public.people(id) ON DELETE SET NULL;
 ALTER TABLE public.saved_labels ADD COLUMN IF NOT EXISTS is_extra boolean DEFAULT false NOT NULL;
 ALTER TABLE public.saved_labels ADD COLUMN IF NOT EXISTS is_refund boolean DEFAULT false NOT NULL;
 ALTER TABLE public.paid_items ADD COLUMN IF NOT EXISTS is_refund boolean DEFAULT false NOT NULL;
@@ -241,6 +267,11 @@ CREATE INDEX IF NOT EXISTS idx_paid_item_beneficiaries_beneficiary ON public.pai
 CREATE INDEX IF NOT EXISTS idx_sub_categories_category_id ON public.sub_categories(category_id);
 CREATE INDEX IF NOT EXISTS idx_saved_labels_category ON public.saved_labels(category_id);
 CREATE INDEX IF NOT EXISTS idx_saved_labels_sub_category ON public.saved_labels(sub_category_id);
+CREATE INDEX IF NOT EXISTS idx_operation_reviews_person ON public.operation_reviews(person_id);
+CREATE INDEX IF NOT EXISTS idx_operation_reviews_status ON public.operation_reviews(status);
+CREATE INDEX IF NOT EXISTS idx_operation_reviews_suggested_person ON public.operation_reviews(suggested_person_id);
+-- Une personne est reliée à un seul compte
+CREATE UNIQUE INDEX IF NOT EXISTS authorized_users_person_id_key ON public.authorized_users(person_id) WHERE person_id IS NOT NULL;
 -- idx_saved_labels_account_id et idx_saved_labels_beneficiary_id : section 3.3
 
 -- Tri et filtres
@@ -274,6 +305,7 @@ ALTER TABLE paid_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE paid_item_beneficiaries ENABLE ROW LEVEL SECURITY;
 ALTER TABLE transfers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE operation_reviews ENABLE ROW LEVEL SECURITY;
 
 -- Politiques (identiques à la migration 20261208173704_secure_rls_whitelist.sql) :
 --   - lecture des tables métier : utilisateurs approuvés (authorized_users.is_allowed) ;
@@ -333,7 +365,7 @@ AS $$
 		AND is_allowed;
 $$;
 
--- 3.b Suppression de toutes les policies existantes des 13 tables
+-- 3.b Suppression de toutes les policies existantes des 14 tables
 -- (quel que soit leur nom : une policy permissive oubliée annulerait les nouvelles)
 DO $$
 DECLARE
@@ -346,7 +378,7 @@ BEGIN
 			AND tablename IN (
 				'people', 'accounts', 'categories', 'sub_categories', 'authorized_users',
 				'app_settings', 'saved_labels', 'expense_configs', 'income_configs',
-				'paid_items', 'paid_item_beneficiaries', 'transfers', 'projects'
+				'paid_items', 'paid_item_beneficiaries', 'transfers', 'projects', 'operation_reviews'
 			)
 	LOOP
 		EXECUTE format('DROP POLICY %I ON %I.%I', pol.policyname, pol.schemaname, pol.tablename);
@@ -362,7 +394,7 @@ BEGIN
 	FOREACH t IN ARRAY ARRAY[
 		'people', 'accounts', 'categories', 'sub_categories', 'app_settings',
 		'saved_labels', 'expense_configs', 'income_configs', 'paid_items',
-		'paid_item_beneficiaries', 'transfers', 'projects'
+		'paid_item_beneficiaries', 'transfers', 'projects', 'operation_reviews'
 	]
 	LOOP
 		EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
@@ -397,13 +429,16 @@ CREATE POLICY "Lecture de sa ligne ou admin" ON public.authorized_users
 		OR (SELECT public.is_admin_user())
 	);
 
--- Demande d'accès : uniquement pour son propre email, non approuvée, non admin
+-- Demande d'accès : uniquement pour son propre email, non approuvée, non admin, reliée à
+-- aucune personne (seul un admin relie un compte à une personne)
 CREATE POLICY "Demande d'acces pour soi" ON public.authorized_users
 	FOR INSERT TO authenticated
 	WITH CHECK (
 		lower(email) = lower(auth.jwt() ->> 'email')
 		AND is_allowed = false
 		AND is_admin = false
+		AND person_id IS NULL
+		AND review_since IS NULL
 	);
 
 CREATE POLICY "Ajout par un admin" ON public.authorized_users
@@ -1061,6 +1096,10 @@ COMMENT ON TABLE paid_items IS 'Opérations réelles pointées (récurrentes + v
 COMMENT ON TABLE paid_item_beneficiaries IS 'Ventilation des montants par bénéficiaire pour calculs budgétaires';
 COMMENT ON TABLE transfers IS 'Virements internes entre comptes (ne comptent pas dans le budget)';
 COMMENT ON TABLE projects IS 'Regroupements libres d''opérations pointées pour suivre le coût réel d''un événement ou projet (ex: vacances)';
+COMMENT ON TABLE operation_reviews IS 'Validation d''une opération pointée par la personne concernée : PENDING (demandée), MINE (pour elle), NOT_MINE (pas pour elle)';
+COMMENT ON COLUMN operation_reviews.suggested_person_id IS 'Réponse « Pas pour moi » : personne pour qui est l''opération, selon la personne qui valide';
+COMMENT ON COLUMN authorized_users.person_id IS 'Personne du foyer représentée par ce compte (validation des opérations)';
+COMMENT ON COLUMN authorized_users.review_since IS 'Date à partir de laquelle les dépenses variables de la personne sont à valider (NULL = aucune validation automatique)';
 COMMENT ON COLUMN paid_items.project_id IS 'Projet auquel rattacher l''opération (optionnel, indépendant de la catégorie)';
 
 COMMENT ON COLUMN people.is_child IS 'Les enfants sont exclus des calculs d''équité';
@@ -1083,6 +1122,7 @@ ANALYZE paid_items;
 ANALYZE paid_item_beneficiaries;
 ANALYZE transfers;
 ANALYZE projects;
+ANALYZE operation_reviews;
 
 -- =====================================
 -- NOTES D'IMPLÉMENTATION
@@ -1135,6 +1175,180 @@ ALTER TABLE public.paid_items ALTER COLUMN amount TYPE numeric(12,2);
 ALTER TABLE public.paid_item_beneficiaries ALTER COLUMN amount TYPE numeric(12,2);
 ALTER TABLE public.transfers ALTER COLUMN amount TYPE numeric(12,2);
 
+-- =====================================
+-- 3.6 VALIDATION DES OPÉRATIONS
+-- =====================================
+-- Identique à la migration 20261220120000_operation_reviews.sql (tables et policies : sections 1
+-- et 3). Un utilisateur relié à une personne (authorized_users.person_id) valide les opérations
+-- qui la concernent : dépenses variables dont elle est bénéficiaire à partir de review_since,
+-- et opérations soumises par un admin (ligne PENDING). Il répond uniquement par la RPC
+-- answer_operation_review ; « Pour moi » sur l'opération d'un autre bénéficiaire la lui réaffecte.
+
+-- 1. Réponse de la personne liée au compte connecté (migrations 20261220120000 et 20261220150000).
+-- Commentaire obligatoire pour « Pas pour moi » seulement ; « Pas pour moi » peut proposer une
+-- personne. Renvoie vrai si la ventilation a été remplacée (« Pour moi » sur l'opération d'un autre).
+-- Une base à l'ancien schéma garde sa contrainte de réponse : elle est remplacée ici.
+ALTER TABLE public.operation_reviews DROP CONSTRAINT IF EXISTS operation_reviews_answer_check;
+ALTER TABLE public.operation_reviews
+	ADD CONSTRAINT operation_reviews_answer_check CHECK (
+		status = 'PENDING' OR (answered_at IS NOT NULL AND (status = 'MINE' OR comment IS NOT NULL))
+	);
+
+DROP FUNCTION IF EXISTS public.answer_operation_review(text, text, text);
+
+CREATE OR REPLACE FUNCTION public.answer_operation_review(
+	p_instance_id text,
+	p_answer text,
+	p_comment text DEFAULT NULL,
+	p_suggested_person_id text DEFAULT NULL
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+	v_email text := lower(auth.jwt() ->> 'email');
+	v_person_id text;
+	v_review_since date;
+	v_comment text := nullif(btrim(coalesce(p_comment, '')), '');
+	v_suggested text := nullif(btrim(coalesce(p_suggested_person_id, '')), '');
+	v_item record;
+	v_review public.operation_reviews%ROWTYPE;
+	v_is_beneficiary boolean;
+	v_is_auto boolean;
+	v_reassign boolean := false;
+BEGIN
+	SELECT u.person_id, u.review_since
+	INTO v_person_id, v_review_since
+	FROM public.authorized_users u
+	WHERE lower(u.email) = v_email
+		AND u.is_allowed;
+
+	IF v_person_id IS NULL THEN
+		RAISE EXCEPTION 'Votre compte n''est relié à aucune personne du foyer' USING ERRCODE = '42501';
+	END IF;
+
+	IF p_answer IS NULL OR p_answer NOT IN ('MINE', 'NOT_MINE') THEN
+		RAISE EXCEPTION 'Réponse invalide : %', p_answer USING ERRCODE = '22023';
+	END IF;
+
+	IF p_answer = 'NOT_MINE' AND v_comment IS NULL THEN
+		RAISE EXCEPTION 'Un commentaire est obligatoire pour « Pas pour moi »' USING ERRCODE = '23514';
+	END IF;
+
+	IF length(v_comment) > 500 THEN
+		RAISE EXCEPTION 'Commentaire trop long (500 caractères au plus)' USING ERRCODE = '23514';
+	END IF;
+
+	-- La personne proposée n'a de sens que pour « Pas pour moi », et pas soi-même
+	IF p_answer = 'MINE' OR v_suggested = v_person_id THEN
+		v_suggested := NULL;
+	END IF;
+	IF v_suggested IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.people p WHERE p.id = v_suggested) THEN
+		RAISE EXCEPTION 'Personne inconnue : %', v_suggested USING ERRCODE = '23503';
+	END IF;
+
+	SELECT p.instance_id, p.amount, p.payment_date, p.type, p.is_variable
+	INTO v_item
+	FROM public.paid_items p
+	WHERE p.instance_id = p_instance_id
+	FOR UPDATE;
+
+	IF NOT FOUND THEN
+		RAISE EXCEPTION 'Opération introuvable : %', p_instance_id USING ERRCODE = 'P0002';
+	END IF;
+
+	SELECT * INTO v_review FROM public.operation_reviews r WHERE r.paid_item_instance_id = p_instance_id FOR UPDATE;
+
+	v_is_beneficiary := EXISTS (
+		SELECT 1 FROM public.paid_item_beneficiaries b
+		WHERE b.paid_item_instance_id = p_instance_id AND b.beneficiary_id = v_person_id
+	);
+
+	-- Même règle que isAutoReviewCandidate (services/operationReviews.ts)
+	v_is_auto := v_review_since IS NOT NULL
+		AND v_is_beneficiary
+		AND v_item.is_variable
+		AND v_item.type = 'EXPENSE'
+		AND v_item.amount > 0
+		AND v_item.payment_date >= v_review_since;
+
+	IF v_review.paid_item_instance_id IS NOT NULL THEN
+		IF v_review.person_id <> v_person_id THEN
+			RAISE EXCEPTION 'Cette opération est soumise à la validation d''une autre personne' USING ERRCODE = '42501';
+		END IF;
+	ELSIF NOT v_is_auto THEN
+		RAISE EXCEPTION 'Cette opération ne vous est pas soumise' USING ERRCODE = '42501';
+	END IF;
+
+	-- « Pour moi » sur l'opération d'un autre bénéficiaire : elle devient entièrement la sienne
+	IF p_answer = 'MINE' AND NOT v_is_beneficiary AND v_item.amount > 0 THEN
+		DELETE FROM public.paid_item_beneficiaries WHERE paid_item_instance_id = p_instance_id;
+		INSERT INTO public.paid_item_beneficiaries (paid_item_instance_id, beneficiary_id, amount)
+		VALUES (p_instance_id, v_person_id, v_item.amount);
+		v_reassign := true;
+	END IF;
+
+	INSERT INTO public.operation_reviews AS r (
+		paid_item_instance_id, person_id, status, comment, suggested_person_id, answered_at, answered_by, reassigned, resolved_at
+	)
+	VALUES (
+		p_instance_id, v_person_id, p_answer, v_comment, v_suggested, now(), v_email, v_reassign,
+		-- « Pour moi » : rien à faire pour l'admin ; « Pas pour moi » : à traiter
+		CASE WHEN p_answer = 'MINE' THEN now() END
+	)
+	ON CONFLICT (paid_item_instance_id) DO UPDATE SET
+		status = excluded.status,
+		comment = excluded.comment,
+		suggested_person_id = excluded.suggested_person_id,
+		answered_at = excluded.answered_at,
+		answered_by = excluded.answered_by,
+		reassigned = r.reassigned OR excluded.reassigned,
+		resolved_at = excluded.resolved_at;
+
+	RETURN v_reassign;
+END;
+$$;
+
+-- 2. Réaffectation d'une opération à une personne (admin) : remplace la ventilation et clôt la
+-- validation éventuelle. SECURITY INVOKER : la RLS réserve ces écritures aux admins.
+CREATE OR REPLACE FUNCTION public.reassign_paid_item(p_instance_id text, p_person_id text)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $$
+DECLARE
+	v_amount numeric;
+BEGIN
+	IF NOT public.is_admin_user() THEN
+		RAISE EXCEPTION 'Seul un administrateur peut réaffecter une opération' USING ERRCODE = '42501';
+	END IF;
+
+	SELECT p.amount INTO v_amount FROM public.paid_items p WHERE p.instance_id = p_instance_id FOR UPDATE;
+	IF NOT FOUND THEN
+		RAISE EXCEPTION 'Opération introuvable : %', p_instance_id USING ERRCODE = 'P0002';
+	END IF;
+	IF v_amount <= 0 THEN
+		RAISE EXCEPTION 'Une échéance non payée (0 €) n''a pas de bénéficiaire' USING ERRCODE = '23514';
+	END IF;
+
+	DELETE FROM public.paid_item_beneficiaries WHERE paid_item_instance_id = p_instance_id;
+	INSERT INTO public.paid_item_beneficiaries (paid_item_instance_id, beneficiary_id, amount)
+	VALUES (p_instance_id, p_person_id, v_amount);
+
+	UPDATE public.operation_reviews
+	SET resolved_at = coalesce(resolved_at, now())
+	WHERE paid_item_instance_id = p_instance_id AND status <> 'PENDING';
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.answer_operation_review(text, text, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.reassign_paid_item(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.answer_operation_review(text, text, text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.reassign_paid_item(text, text) TO authenticated, service_role;
+
 /*
 DÉPLOIEMENT :
 
@@ -1166,7 +1380,7 @@ DÉPLOIEMENT :
 MIGRATIONS FUTURES :
 
 Ce schéma reproduit la production au 2026-12-08 (export du schéma public) et intègre
-toutes les migrations de supabase/migrations/ jusqu'à 20261208230000_money_two_decimals.sql.
+toutes les migrations de supabase/migrations/ jusqu'à 20261220150000_operation_review_answers.sql.
 Il a été testé sur PostgreSQL 17 (installation neuve, puis rejoué une seconde fois).
 Hors de ce script : les triggers éventuels sur auth.users (schéma géré par Supabase) et la
 configuration Auth (provider Google seul, provider Email désactivé).

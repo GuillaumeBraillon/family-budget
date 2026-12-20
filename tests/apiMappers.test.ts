@@ -15,6 +15,7 @@ import {
   mapDbProject,
   paidItemToVariableTransaction,
   mapDbAuthorizedUser,
+  mapDbOperationReview,
   mapDbSavedLabel,
   mapDbCategory,
 } from "../services/apiMappers";
@@ -555,6 +556,8 @@ describe("apiMappers - Conversions DB vers App", () => {
           last_login_at: null,
           notes: null,
           is_admin: false,
+          person_id: null,
+          review_since: null,
         })
       ).toEqual({
         email: "a@b.fr",
@@ -566,6 +569,8 @@ describe("apiMappers - Conversions DB vers App", () => {
         lastLoginAt: undefined,
         isAdmin: false,
         notes: undefined,
+        personId: undefined,
+        reviewSince: undefined,
       });
       expect(
         mapDbAuthorizedUser({
@@ -578,8 +583,59 @@ describe("apiMappers - Conversions DB vers App", () => {
           last_login_at: "2026-12-02",
           notes: "note",
           is_admin: true,
+          person_id: "p-camille",
+          review_since: "2026-12-01",
         })
-      ).toMatchObject({ name: "Camille", addedBy: "admin", notes: "note", isAdmin: true });
+      ).toMatchObject({ name: "Camille", addedBy: "admin", notes: "note", isAdmin: true, personId: "p-camille", reviewSince: "2026-12-01" });
+    });
+
+    it("mapDbOperationReview : réponse, demande en attente et statut inconnu", () => {
+      const pending = {
+        paid_item_instance_id: "var_1",
+        person_id: "p-nelly",
+        status: "PENDING",
+        comment: null,
+        suggested_person_id: null,
+        requested_at: "2026-12-20T10:00:00Z",
+        requested_by: "admin@x.fr",
+        answered_at: null,
+        answered_by: null,
+        reassigned: false,
+        resolved_at: null,
+      };
+      expect(mapDbOperationReview(pending)).toEqual({
+        instanceId: "var_1",
+        personId: "p-nelly",
+        status: "PENDING",
+        comment: undefined,
+        suggestedPersonId: undefined,
+        requestedAt: "2026-12-20T10:00:00Z",
+        requestedBy: "admin@x.fr",
+        answeredAt: undefined,
+        answeredBy: undefined,
+        reassigned: false,
+        resolvedAt: undefined,
+      });
+      expect(
+        mapDbOperationReview({
+          ...pending,
+          status: "NOT_MINE",
+          comment: "Mon pull",
+          suggested_person_id: "p-family",
+          answered_at: "2026-12-21T08:00:00Z",
+          answered_by: "nelly@x.fr",
+          reassigned: true,
+          resolved_at: "2026-12-21T08:00:00Z",
+        })
+      ).toMatchObject({
+        status: "NOT_MINE",
+        comment: "Mon pull",
+        suggestedPersonId: "p-family",
+        answeredBy: "nelly@x.fr",
+        reassigned: true,
+        resolvedAt: "2026-12-21T08:00:00Z",
+      });
+      expect(mapDbOperationReview({ ...pending, status: "AUTRE" }).status).toBe("PENDING");
     });
 
     it("mapDbSavedLabel : références optionnelles et is_expense null traité comme vrai", () => {

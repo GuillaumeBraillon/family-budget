@@ -134,7 +134,7 @@ const MobileNavBtn: React.FC<{ active: boolean; onClick: () => void; icon: React
   >
     <div className={`p-1 rounded-full transition-colors duration-300 ${active ? "bg-indigo-50 translate-y-[-2px]" : ""}`}>{icon}</div>
     <span className={`text-[11px] font-bold leading-none max-w-full truncate ${active ? "text-indigo-600" : "text-slate-500"}`}>
-      {label === "Opérations" ? "Opés" : label}
+      {label === "Opérations" ? "Opés" : label === "À valider" ? "Valider" : label}
     </span>
   </button>
 );

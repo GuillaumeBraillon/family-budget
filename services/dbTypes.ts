@@ -8,9 +8,11 @@
  * est aussi détecté.
  */
 import type { Tables } from "./database.types";
+import type { SchemaRow } from "./supabaseSchema";
 
 export type DbPerson = Tables<"people">;
-export type DbAuthorizedUser = Tables<"authorized_users">;
+export type DbAuthorizedUser = SchemaRow<"authorized_users">;
+export type DbOperationReview = SchemaRow<"operation_reviews">;
 export type DbPaidItemBeneficiary = Tables<"paid_item_beneficiaries">;
 export type DbAccount = Tables<"accounts">;
 export type DbCategory = Tables<"categories">;

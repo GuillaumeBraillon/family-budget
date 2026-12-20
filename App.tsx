@@ -20,6 +20,7 @@ import { UnauthorizedView } from "./components/features/Auth/UnauthorizedView";
 import { WelcomeEmptyState } from "./components/features/Dashboard/components/WelcomeEmptyState";
 import { isSupabaseConfigured } from "./services/supabase";
 import { NAV_ITEMS, getAllowedViews, type ViewState } from "./constants/navigation";
+import { buildReviewStatusMap, getReviewers } from "./services/operationReviews";
 
 // Vues chargées à la demande (P2-1) : seul le tableau de bord, vue d'accueil, est dans le bundle
 // principal. Les autres sont téléchargées à la première ouverture.
@@ -27,6 +28,7 @@ const OperationsView = lazy(() => import("./components/features/Operations/Opera
 const BalancesView = lazy(() => import("./components/features/Balances/BalancesView").then((m) => ({ default: m.BalancesView })));
 const TransfersView = lazy(() => import("./components/features/Transfers/TransfersView").then((m) => ({ default: m.TransfersView })));
 const AnalyticsView = lazy(() => import("./components/features/Analytics/AnalyticsView").then((m) => ({ default: m.AnalyticsView })));
+const ReviewView = lazy(() => import("./components/features/Review/ReviewView").then((m) => ({ default: m.ReviewView })));
 const ConfigurationView = lazy(() => import("./components/features/Configuration/ConfigurationView").then((m) => ({ default: m.ConfigurationView })));
 
 const VIEW_LABELS = Object.fromEntries(NAV_ITEMS.map((item) => [item.id, item.label])) as Record<ViewState, string>;
@@ -135,6 +137,7 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
     savedLabels,
     authorizedUsers,
     projects,
+    operationReviews,
     loading: budgetLoading,
     error: budgetError,
     isDbEmpty,
@@ -150,6 +153,12 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
       return false;
     }
   }, [authorizedUsers, session]);
+
+  // État de validation des opérations (badges de la liste des opérations)
+  const reviewStatuses = React.useMemo(
+    () => buildReviewStatusMap(paidItems, operationReviews, getReviewers(authorizedUsers)),
+    [paidItems, operationReviews, authorizedUsers]
+  );
 
   // Vues accessibles selon le statut admin EFFECTIF (faux en mode « voir comme non-admin ») :
   // même liste pour le header, le balayage et le rendu ci-dessous (P2-7).
@@ -279,6 +288,7 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                   savedLabels={savedLabels}
                   projects={projects}
                   transfers={transfers}
+                  reviewStatuses={reviewStatuses}
                   onTogglePaid={actions.setPaidStatus}
                   onUpsertVariable={actions.upsertVariableTransaction}
                   onDeleteVariable={actions.deleteVariableTransaction}
@@ -290,6 +300,22 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                       income: prev.income || type === "INCOME",
                     }))
                   }
+                />
+              )}
+
+              {currentView === "review" && (
+                <ReviewView
+                  currentUserEmail={session.user.email}
+                  authorizedUsers={authorizedUsers}
+                  paidItems={paidItems}
+                  operationReviews={operationReviews}
+                  accounts={accounts}
+                  people={people}
+                  onAnswer={actions.answerOperationReview}
+                  onRequest={actions.requestOperationReviews}
+                  onCancel={actions.cancelOperationReview}
+                  onReassign={actions.reassignPaidItem}
+                  onResolve={actions.resolveOperationReview}
                 />
               )}
 
@@ -345,6 +371,7 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                   onToggleUserAuthorization={actions.toggleUserAuthorization}
                   onUpdateUserNotes={actions.updateUserNotes}
                   onDeleteUser={actions.deleteAuthorizedUser}
+                  onUpdateUserReviewSettings={actions.updateUserReviewSettings}
                 />
               )}
               {currentView === "analytics" && (

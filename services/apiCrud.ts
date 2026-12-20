@@ -618,3 +618,47 @@ export const apiUpsertVariableTransaction = async (transaction: VariableTransact
 };
 
 export const apiDeleteVariableTransaction = async (id: string) => supabase.from("paid_items").delete().eq("instance_id", id);
+
+/**
+ * Validation des opérations par la personne concernée (migration 20261220120000_operation_reviews.sql)
+ */
+
+/** Relie un compte à une personne du foyer et fixe le début des validations automatiques (admin) */
+export const apiUpdateUserReviewSettings = async (email: string, personId: string | null, reviewSince: string | null) =>
+  supabase
+    .from("authorized_users")
+    .update({ person_id: personId, review_since: personId ? reviewSince : null })
+    .eq("email", email);
+
+/** Soumet des opérations à la validation d'une personne (admin). Une validation existante est conservée. */
+export const apiRequestOperationReviews = async (instanceIds: string[], personId: string) => {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const rows = instanceIds.map((instanceId) => ({ paid_item_instance_id: instanceId, person_id: personId, requested_by: user?.email ?? null }));
+  return supabase.from("operation_reviews").upsert(rows, { onConflict: "paid_item_instance_id", ignoreDuplicates: true });
+};
+
+/** Retire une demande de validation encore sans réponse (admin) */
+export const apiCancelOperationReview = async (instanceId: string) =>
+  supabase.from("operation_reviews").delete().eq("paid_item_instance_id", instanceId).eq("status", "PENDING");
+
+/**
+ * Réponse de la personne connectée (RPC) : renvoie vrai si l'opération lui a été réaffectée.
+ * Commentaire obligatoire pour « Pas pour moi » seulement ; `suggestedPersonId` indique alors pour qui elle est.
+ */
+export const apiAnswerOperationReview = async (instanceId: string, answer: "MINE" | "NOT_MINE", comment: string, suggestedPersonId?: string | null) =>
+  supabase.rpc("answer_operation_review", {
+    p_instance_id: instanceId,
+    p_answer: answer,
+    p_comment: comment.trim() || null,
+    p_suggested_person_id: answer === "NOT_MINE" ? suggestedPersonId || null : null,
+  });
+
+/** Réaffecte entièrement une opération à une personne et clôt sa validation (admin, RPC) */
+export const apiReassignPaidItem = async (instanceId: string, personId: string) =>
+  supabase.rpc("reassign_paid_item", { p_instance_id: instanceId, p_person_id: personId });
+
+/** Marque une réponse comme traitée sans modifier l'opération (admin) */
+export const apiResolveOperationReview = async (instanceId: string) =>
+  supabase.from("operation_reviews").update({ resolved_at: new Date().toISOString() }).eq("paid_item_instance_id", instanceId);
