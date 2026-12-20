@@ -7,6 +7,22 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.26.0] - 2026-12-20
+
+### ✨ Nouveautés
+
+- **Faire valider une opération dès la saisie** : dans le formulaire d'une opération variable et dans le pointage d'une échéance, sous la ventilation des bénéficiaires, « Faire valider par … » ajoute l'opération à la vue « À valider » de la personne en cas de doute, quel que soit le bénéficiaire choisi. Décocher retire la demande tant qu'elle n'a pas répondu. Une dépense variable dont la personne est bénéficiaire affiche « Sera à valider par … » (elle lui est soumise d'office) ; une opération à laquelle elle a déjà répondu affiche sa réponse. Une échéance marquée non payée (0 €) n'est pas soumise.
+- **Ouvrir une opération depuis « À valider »** (admin) : un bouton crayon ouvre l'opération dans le formulaire habituel (catégorie, options, note…), depuis les réponses à traiter, les opérations en attente et les réponses récentes. Après « Réaffecter », un bandeau « … réaffectée à … » propose de l'ouvrir directement. Seules les opérations variables s'ouvrent ainsi (une échéance pointée ne se modifie pas non plus depuis Opérations).
+
+### 🎨 Améliorations
+
+- **Liste des Opérations** : seuls restent les badges « À valider » et « Contestée ». Plus de badge « Validée » (« Pour moi » confirme la ventilation, ou y a passé l'opération), ni « Contestée » sur une opération que l'admin a réaffectée après « Pas pour moi » : la ventilation affichée suffit. Une contestation laissée telle quelle reste visible. Dans « Réponses récentes », ces opérations portent la mention « réaffectée ».
+
+### 🔧 Technique
+
+- Types Supabase régénérés après l'application en production des migrations de la 2.25.0 : `services/supabaseSchema.ts` ne déclare plus la colonne `operation_reviews.suggested_person_id` et ne garde, pour `answer_operation_review`, que le commentaire et la personne proposée acceptant NULL (limite du générateur).
+- Aucune migration.
+
 ## [2.25.0] - 2026-12-20
 
 ### ✨ Nouveautés

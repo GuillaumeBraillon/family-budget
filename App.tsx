@@ -155,10 +155,8 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
   }, [authorizedUsers, session]);
 
   // État de validation des opérations (badges de la liste des opérations)
-  const reviewStatuses = React.useMemo(
-    () => buildReviewStatusMap(paidItems, operationReviews, getReviewers(authorizedUsers)),
-    [paidItems, operationReviews, authorizedUsers]
-  );
+  const reviewers = React.useMemo(() => getReviewers(authorizedUsers), [authorizedUsers]);
+  const reviewStatuses = React.useMemo(() => buildReviewStatusMap(paidItems, operationReviews, reviewers), [paidItems, operationReviews, reviewers]);
 
   // Vues accessibles selon le statut admin EFFECTIF (faux en mode « voir comme non-admin ») :
   // même liste pour le header, le balayage et le rendu ci-dessous (P2-7).
@@ -289,6 +287,10 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                   projects={projects}
                   transfers={transfers}
                   reviewStatuses={reviewStatuses}
+                  reviewers={reviewers}
+                  operationReviews={operationReviews}
+                  onRequestReviews={actions.requestOperationReviews}
+                  onCancelReview={actions.cancelOperationReview}
                   onTogglePaid={actions.setPaidStatus}
                   onUpsertVariable={actions.upsertVariableTransaction}
                   onDeleteVariable={actions.deleteVariableTransaction}
@@ -316,6 +318,13 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                   onCancel={actions.cancelOperationReview}
                   onReassign={actions.reassignPaidItem}
                   onResolve={actions.resolveOperationReview}
+                  variableTransactions={variableTransactions}
+                  categories={categories}
+                  savedLabels={savedLabels}
+                  projects={projects}
+                  labelsSuggestions={settings.variable_labels}
+                  onUpsertVariable={actions.upsertVariableTransaction}
+                  onDeleteVariable={actions.deleteVariableTransaction}
                 />
               )}
 

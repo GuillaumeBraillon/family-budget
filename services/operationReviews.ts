@@ -35,10 +35,11 @@ export const getReviewers = (users: AuthorizedUser[]): Reviewer[] =>
     .filter((user): user is AuthorizedUser & { personId: string } => user.isAllowed && !!user.personId)
     .map((user) => ({ personId: user.personId, reviewSince: user.reviewSince, email: user.email, name: user.name }));
 
-const isBeneficiary = (item: PaidItemDetails, personId: string) => (item.beneficiaryAmounts ?? []).some((share) => share.beneficiaryId === personId);
+const isBeneficiary = (item: Pick<PaidItemDetails, "beneficiaryAmounts">, personId: string) =>
+  (item.beneficiaryAmounts ?? []).some((share) => share.beneficiaryId === personId);
 
 /** Dépense variable de la personne, à valider sans demande (même règle que la RPC) */
-export const isAutoReviewCandidate = (item: PaidItemDetails, reviewer: Pick<Reviewer, "personId" | "reviewSince">): boolean =>
+export const isAutoReviewCandidate = (item: ReviewDraft, reviewer: Pick<Reviewer, "personId" | "reviewSince">): boolean =>
   !!reviewer.reviewSince &&
   item.isVariable &&
   item.type === "EXPENSE" &&
@@ -117,14 +118,30 @@ export interface ReviewStatusInfo {
 /** États de validation, par identifiant d'opération pointée */
 export type ReviewStatusMap = ReadonlyMap<string, ReviewStatusInfo>;
 
-/** État de validation de chaque opération concernée (badges de la liste des opérations) */
+/**
+ * Opération réaffectée suite à la réponse : « Pour moi » l'a passée au nom de la personne, ou
+ * « Pas pour moi » a été traité par l'admin et elle n'est plus à son nom.
+ */
+export const isReassignedAfterReview = ({ item, review }: ReviewEntry, reviewer: Pick<Reviewer, "personId">): boolean => {
+  if (!review) return false;
+  if (review.status === "MINE") return review.reassigned;
+  return review.status === "NOT_MINE" && !!review.resolvedAt && !isBeneficiary(item, reviewer.personId);
+};
+
+/**
+ * État de validation de chaque opération concernée (badges de la liste des opérations). Seuls
+ * restent « À valider » et « Contestée » : une opération validée (« Pour moi ») ou réaffectée suite
+ * à la réponse n'a plus de badge, la ventilation affichée dit déjà pour qui elle est.
+ */
 export const buildReviewStatusMap = (paidItems: Record<string, PaidItemDetails>, reviews: OperationReview[], reviewers: Reviewer[]): ReviewStatusMap => {
   const statuses = new Map<string, ReviewStatusInfo>();
   reviewers.forEach((reviewer) => {
     const { pending, answered } = getReviewerEntries(paidItems, reviews, reviewer);
-    [...pending, ...answered].forEach(({ item, review }) =>
-      statuses.set(item.instanceId, { status: review?.status ?? "PENDING", comment: review?.comment, personId: reviewer.personId })
-    );
+    [...pending, ...answered]
+      .filter((entry) => entry.review?.status !== "MINE" && !isReassignedAfterReview(entry, reviewer))
+      .forEach(({ item, review }) =>
+        statuses.set(item.instanceId, { status: review?.status ?? "PENDING", comment: review?.comment, personId: reviewer.personId })
+      );
   });
   return statuses;
 };
@@ -146,4 +163,38 @@ export const buildReviewMailto = (reviewer: Reviewer, pendingCount: number, link
     link,
   ].join("\n");
   return `mailto:${encodeURIComponent(reviewer.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+};
+
+/** Opération en cours de saisie, telle qu'elle sera enregistrée (pour la règle automatique) */
+export type ReviewDraft = Pick<PaidItemDetails, "isVariable" | "type" | "amount" | "paymentDate" | "beneficiaryAmounts">;
+
+/**
+ * Validation proposée dans les formulaires de saisie :
+ * - `answered` : la personne a déjà répondu, on affiche seulement l'état ;
+ * - `auto` : l'opération lui sera soumise d'office (sa dépense variable) ;
+ * - `editable` : l'admin choisit de la soumettre ou non ; `requestedPersonId` = demande déjà en attente.
+ */
+export type ReviewRequestState =
+  | { kind: "answered"; status: OperationReviewStatus; personId: string; comment?: string }
+  | { kind: "auto"; personId: string }
+  | { kind: "editable"; requestedPersonId: string | null };
+
+export const getReviewRequestState = (
+  instanceId: string | undefined,
+  draft: ReviewDraft,
+  reviews: OperationReview[],
+  reviewers: Reviewer[]
+): ReviewRequestState => {
+  const review = instanceId ? reviews.find((r) => r.instanceId === instanceId) : undefined;
+  if (review && review.status !== "PENDING") return { kind: "answered", status: review.status, personId: review.personId, comment: review.comment };
+  if (review) return { kind: "editable", requestedPersonId: review.personId };
+  const autoReviewer = reviewers.find((reviewer) => isAutoReviewCandidate(draft, reviewer));
+  if (autoReviewer) return { kind: "auto", personId: autoReviewer.personId };
+  return { kind: "editable", requestedPersonId: null };
+};
+
+/** Écritures à faire après l'enregistrement pour passer de la demande initiale à la demande voulue */
+export const planReviewRequestChange = (initialPersonId: string | null, wantedPersonId: string | null): { cancel: boolean; requestPersonId: string | null } => {
+  if (initialPersonId === wantedPersonId) return { cancel: false, requestPersonId: null };
+  return { cancel: initialPersonId !== null, requestPersonId: wantedPersonId };
 };

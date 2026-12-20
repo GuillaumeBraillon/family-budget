@@ -4,7 +4,7 @@
  * repliés, les opérations en attente, l'ajout d'opérations à valider et les réponses récentes.
  */
 import React, { useId, useMemo, useState } from "react";
-import { Check, ChevronDown, Link2, Mail, Plus, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Link2, Mail, Pencil, Plus, Undo2 } from "lucide-react";
 import { ReviewStatusBadge } from "../../../ui/atoms/ReviewStatusBadge";
 import { ReviewItemSummary } from "./ReviewItemSummary";
 import {
@@ -12,6 +12,7 @@ import {
   buildReviewMailto,
   getAdminReviewSummary,
   getRequestableItems,
+  isReassignedAfterReview,
   type ReviewEntry,
   type Reviewer,
 } from "../../../../services/operationReviews";
@@ -28,6 +29,10 @@ interface AdminReviewPanelProps {
   onCancel: (instanceId: string) => Promise<boolean>;
   onReassign: (instanceId: string, personId: string) => Promise<boolean>;
   onResolve: (instanceId: string) => Promise<boolean>;
+  /** Ouvre l'opération dans le formulaire de saisie */
+  onOpen: (instanceId: string) => void;
+  /** Vrai si l'opération peut être ouverte (opération variable) */
+  canOpen: (instanceId: string) => boolean;
 }
 
 const CARD = "bg-white rounded-2xl border border-slate-200";
@@ -52,6 +57,13 @@ const Fold: React.FC<{ title: string; children: React.ReactNode }> = ({ title, c
   </details>
 );
 
+/** Bouton « Ouvrir » d'une opération (formulaire de saisie) */
+const OpenButton: React.FC<{ label: string; onClick: () => void }> = ({ label, onClick }) => (
+  <button type="button" onClick={onClick} className={ICON_BUTTON} aria-label={`Ouvrir « ${label} »`} title="Ouvrir l'opération">
+    <Pencil size={18} aria-hidden="true" />
+  </button>
+);
+
 interface ToHandleCardProps {
   entry: ReviewEntry;
   reviewer: Reviewer;
@@ -59,9 +71,11 @@ interface ToHandleCardProps {
   people: Person[];
   onReassign: (instanceId: string, personId: string) => Promise<boolean>;
   onResolve: (instanceId: string) => Promise<boolean>;
+  /** Absent si l'opération ne peut pas être ouverte */
+  onOpen?: () => void;
 }
 
-const ToHandleCard: React.FC<ToHandleCardProps> = ({ entry, reviewer, accounts, people, onReassign, onResolve }) => {
+const ToHandleCard: React.FC<ToHandleCardProps> = ({ entry, reviewer, accounts, people, onReassign, onResolve, onOpen }) => {
   const otherPeople = people.filter((p) => p.id !== reviewer.personId);
   const suggestedId = entry.review?.suggestedPersonId;
   const [target, setTarget] = useState(suggestedId && otherPeople.some((p) => p.id === suggestedId) ? suggestedId : (otherPeople[0]?.id ?? ""));
@@ -77,7 +91,12 @@ const ToHandleCard: React.FC<ToHandleCardProps> = ({ entry, reviewer, accounts, 
 
   return (
     <li className={`${CARD} p-4`}>
-      <ReviewItemSummary item={entry.item} accounts={accounts} />
+      <div className="flex items-start gap-2">
+        <div className="flex-1 min-w-0">
+          <ReviewItemSummary item={entry.item} accounts={accounts} />
+        </div>
+        {onOpen && <OpenButton label={entry.item.label} onClick={onOpen} />}
+      </div>
       <p className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-900">
         {suggestedName && <span className="font-semibold">Pour {suggestedName}. </span>}
         {entry.review?.comment}
@@ -124,11 +143,15 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
   onCancel,
   onReassign,
   onResolve,
+  onOpen,
+  canOpen,
 }) => {
   const [month, setMonth] = useState(() => toLocalISODate().slice(0, 7));
   const [query, setQuery] = useState("");
   const [copied, setCopied] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Dernière opération réaffectée : proposée à l'ouverture (catégorie, options…)
+  const [lastReassigned, setLastReassigned] = useState<{ instanceId: string; personId: string } | null>(null);
   const monthId = useId();
   const queryId = useId();
 
@@ -150,6 +173,14 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
       // Presse-papiers indisponible : le bouton e-mail reste disponible
     }
   };
+
+  const handleReassign = async (instanceId: string, personId: string) => {
+    const done = await onReassign(instanceId, personId);
+    if (done) setLastReassigned({ instanceId, personId });
+    return done;
+  };
+  const lastReassignedItem = lastReassigned ? paidItems[lastReassigned.instanceId] : undefined;
+  const openerFor = (instanceId: string) => (canOpen(instanceId) ? () => onOpen(instanceId) : undefined);
 
   const runFor = async (instanceId: string, action: () => Promise<boolean>) => {
     setBusyId(instanceId);
@@ -183,6 +214,31 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
         </p>
       )}
 
+      {lastReassigned && lastReassignedItem && (
+        <div className="flex items-center gap-2 rounded-2xl border border-teal-200 bg-teal-50 px-4 py-3" role="status">
+          <p className="flex-1 min-w-0 text-sm text-teal-900">
+            « {lastReassignedItem.label} » réaffectée à {nameOf(lastReassigned.personId) ?? "la personne choisie"}.
+          </p>
+          {canOpen(lastReassigned.instanceId) && (
+            <button
+              type="button"
+              onClick={() => onOpen(lastReassigned.instanceId)}
+              className="h-9 px-3 rounded-xl bg-white border border-teal-200 text-sm font-bold text-teal-800 hover:bg-teal-100 shrink-0"
+            >
+              Ouvrir
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setLastReassigned(null)}
+            className="h-9 px-2 text-sm font-semibold text-teal-700 hover:text-teal-900 shrink-0"
+            aria-label="Masquer"
+          >
+            OK
+          </button>
+        </div>
+      )}
+
       {toHandle.length > 0 && (
         <section aria-label="Réponses « Pas pour moi » à traiter" className="space-y-3">
           <h3 className="px-1 text-sm font-semibold text-slate-700">À traiter</h3>
@@ -194,8 +250,9 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
                 reviewer={reviewer}
                 accounts={accounts}
                 people={people}
-                onReassign={onReassign}
+                onReassign={handleReassign}
                 onResolve={onResolve}
+                onOpen={openerFor(entry.item.instanceId)}
               />
             ))}
           </ul>
@@ -212,6 +269,7 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
                 <div className="flex-1 min-w-0">
                   <ReviewItemSummary item={entry.item} accounts={accounts} />
                 </div>
+                {canOpen(entry.item.instanceId) && <OpenButton label={entry.item.label} onClick={() => onOpen(entry.item.instanceId)} />}
                 {entry.review && (
                   <button
                     type="button"
@@ -290,18 +348,22 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
           <ul className="divide-y divide-slate-100">
             {recent.map((entry) =>
               entry.review && entry.review.status !== "PENDING" ? (
-                <li key={entry.item.instanceId} className="px-4 py-3">
-                  <ReviewItemSummary item={entry.item} accounts={accounts}>
-                    <ReviewStatusBadge status={entry.review.status} />
-                  </ReviewItemSummary>
-                  {(entry.review.comment || entry.review.suggestedPersonId) && (
-                    <p className="mt-1 text-sm text-slate-600">
-                      {entry.review.status === "NOT_MINE" && nameOf(entry.review.suggestedPersonId) && (
-                        <span className="font-semibold">Pour {nameOf(entry.review.suggestedPersonId)}. </span>
-                      )}
-                      {entry.review.comment}
-                    </p>
-                  )}
+                <li key={entry.item.instanceId} className="px-4 py-3 flex items-start gap-2">
+                  <div className="flex-1 min-w-0">
+                    <ReviewItemSummary item={entry.item} accounts={accounts}>
+                      <ReviewStatusBadge status={entry.review.status} />
+                      {isReassignedAfterReview(entry, reviewer) && <span>· réaffectée</span>}
+                    </ReviewItemSummary>
+                    {(entry.review.comment || entry.review.suggestedPersonId) && (
+                      <p className="mt-1 text-sm text-slate-600">
+                        {entry.review.status === "NOT_MINE" && nameOf(entry.review.suggestedPersonId) && (
+                          <span className="font-semibold">Pour {nameOf(entry.review.suggestedPersonId)}. </span>
+                        )}
+                        {entry.review.comment}
+                      </p>
+                    )}
+                  </div>
+                  {canOpen(entry.item.instanceId) && <OpenButton label={entry.item.label} onClick={() => onOpen(entry.item.instanceId)} />}
                 </li>
               ) : null
             )}

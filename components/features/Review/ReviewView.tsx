@@ -1,16 +1,18 @@
 /**
  * @file Vue « À valider »
  * @description La personne reliée au compte connecté valide ses opérations ; un admin suit les
- * réponses, soumet d'autres opérations et envoie le lien (`/?vue=a-valider`).
+ * réponses, soumet d'autres opérations et envoie le lien (`/?vue=a-valider`). Il peut aussi ouvrir une
+ * opération variable dans le formulaire habituel (catégorie, options…), par exemple après l'avoir réaffectée.
  */
 import React, { useMemo, useState } from "react";
 import { ReviewerPanel } from "./components/ReviewerPanel";
 import { AdminReviewPanel } from "./components/AdminReviewPanel";
+import { VariableTransactionForm } from "../Operations/components/VariableTransactionForm";
 import type { ReviewAnswer } from "./components/ReviewAnswerForm";
 import { useAdminStatus } from "../../../contexts/AdminViewContext";
 import { getReviewerEntries, getReviewers } from "../../../services/operationReviews";
 import type { ActionResult } from "../../../hooks/budget/actionResult";
-import type { Account, AuthorizedUser, OperationReview, PaidItemDetails, Person } from "../../../types";
+import type { Account, AuthorizedUser, CategoryDef, OperationReview, PaidItemDetails, Person, Project, SavedLabel, VariableTransaction } from "../../../types";
 
 interface ReviewViewProps {
   currentUserEmail?: string;
@@ -24,6 +26,14 @@ interface ReviewViewProps {
   onCancel: (instanceId: string) => Promise<ActionResult<unknown>>;
   onReassign: (instanceId: string, personId: string) => Promise<ActionResult<unknown>>;
   onResolve: (instanceId: string) => Promise<ActionResult<unknown>>;
+  /** Formulaire d'opération (admin) */
+  variableTransactions: VariableTransaction[];
+  categories: CategoryDef[];
+  savedLabels: SavedLabel[];
+  projects: Project[];
+  labelsSuggestions?: string[];
+  onUpsertVariable: (t: VariableTransaction) => Promise<ActionResult>;
+  onDeleteVariable: (id: string) => Promise<ActionResult>;
 }
 
 const ok = async (result: Promise<ActionResult<unknown>>) => (await result).ok;
@@ -40,6 +50,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   onCancel,
   onReassign,
   onResolve,
+  variableTransactions,
+  categories,
+  savedLabels,
+  projects,
+  labelsSuggestions,
+  onUpsertVariable,
+  onDeleteVariable,
 }) => {
   const { isAdmin } = useAdminStatus();
   const reviewers = useMemo(() => getReviewers(authorizedUsers), [authorizedUsers]);
@@ -51,6 +68,11 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const otherReviewers = reviewers.filter((reviewer) => reviewer !== myReviewer);
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const adminReviewer = otherReviewers.find((reviewer) => reviewer.personId === selectedPersonId) ?? otherReviewers[0];
+
+  // Opération ouverte dans le formulaire (relue à chaque rendu : à jour après une réaffectation)
+  const [openedId, setOpenedId] = useState<string | null>(null);
+  const openedTransaction = openedId ? (variableTransactions.find((t) => t.id === openedId) ?? null) : null;
+  const variableIds = useMemo(() => new Set(variableTransactions.map((t) => t.id)), [variableTransactions]);
 
   return (
     <div className="flex flex-col gap-6 px-3 py-4 w-full max-w-xl mx-auto">
@@ -95,6 +117,8 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               onCancel={(id) => ok(onCancel(id))}
               onReassign={(id, personId) => ok(onReassign(id, personId))}
               onResolve={(id) => ok(onResolve(id))}
+              onOpen={(id) => setOpenedId(id)}
+              canOpen={(id) => variableIds.has(id)}
             />
           ) : (
             <p className="px-1 text-sm text-slate-600">
@@ -102,6 +126,23 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             </p>
           )}
         </>
+      )}
+
+      {isAdmin && openedTransaction && (
+        <VariableTransactionForm
+          isOpen={true}
+          onClose={() => setOpenedId(null)}
+          accounts={accounts}
+          categories={categories}
+          people={people}
+          projects={projects}
+          onAddTransaction={onUpsertVariable}
+          onDeleteTransaction={onDeleteVariable}
+          defaultDate={openedTransaction.date}
+          savedLabels={savedLabels}
+          labelsSuggestions={labelsSuggestions}
+          editingTransaction={openedTransaction}
+        />
       )}
 
       {!myReviewer && !isAdmin && <p className="px-1 text-sm text-slate-600">Rien à valider pour ce compte.</p>}

@@ -2,12 +2,15 @@ import React, { useState } from "react";
 import { X, Check, MessageSquare, Ban } from "lucide-react";
 import { Modal } from "../../../ui/Modal";
 import { FormField } from "../../../ui/atoms/FormField";
-import { Account, PaidItemDetails, PlannedItem, Person, BeneficiaryAmount, Project } from "../../../../types";
+import { Account, PaidItemDetails, PlannedItem, Person, BeneficiaryAmount, Project, OperationReview } from "../../../../types";
 import { AdvancedOptionsAccordion } from "../../../ui/molecules/AdvancedOptionsAccordion";
 import { BeneficiaryAmountSelector } from "../../../ui/molecules/BeneficiaryAmountSelector";
 import { ProjectSelector } from "../../../ui/molecules/SmartSelectors";
 import type { ActionResult } from "../../../../hooks/budget/actionResult";
 import { useDialog } from "../../../../hooks/ui/useDialog";
+import { useReviewRequest, type ApplyReviewRequestChange } from "../../../../hooks/operations";
+import type { Reviewer } from "../../../../services/operationReviews";
+import { ReviewRequestField } from "./ReviewRequestField";
 
 type ConfirmModalState = {
   isOpen: boolean;
@@ -36,6 +39,11 @@ interface PlannerModalsProps {
   onCloseConfirm: () => void;
   onCloseUncheck: () => void;
   setConfirmModal: React.Dispatch<React.SetStateAction<ConfirmModalState>>;
+  /** Personnes qui valident leurs opérations (vue « À valider ») */
+  reviewers?: Reviewer[];
+  operationReviews?: OperationReview[];
+  /** Soumet ou retire l'opération après son pointage */
+  onReviewRequestChange?: ApplyReviewRequestChange;
 }
 
 export const PlannerModals: React.FC<PlannerModalsProps> = ({
@@ -48,6 +56,9 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
   onCloseConfirm,
   onCloseUncheck,
   setConfirmModal,
+  reviewers = [],
+  operationReviews = [],
+  onReviewRequestChange,
 }) => {
   const [showAdvanced, setShowAdvanced] = useState(false);
 
@@ -58,7 +69,24 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
   // 0 € : échéance non payée ce mois-là, sans bénéficiaire (migration 20261209100000_recurring_not_paid.sql)
   const isNotPaid = confirmModal.amount === 0;
   const canSubmit = isNotPaid || hasValidBeneficiaryAllocation;
-  const { titleId: confirmTitleId, dialogProps: confirmDialogProps } = useDialog(confirmModal.isOpen, onCloseConfirm);
+  const reviewRequest = useReviewRequest({
+    instanceId: confirmModal.item?.instanceId,
+    draft: {
+      isVariable: false,
+      type: confirmModal.item?.type ?? "EXPENSE",
+      amount: confirmModal.amount,
+      paymentDate: confirmModal.paymentDate,
+      beneficiaryAmounts: validBeneficiaryAmounts,
+    },
+    reviews: operationReviews,
+    reviewers,
+  });
+
+  const closeConfirm = () => {
+    reviewRequest.reset();
+    onCloseConfirm();
+  };
+  const { titleId: confirmTitleId, dialogProps: confirmDialogProps } = useDialog(confirmModal.isOpen, closeConfirm);
 
   /** Pointe l'échéance ; `amount` = 0 la marque comme non payée ce mois-là */
   const submitConfirm = async (amount: number) => {
@@ -84,8 +112,13 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
         confirmModal.item.instanceId
       );
       if (!result.ok) return;
+      // Une échéance non payée n'est pas soumise (aucun bénéficiaire) : sa demande éventuelle est retirée
+      const change = notPaid
+        ? { cancel: reviewRequest.state.kind === "editable" && reviewRequest.state.requestedPersonId !== null, requestPersonId: null }
+        : reviewRequest.change;
+      await onReviewRequestChange?.(confirmModal.item.instanceId, change);
     }
-    onCloseConfirm();
+    closeConfirm();
   };
 
   return (
@@ -96,7 +129,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200"
           onClick={(e) => {
             e.stopPropagation();
-            if (e.target === e.currentTarget) onCloseConfirm();
+            if (e.target === e.currentTarget) closeConfirm();
           }}
         >
           <div {...confirmDialogProps} className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] focus:outline-none">
@@ -104,7 +137,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
               <h3 id={confirmTitleId} className="font-semibold text-slate-900">
                 {confirmModal.item?.type === "INCOME" ? "Confirmer la réception" : "Confirmer le paiement"}
               </h3>
-              <button onClick={onCloseConfirm} className="text-slate-500 hover:text-slate-600" aria-label="Fermer">
+              <button onClick={closeConfirm} className="text-slate-500 hover:text-slate-600" aria-label="Fermer">
                 <X size={20} />
               </button>
             </div>
@@ -161,6 +194,15 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                   totalAmount={Math.abs(confirmModal.amount)}
                   selectedBeneficiaryAmounts={confirmModal.beneficiaryAmounts}
                   onBeneficiaryAmountsChange={(beneficiaryAmounts) => setConfirmModal({ ...confirmModal, beneficiaryAmounts })}
+                />
+              )}
+              {!isNotPaid && onReviewRequestChange && (
+                <ReviewRequestField
+                  state={reviewRequest.state}
+                  reviewers={reviewers}
+                  people={people}
+                  wantedPersonId={reviewRequest.wantedPersonId}
+                  onChoose={reviewRequest.choose}
                 />
               )}
 

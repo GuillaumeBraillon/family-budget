@@ -7,7 +7,9 @@ import {
   getRequestableItems,
   getReviewerEntries,
   getReviewers,
+  getReviewRequestState,
   isAutoReviewCandidate,
+  planReviewRequestChange,
   type Reviewer,
 } from "../services/operationReviews";
 import type { AuthorizedUser, OperationReview, PaidItemDetails } from "../types";
@@ -114,6 +116,32 @@ describe("getReviewerEntries", () => {
     expect(statuses.has("notMine")).toBe(false);
     expect(statuses.has("otherPerson")).toBe(false);
   });
+
+  it("retire le badge d'une opération validée ou réaffectée suite à la réponse", () => {
+    const paidItems = {
+      mineOwn: item("mineOwn"),
+      mineMoved: item("mineMoved"),
+      contested: item("contested"),
+      movedByAdmin: item("movedByAdmin", { beneficiaryAmounts: [{ beneficiaryId: "p-lea", amount: 40 }] }),
+      keptByAdmin: item("keptByAdmin"),
+    };
+    const answered = { answeredAt: "2026-12-16T10:00:00Z" };
+    const reviews = [
+      review("mineOwn", { ...answered, status: "MINE", resolvedAt: "2026-12-16T10:00:00Z" }),
+      review("mineMoved", { ...answered, status: "MINE", reassigned: true, resolvedAt: "2026-12-16T10:00:00Z" }),
+      review("contested", { ...answered, status: "NOT_MINE", comment: "Pas moi" }),
+      review("movedByAdmin", { ...answered, status: "NOT_MINE", comment: "Pour Léa", resolvedAt: "2026-12-17T10:00:00Z" }),
+      review("keptByAdmin", { ...answered, status: "NOT_MINE", comment: "Pas moi", resolvedAt: "2026-12-17T10:00:00Z" }),
+    ];
+    const statuses = buildReviewStatusMap(paidItems, reviews, [nelly]);
+    // « Pour moi » : plus de badge, réaffectée ou non
+    expect(statuses.has("mineOwn")).toBe(false);
+    expect(statuses.has("mineMoved")).toBe(false);
+    expect(statuses.get("contested")?.status).toBe("NOT_MINE");
+    expect(statuses.has("movedByAdmin")).toBe(false);
+    // Laissée à son nom par l'admin : la contestation reste visible
+    expect(statuses.get("keptByAdmin")?.status).toBe("NOT_MINE");
+  });
 });
 
 describe("getRequestableItems", () => {
@@ -158,5 +186,57 @@ describe("lien et e-mail", () => {
     expect(params.get("body")).toContain("Bonjour Nelly,");
     expect(params.get("body")).toContain("https://budget.example.fr/?vue=a-valider");
     expect(new URLSearchParams(buildReviewMailto({ ...nelly, name: undefined }, 1, "l").split("?")[1]).get("subject")).toBe("Une opération à valider");
+  });
+});
+
+describe("getReviewRequestState (saisie d'une opération)", () => {
+  const otherReviewer: Reviewer = { personId: "p-paul", email: "paul@x.fr" };
+  const draft = item("x");
+
+  it("affiche la réponse déjà donnée, sans choix possible", () => {
+    const reviews = [review("x", { status: "NOT_MINE", comment: "Courses famille", answeredAt: "2026-12-16T10:00:00Z" })];
+    expect(getReviewRequestState("x", draft, reviews, [nelly])).toEqual({
+      kind: "answered",
+      status: "NOT_MINE",
+      personId: "p-nelly",
+      comment: "Courses famille",
+    });
+  });
+
+  it("garde une demande en attente modifiable, même pour sa propre dépense", () => {
+    expect(getReviewRequestState("x", draft, [review("x")], [nelly])).toEqual({ kind: "editable", requestedPersonId: "p-nelly" });
+  });
+
+  it("signale une dépense variable soumise d'office, y compris une nouvelle opération", () => {
+    expect(getReviewRequestState(undefined, draft, [], [otherReviewer, nelly])).toEqual({ kind: "auto", personId: "p-nelly" });
+  });
+
+  it("laisse le choix pour une opération qui ne la concerne pas d'office", () => {
+    const familyDraft = item("x", { beneficiaryAmounts: family });
+    expect(getReviewRequestState("x", familyDraft, [], [nelly])).toEqual({ kind: "editable", requestedPersonId: null });
+    // Échéance récurrente, remboursement (revenu) ou montant nul : jamais d'office
+    expect(getReviewRequestState("x", item("x", { isVariable: false }), [], [nelly]).kind).toBe("editable");
+    expect(getReviewRequestState("x", item("x", { type: "INCOME" }), [], [nelly]).kind).toBe("editable");
+    expect(getReviewRequestState("x", item("x", { amount: 0 }), [], [nelly]).kind).toBe("editable");
+  });
+
+  it("ignore la validation d'une autre opération", () => {
+    expect(getReviewRequestState("x", item("x", { beneficiaryAmounts: family }), [review("y")], [nelly])).toEqual({
+      kind: "editable",
+      requestedPersonId: null,
+    });
+  });
+});
+
+describe("planReviewRequestChange", () => {
+  it("n'écrit rien sans changement", () => {
+    expect(planReviewRequestChange(null, null)).toEqual({ cancel: false, requestPersonId: null });
+    expect(planReviewRequestChange("p-nelly", "p-nelly")).toEqual({ cancel: false, requestPersonId: null });
+  });
+
+  it("soumet, retire ou change de personne", () => {
+    expect(planReviewRequestChange(null, "p-nelly")).toEqual({ cancel: false, requestPersonId: "p-nelly" });
+    expect(planReviewRequestChange("p-nelly", null)).toEqual({ cancel: true, requestPersonId: null });
+    expect(planReviewRequestChange("p-nelly", "p-paul")).toEqual({ cancel: true, requestPersonId: "p-paul" });
   });
 });

@@ -16,3 +16,7 @@ export { useOperationsData } from "./useOperationsData";
 // Import d'un relevé bancaire CSV
 export { useBankCsvImport } from "./useBankCsvImport";
 export type { UseBankCsvImportParams } from "./useBankCsvImport";
+
+// Demande de validation depuis les formulaires de saisie
+export { useReviewRequest, NO_REVIEW_CHANGE } from "./useReviewRequest";
+export type { ReviewRequestChange, ApplyReviewRequestChange } from "./useReviewRequest";

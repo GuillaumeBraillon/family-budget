@@ -20,7 +20,7 @@
  */
 import React, { useState, useRef } from "react";
 import { TrendingUp, TrendingDown, Calendar, Trash2, Clock, CheckCircle2, Star, MessageSquare, RefreshCcw, Banknote, Check } from "lucide-react";
-import { VariableTransaction, Account, CategoryDef, Person, SavedLabel, AccountType, Project } from "../../../../types";
+import { VariableTransaction, Account, CategoryDef, Person, SavedLabel, AccountType, Project, OperationReview } from "../../../../types";
 import { CategorySelector } from "../../../ui/molecules/CategorySelector";
 import { TextInput, AmountInput, SearchableTextInput } from "../../../ui/molecules/FormInputs";
 import { AccountSelector, ProjectSelector } from "../../../ui/molecules/SmartSelectors";
@@ -31,6 +31,10 @@ import { ValidationErrorBlock } from "../../../ui/atoms/ValidationErrorBlock";
 import { useValidationScroll } from "../../../../hooks/useValidationScroll";
 import { useTransactionForm } from "../../../../hooks/transactions";
 import type { ActionResult } from "../../../../hooks/budget/actionResult";
+import { useReviewRequest, type ApplyReviewRequestChange } from "../../../../hooks/operations";
+import type { Reviewer } from "../../../../services/operationReviews";
+import { parseAmountInput } from "../../../../services/validation";
+import { ReviewRequestField } from "./ReviewRequestField";
 
 interface VariableTransactionFormProps {
   isOpen: boolean;
@@ -47,6 +51,11 @@ interface VariableTransactionFormProps {
   initialMode?: "STANDARD";
   lockMode?: boolean;
   projects?: Project[];
+  /** Personnes qui valident leurs opérations (vue « À valider ») */
+  reviewers?: Reviewer[];
+  operationReviews?: OperationReview[];
+  /** Soumet ou retire l'opération après son enregistrement */
+  onReviewRequestChange?: ApplyReviewRequestChange;
 }
 
 /** Puce d'option inline (remplace l'ancien accordéon "Options avancées") */
@@ -94,6 +103,9 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
   initialMode = "STANDARD",
   lockMode: _lockMode = false,
   projects = [],
+  reviewers = [],
+  operationReviews = [],
+  onReviewRequestChange,
 }) => {
   const form = useTransactionForm({
     editingTransaction,
@@ -107,6 +119,24 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
     categories,
   });
 
+  const reviewRequest = useReviewRequest({
+    instanceId: editingTransaction?.id,
+    draft: {
+      isVariable: true,
+      type: form.type === "EXPENSE" && form.isRefund ? "INCOME" : form.type,
+      amount: Math.abs(parseAmountInput(form.amount) ?? 0),
+      paymentDate: form.date,
+      beneficiaryAmounts: form.selectedBeneficiaryAmounts,
+    },
+    reviews: operationReviews,
+    reviewers,
+  });
+
+  const handleClose = () => {
+    reviewRequest.reset();
+    onClose();
+  };
+
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const errorBlockRef = useRef<HTMLDivElement>(null);
 
@@ -117,7 +147,10 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
     const result = form.handleSubmit(targetIsWaiting);
     if (!result) return;
     const saved = await onAddTransaction(result as VariableTransaction);
-    if (saved.ok) onClose();
+    if (!saved.ok) return;
+    // L'opération existe : la demande de validation peut la référencer (erreur éventuelle déjà affichée)
+    await onReviewRequestChange?.(result.id, reviewRequest.change);
+    handleClose();
   };
 
   const handleNativeSubmit = (e: React.FormEvent) => {
@@ -129,7 +162,7 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
     if (!editingTransaction || !onDeleteTransaction) return;
     const deleted = await onDeleteTransaction(editingTransaction.id);
     setShowDeleteConfirm(false);
-    if (deleted.ok) onClose();
+    if (deleted.ok) handleClose();
   };
 
   if (showDeleteConfirm) {
@@ -177,7 +210,13 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={editingTransaction ? "Modifier l'opération" : "Nouvelle opération"} maxWidth="max-w-3xl" footer={footer}>
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      title={editingTransaction ? "Modifier l'opération" : "Nouvelle opération"}
+      maxWidth="max-w-3xl"
+      footer={footer}
+    >
       <form id="variable-transaction-form" className="space-y-3" onSubmit={handleNativeSubmit}>
         <ValidationErrorBlock errors={form.validationErrors} ref={errorBlockRef} />
 
@@ -263,6 +302,15 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
           selectedBeneficiaryAmounts={form.selectedBeneficiaryAmounts}
           onBeneficiaryAmountsChange={form.setSelectedBeneficiaryAmounts}
         />
+        {onReviewRequestChange && (
+          <ReviewRequestField
+            state={reviewRequest.state}
+            reviewers={reviewers}
+            people={people}
+            wantedPersonId={reviewRequest.wantedPersonId}
+            onChoose={reviewRequest.choose}
+          />
+        )}
 
         {/* Options — puces inline, toujours visibles, plus d'accordéon */}
 

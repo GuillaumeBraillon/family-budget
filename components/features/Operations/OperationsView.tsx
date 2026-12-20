@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import type { ReviewStatusMap } from "../../../services/operationReviews";
+import type { Reviewer, ReviewStatusMap } from "../../../services/operationReviews";
+import type { ApplyReviewRequestChange } from "../../../hooks/operations";
 import { usePlannerUI } from "../../../hooks/usePlannerUI";
 import { usePlanner } from "../../../hooks/usePlanner";
 import { useCsvExport } from "../../../hooks/useCsvExport";
@@ -20,6 +21,7 @@ import {
   OperationFilters,
   Project,
   Transfer,
+  OperationReview,
 } from "../../../types";
 
 // Imports UI Atomic (Generic)
@@ -56,6 +58,11 @@ interface OperationsViewProps {
   transfers?: Transfer[];
   /** État de validation des opérations par la personne concernée (badges) */
   reviewStatuses?: ReviewStatusMap;
+  /** Personnes qui valident leurs opérations, et validations existantes (saisie « Faire valider par … ») */
+  reviewers?: Reviewer[];
+  operationReviews?: OperationReview[];
+  onRequestReviews?: (instanceIds: string[], personId: string) => Promise<ActionResult<unknown>>;
+  onCancelReview?: (instanceId: string) => Promise<ActionResult<unknown>>;
   onTogglePaid: (details: PaidItemDetails | null, instanceId: string) => Promise<ActionResult>;
   onUpsertVariable: (t: VariableTransaction) => Promise<ActionResult>;
   onDeleteVariable: (id: string) => Promise<ActionResult>;
@@ -80,6 +87,10 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   projects = [],
   transfers = [],
   reviewStatuses,
+  reviewers = [],
+  operationReviews = [],
+  onRequestReviews,
+  onCancelReview,
   onTogglePaid,
   onUpsertVariable,
   onDeleteVariable,
@@ -179,6 +190,16 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
   };
 
   const { actualIsAdmin, isAdmin } = useAdminStatus();
+
+  // Demande de validation choisie dans un formulaire, appliquée une fois l'opération enregistrée.
+  // Les actions affichent elles-mêmes leurs erreurs ; l'opération reste enregistrée.
+  const applyReviewRequestChange: ApplyReviewRequestChange | undefined =
+    isAdmin && reviewers.length > 0 && onRequestReviews && onCancelReview
+      ? async (instanceId, { cancel, requestPersonId }) => {
+          if (cancel && !(await onCancelReview(instanceId)).ok) return;
+          if (requestPersonId) await onRequestReviews([instanceId], requestPersonId);
+        }
+      : undefined;
 
   const handleImported = (summary: BankImportSummary, payload: BankImportPayload) => {
     setIsImportOpen(false);
@@ -322,6 +343,9 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
         onCloseConfirm={ui.closeConfirmModal}
         onCloseUncheck={ui.closeUncheckModal}
         setConfirmModal={ui.setConfirmModal}
+        reviewers={reviewers}
+        operationReviews={operationReviews}
+        onReviewRequestChange={applyReviewRequestChange}
       />
 
       <VariableTransactionForm
@@ -339,6 +363,9 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
         editingTransaction={editingVar}
         initialMode="STANDARD"
         lockMode={true}
+        reviewers={reviewers}
+        operationReviews={operationReviews}
+        onReviewRequestChange={applyReviewRequestChange}
       />
 
       {isImportOpen && isAdmin && onImportOperations && (
