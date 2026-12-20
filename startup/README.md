@@ -88,8 +88,8 @@ Supabase Storage n'est pas utilisé.
 ### Outils locaux
 
 ```bash
-# Node.js 20.19+ (22.x recommandé) : Vite 7, ESLint 10 et jsdom 28 ne fonctionnent pas avec Node 18
-node --version  # v20.19.0 ou supérieur
+# Node.js 22.12+ : Vitest 5 l'exige pour les tests (le build seul, avec Vite 7, fonctionne dès Node 20.19)
+node --version  # v22.12.0 ou supérieur
 
 # Git
 git --version  # Toute version récente
@@ -128,7 +128,7 @@ Les mêmes variables, configurées dans l'interface Vercel. Ce sont des valeurs 
 - [ ] J'ai créé un compte Supabase
 - [ ] J'ai créé un compte Vercel
 - [ ] Mon code est sur GitHub
-- [ ] J'ai Node.js 20.19+ installé
+- [ ] J'ai Node.js 22.12+ installé
 
 ### Déploiement Supabase
 
