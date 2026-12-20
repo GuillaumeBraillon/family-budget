@@ -1,8 +1,9 @@
 /**
  * @file État de l'import d'un relevé bancaire CSV (vue Opérations)
  * @description Lit le fichier, rapproche les lignes des données existantes
- * (`services/bankCsvImport.ts`) et garde les choix de l'utilisateur (lignes cochées, catégorie,
- * bénéficiaire). Ne fait aucune écriture : `buildPayload` prépare les opérations que l'action
+ * (`services/bankCsvImport.ts`) et garde les choix de l'utilisateur (lignes cochées, libellé,
+ * catégorie, bénéficiaire, hors budget, salaire). Choisir un libellé enregistré applique ses
+ * options, comme dans le formulaire de saisie. Ne fait aucune écriture : `buildPayload` prépare les opérations que l'action
  * `importBankOperations` de `useBudget` enregistre.
  */
 import { useCallback, useMemo, useState } from "react";
@@ -11,9 +12,12 @@ import {
   buildRecurringPaidItem,
   buildVariableTransaction,
   decodeCsvBytes,
+  findSavedLabel,
+  getSavedLabelOptions,
   MAX_IMPORT_FILE_BYTES,
   parseBankCsv,
   prepareImportCandidates,
+  savedLabelOptions,
   type BankCsvRow,
   type BankImportPayload,
   type ImportCandidate,
@@ -35,9 +39,12 @@ export interface UseBankCsvImportParams {
 /** Modification d'une ligne par l'utilisateur (le reste vient des suggestions) */
 interface RowOverride {
   selected?: boolean;
+  label?: string;
   category?: string;
   subCategory?: string;
   beneficiaryId?: string;
+  isExtra?: boolean;
+  isSalary?: boolean;
 }
 
 /** Premier bénéficiaire dans l'ordre d'affichage (même règle que le formulaire de saisie) */
@@ -69,9 +76,12 @@ export const useBankCsvImport = ({ accounts, people, categories, configs, income
     (candidate: ImportCandidate): ImportChoice => {
       const override = overrides[candidate.id];
       return {
+        label: override?.label ?? candidate.label,
         category: override?.category ?? candidate.suggestion.category,
         subCategory: override?.subCategory ?? candidate.suggestion.subCategory,
         beneficiaryId: override?.beneficiaryId ?? candidate.suggestion.beneficiaryId,
+        isExtra: override?.isExtra ?? candidate.suggestion.isExtra,
+        isSalary: override?.isSalary ?? candidate.suggestion.isSalary,
       };
     },
     [overrides]
@@ -80,6 +90,36 @@ export const useBankCsvImport = ({ accounts, people, categories, configs, income
   const updateOverride = useCallback((id: string, patch: RowOverride) => {
     setOverrides((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   }, []);
+
+  /** Libellés enregistrés proposés : dépenses pour un débit, revenus et remboursements pour un crédit */
+  const labelOptions = useMemo(
+    () => ({ EXPENSE: getSavedLabelOptions(savedLabels, "EXPENSE"), INCOME: getSavedLabelOptions(savedLabels, "INCOME") }),
+    [savedLabels]
+  );
+
+  /**
+   * Change le libellé d'une ligne. S'il correspond à un libellé enregistré, ses options sont
+   * appliquées (catégorie, sous-catégorie, bénéficiaire, hors budget), comme dans le formulaire.
+   */
+  const setLabel = useCallback(
+    (candidate: ImportCandidate, label: string) => {
+      const saved = findSavedLabel(savedLabels, label, candidate.type);
+      if (!saved) {
+        updateOverride(candidate.id, { label });
+        return;
+      }
+      const { hasCategory, category, subCategory, beneficiaryId, isExtra } = savedLabelOptions(saved, categories, "");
+      // Comme dans le formulaire : une catégorie disparue ou un bénéficiaire absent ne remplace pas le choix en cours
+      updateOverride(candidate.id, {
+        label,
+        isExtra,
+        ...(hasCategory ? { category, subCategory } : {}),
+        ...(beneficiaryId ? { beneficiaryId } : {}),
+        ...(candidate.type === "INCOME" && saved.isRefund ? { isSalary: false } : {}),
+      });
+    },
+    [savedLabels, categories, updateOverride]
+  );
 
   /** Lit le fichier choisi. Lève une erreur si la lecture elle-même échoue (fichier illisible). */
   const loadFile = useCallback(async (file: File) => {
@@ -145,6 +185,10 @@ export const useBankCsvImport = ({ accounts, people, categories, configs, income
     setSelected: (id: string, selected: boolean) => updateOverride(id, { selected }),
     setCategory: (id: string, category: string, subCategory: string) => updateOverride(id, { category, subCategory }),
     setBeneficiary: (id: string, beneficiaryId: string) => updateOverride(id, { beneficiaryId }),
+    labelOptions,
+    setLabel,
+    setExtra: (id: string, isExtra: boolean) => updateOverride(id, { isExtra }),
+    setSalary: (id: string, isSalary: boolean) => updateOverride(id, { isSalary }),
     setAllSelected,
     loadFile,
     buildPayload,

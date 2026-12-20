@@ -4,7 +4,7 @@ import { DataList } from "../../../ui/molecules/DataList";
 import { DataListRow } from "../../../ui/molecules/DataListRow";
 import { SortableRow } from "../../../ui/molecules/SortableRow";
 import { ExportCsvButton } from "../../../ui/atoms/ExportCsvButton";
-import { ShoppingBag, CalendarClock, Plus, Briefcase, FileUp } from "lucide-react";
+import { ShoppingBag, CalendarClock, Plus, Briefcase, FileUp, FolderOpen } from "lucide-react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { formatCurrency } from "../../../../services/currencyFormat";
@@ -163,7 +163,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
         onClick={isAdmin ? () => onItemClick(item) : undefined}
         comments={item.comments}
         badge={
-          <div className="flex gap-1 items-center">
+          <div className="flex flex-wrap gap-1 items-center">
             {isVariable ? (
               <span className="text-[11px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
                 <ShoppingBag size={10} /> Variable
@@ -181,10 +181,10 @@ export const OperationsList: React.FC<OperationsListProps> = ({
             )}
             {item.projectId && (
               <span
-                className="text-[11px] bg-violet-50 text-violet-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1 max-w-[120px]"
-                title={projectName}
+                className="text-[11px] bg-fuchsia-600 text-white px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1 max-w-[160px]"
+                title={`Projet : ${projectName}`}
               >
-                <Briefcase size={10} />
+                <FolderOpen size={10} aria-hidden="true" />
                 <span className="truncate">{projectName}</span>
               </span>
             )}

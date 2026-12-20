@@ -1,8 +1,10 @@
 /**
  * @file Fenêtre d'import d'un relevé bancaire CSV
  * @description Choix du fichier et du compte, aperçu des lignes rapprochées (nouvelle opération,
- * échéance récurrente à pointer, déjà saisie, virement, déjà importée), choix de la catégorie et
- * du bénéficiaire, puis import des lignes cochées via `onImport` (action `importBankOperations`).
+ * échéance récurrente à pointer, déjà saisie, virement, déjà importée), choix du libellé (un libellé
+ * enregistré applique ses options, comme dans le formulaire de saisie), de la catégorie, du
+ * bénéficiaire et des options (hors budget, salaire), puis import des lignes cochées via `onImport`
+ * (action `importBankOperations`).
  */
 import React, { useId, useState } from "react";
 import { FileUp, Loader2 } from "lucide-react";
@@ -11,7 +13,14 @@ import { useBankCsvImport, type UseBankCsvImportParams } from "../../../../hooks
 import { useError } from "../../../../contexts/ErrorContext";
 import { formatCurrency } from "../../../../services/currencyFormat";
 import { parseLocalDate } from "../../../../services/dateUtils";
-import type { BankImportPayload, BankImportSummary, ImportCandidate, ImportChoice } from "../../../../services/bankCsvImport";
+import {
+  isExpenseCategoryName,
+  type BankImportPayload,
+  type BankImportSummary,
+  type ImportCandidate,
+  type ImportChoice,
+} from "../../../../services/bankCsvImport";
+import { MAX_LABEL_LENGTH } from "../../../../services/validation";
 import type { CategoryDef, Person } from "../../../../types";
 import { toUserError, type ActionResult } from "../../../../hooks/budget/actionResult";
 
@@ -97,16 +106,37 @@ interface ImportRowProps {
   choice: ImportChoice;
   categories: CategoryDef[];
   people: Person[];
+  /** Identifiant de la liste des libellés enregistrés pour le sens de la ligne */
+  labelListId: string;
   onSelectedChange: (selected: boolean) => void;
+  onLabelChange: (label: string) => void;
   onCategoryChange: (category: string, subCategory: string) => void;
   onBeneficiaryChange: (beneficiaryId: string) => void;
+  onExtraChange: (isExtra: boolean) => void;
+  onSalaryChange: (isSalary: boolean) => void;
 }
 
-const ImportRow: React.FC<ImportRowProps> = ({ candidate, selected, choice, categories, people, onSelectedChange, onCategoryChange, onBeneficiaryChange }) => {
+const ImportRow: React.FC<ImportRowProps> = ({
+  candidate,
+  selected,
+  choice,
+  categories,
+  people,
+  labelListId,
+  onSelectedChange,
+  onLabelChange,
+  onCategoryChange,
+  onBeneficiaryChange,
+  onExtraChange,
+  onSalaryChange,
+}) => {
   const isAlreadyImported = candidate.match.kind === "ALREADY_IMPORTED";
   const badge = STATUS_BADGES[candidate.match.kind];
   const description = describeMatch(candidate);
   const isEditable = selected && candidate.match.kind !== "RECURRING" && !isAlreadyImported;
+  const isCredit = candidate.type === "INCOME";
+  // Même règle que buildVariableTransaction : un crédit classé en dépense est un remboursement
+  const isRefund = isCredit && (choice.category ? isExpenseCategoryName(categories, choice.category) : candidate.suggestion.isRefund);
 
   return (
     <li className={`py-2 px-1 ${selected ? "" : "opacity-70"}`}>
@@ -135,6 +165,17 @@ const ImportRow: React.FC<ImportRowProps> = ({ candidate, selected, choice, cate
           </div>
           {isEditable && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+              <input
+                type="text"
+                list={labelListId}
+                aria-label={`Libellé de l'opération du ${formatShortDate(candidate.date)} (${candidate.label})`}
+                className={`${SELECT_CLASS} sm:col-span-2`}
+                value={choice.label}
+                maxLength={MAX_LABEL_LENGTH}
+                placeholder={candidate.label}
+                onChange={(e) => onLabelChange(e.target.value)}
+                autoComplete="off"
+              />
               <CategorySelect candidate={candidate} choice={choice} categories={categories} onChange={onCategoryChange} />
               <select
                 aria-label={`Bénéficiaire de « ${candidate.label} »`}
@@ -148,6 +189,24 @@ const ImportRow: React.FC<ImportRowProps> = ({ candidate, selected, choice, cate
                   </option>
                 ))}
               </select>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:col-span-2 text-xs text-slate-600">
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" className="h-4 w-4 accent-amber-500" checked={choice.isExtra} onChange={(e) => onExtraChange(e.target.checked)} />
+                  Hors budget
+                </label>
+                {isCredit && !isRefund && (
+                  <label className="flex items-center gap-1.5">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-emerald-600"
+                      checked={choice.isSalary}
+                      onChange={(e) => onSalaryChange(e.target.checked)}
+                    />
+                    Salaire
+                  </label>
+                )}
+                {isRefund && <span className="text-emerald-700 font-medium">Remboursement</span>}
+              </div>
             </div>
           )}
         </div>
@@ -164,6 +223,8 @@ export const BankCsvImportModal: React.FC<BankCsvImportModalProps> = ({ onClose,
   const fileInputId = useId();
   const accountSelectId = useId();
   const beneficiarySelectId = useId();
+  const expenseLabelsId = useId();
+  const incomeLabelsId = useId();
 
   const { candidates, selectedCount } = importState;
   const counts = candidates.reduce<Record<ImportCandidate["match"]["kind"], number>>(
@@ -262,8 +323,9 @@ export const BankCsvImportModal: React.FC<BankCsvImportModalProps> = ({ onClose,
 
         <p className="text-xs text-slate-500">
           Format attendu : export CSV (séparateur « ; ») avec les colonnes Date de comptabilisation, Libellé simplifié, Libellé opération, Débit, Crédit… Les
-          opérations importées sont pointées à leur date d&apos;opération. Une ligne déjà saisie, un virement ou une ligne déjà importée est décochée ; une
-          échéance récurrente reconnue (même compte, même montant) est pointée au lieu d&apos;être créée.
+          opérations importées sont pointées à leur date de comptabilisation. Choisir un libellé enregistré applique ses options (catégorie, bénéficiaire, hors
+          budget), comme dans le formulaire de saisie. Une ligne déjà saisie, un virement ou une ligne déjà importée est décochée ; une échéance récurrente
+          reconnue (même compte, même montant, un mot de son libellé dans le libellé bancaire) est pointée au lieu d&apos;être créée.
         </p>
 
         {missingBeneficiary && <p className="text-sm text-rose-600 font-medium">Ajoutez au moins une personne dans les Réglages avant d&apos;importer.</p>}
@@ -309,12 +371,26 @@ export const BankCsvImportModal: React.FC<BankCsvImportModalProps> = ({ onClose,
                   choice={importState.getChoice(candidate)}
                   categories={categories}
                   people={people}
+                  labelListId={candidate.type === "INCOME" ? incomeLabelsId : expenseLabelsId}
                   onSelectedChange={(selected) => importState.setSelected(candidate.id, selected)}
+                  onLabelChange={(label) => importState.setLabel(candidate, label)}
                   onCategoryChange={(category, subCategory) => importState.setCategory(candidate.id, category, subCategory)}
                   onBeneficiaryChange={(beneficiaryId) => importState.setBeneficiary(candidate.id, beneficiaryId)}
+                  onExtraChange={(isExtra) => importState.setExtra(candidate.id, isExtra)}
+                  onSalaryChange={(isSalary) => importState.setSalary(candidate.id, isSalary)}
                 />
               ))}
             </ul>
+            <datalist id={expenseLabelsId}>
+              {importState.labelOptions.EXPENSE.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+            <datalist id={incomeLabelsId}>
+              {importState.labelOptions.INCOME.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
           </>
         )}
       </div>

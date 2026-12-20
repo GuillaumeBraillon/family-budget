@@ -7,6 +7,19 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.24.0] - 2026-12-20
+
+### ✨ Nouveautés
+
+- **Import CSV bancaire : libellé et options ligne par ligne** : chaque nouvelle opération de l'aperçu a un champ « Libellé » modifiable qui propose les libellés enregistrés (libellés de dépense pour un débit ; libellés de revenu et de remboursement pour un crédit ; jamais les libellés d'épargne). Choisir un libellé connu applique ses options comme dans le formulaire de saisie : catégorie et sous-catégorie, bénéficiaire, « hors budget ». Le compte reste celui du relevé. Les options « Hors budget » et « Salaire » (crédit qui n'est pas un remboursement) se règlent aussi ligne par ligne, et un crédit classé dans une catégorie de dépense est indiqué comme remboursement. Le libellé d'origine du relevé reste dans le commentaire de l'opération.
+- **Badge projet plus visible (Opérations)** : le badge du projet d'une opération passe en fuchsia plein, texte blanc, avec une icône de dossier. Il se confondait avec le badge « Variable » (violet pâle) et reprenait l'icône du badge « Salaire ». Le nom du projet peut être un peu plus long avant d'être coupé, et les badges passent à la ligne au lieu de déborder sur mobile.
+
+### 🐛 Corrections
+
+- **Import CSV bancaire : faux « Déjà saisie »** : une opération existante n'est plus reconnue comme la même ligne que si elle est datée entre la date d'opération et la date de comptabilisation de la ligne, à un jour près (avant : ±3 jours autour de chacune des deux dates, ce qui rapprochait par exemple deux trajets Vélo'v à 1 € saisis à 6 jours d'écart). Même fenêtre pour les virements. Une opération issue d'un import précédent n'est plus jamais prise pour un doublon : elle correspond forcément à une autre ligne du relevé.
+- **Import CSV bancaire : fausses échéances récurrentes** : une ligne ne pointe plus une échéance récurrente sur le seul montant. Il faut aussi qu'un mot significatif du libellé de l'échéance (3 lettres ou plus, hors mots génériques comme PRLV, SEPA, CB, VIR, RETRAIT) figure dans le libellé bancaire. Un retrait d'espèces de 40 € ne pointe plus l'échéance « Prlv Fulli Mobilis » de 40 €. Une échéance dont le libellé ne ressemble pas à celui de la banque apparaît désormais comme « Nouvelle ».
+- **Import CSV bancaire : date de comptabilisation** : les opérations importées (créées ou pointées sur une échéance récurrente) prennent désormais la « Date de comptabilisation » du relevé, et non plus la « Date operation ». Une dépense par carte du 30 novembre comptabilisée le 1er décembre tombe donc en décembre, comme sur le relevé. Le rapprochement avec les opérations déjà saisies et les virements tolère toujours ±3 jours autour des deux dates ; une échéance récurrente est cherchée d'abord dans le mois de comptabilisation. Les identifiants d'import ne changent pas : une ligne déjà importée reste reconnue.
+
 ## [2.23.0] - 2026-12-09
 
 ### ✨ Nouveautés

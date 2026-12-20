@@ -10,18 +10,57 @@
  *
  * Rapprochement de chaque ligne, dans cet ordre :
  * 1. déjà importée (même identifiant déterministe, voir `buildImportId`) ;
- * 2. opération déjà saisie sur le compte (même sens, même montant, date à ±3 jours) ;
- * 3. virement enregistré depuis / vers le compte (même montant, date à ±3 jours) ;
- * 4. échéance récurrente non pointée du mois (même compte, même montant) : elle sera pointée ;
+ * 2. opération saisie à la main sur le compte (même sens, même montant, datée entre la date
+ *    d'opération et la date de comptabilisation, à un jour près) ;
+ * 3. virement enregistré depuis / vers le compte (même montant, même fenêtre de dates) ;
+ * 4. échéance récurrente non pointée du mois (même compte, même montant, et un mot significatif du
+ *    libellé de l'échéance présent dans le libellé bancaire) : elle sera pointée ;
  * 5. sinon, nouvelle opération variable.
  * Chaque opération, virement ou échéance existante ne sert qu'à une seule ligne.
  */
 import { roundMoney } from "./financeUtils";
 import { isValidDateKey, MAX_LABEL_LENGTH, MAX_OPERATION_AMOUNT } from "./validation";
-import type { CategoryDef, ExpenseConfig, IncomeConfig, PaidItemDetails, SavedLabel, Transfer, VariableTransaction } from "../types";
+import {
+  AccountType,
+  type CategoryDef,
+  type ExpenseConfig,
+  type IncomeConfig,
+  type PaidItemDetails,
+  type SavedLabel,
+  type Transfer,
+  type VariableTransaction,
+} from "../types";
 
-/** Écart maximal (en jours) entre la date bancaire et une opération existante pour la considérer comme la même */
-export const DUPLICATE_WINDOW_DAYS = 3;
+/**
+ * Marge (en jours) autour de la période date d'opération → date de comptabilisation dans laquelle une
+ * opération existante est considérée comme la même ligne du relevé
+ */
+export const DUPLICATE_MARGIN_DAYS = 1;
+
+/** Mots trop courants dans les libellés bancaires pour rapprocher une échéance récurrente */
+const GENERIC_LABEL_WORDS = new Set([
+  "prlv",
+  "prelevement",
+  "sepa",
+  "vir",
+  "virement",
+  "carte",
+  "paiement",
+  "retrait",
+  "fact",
+  "facture",
+  "ech",
+  "echeance",
+  "pret",
+  "europe",
+  "france",
+  "sarl",
+  "sas",
+  "les",
+  "des",
+  "pour",
+  "avec",
+]);
 
 /** Taille maximale du fichier accepté (garde-fou contre un mauvais fichier) */
 export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
@@ -263,13 +302,16 @@ const hash53 = (value: string): number => {
 const rowFingerprint = (accountId: string, row: BankCsvRow) =>
   [accountId, row.accountingDate, row.operationDate, row.amount.toFixed(2), row.reference, row.label, row.shortLabel].join("\u001f");
 
+/** Préfixe des identifiants d'opérations importées */
+export const IMPORT_ID_PREFIX = "imp_";
+
 /**
  * Identifiant de l'opération créée pour une ligne : le même relevé importé deux fois (ou deux
  * relevés qui se chevauchent) donne les mêmes identifiants, ce qui permet de reconnaître les
  * lignes déjà importées. `occurrence` distingue deux lignes identiques d'un même fichier.
  */
 export const buildImportId = (accountId: string, row: BankCsvRow, occurrence = 0): string =>
-  `imp_${hash53(`${rowFingerprint(accountId, row)}\u001f${occurrence}`).toString(36)}`;
+  `${IMPORT_ID_PREFIX}${hash53(`${rowFingerprint(accountId, row)}\u001f${occurrence}`).toString(36)}`;
 
 // ---------------------------------------------------------------------------
 // Rapprochement et suggestions
@@ -298,7 +340,7 @@ export interface ImportCandidate {
   /** Identifiant de l'opération variable qui serait créée (`imp_…`) */
   id: string;
   row: BankCsvRow;
-  /** Date retenue : date d'opération */
+  /** Date retenue : date de comptabilisation (la date d'opération sert seulement au rapprochement) */
   date: string;
   label: string;
   /** Valeur absolue */
@@ -329,8 +371,29 @@ const dayNumber = (dateKey: string) => {
 };
 const daysBetween = (a: string, b: string) => Math.abs(dayNumber(a) - dayNumber(b));
 
-const isWithinWindow = (row: BankCsvRow, dateKey: string) =>
-  daysBetween(row.operationDate, dateKey) <= DUPLICATE_WINDOW_DAYS || daysBetween(row.accountingDate, dateKey) <= DUPLICATE_WINDOW_DAYS;
+/** Date comprise entre la date d'opération et la date de comptabilisation de la ligne, à `DUPLICATE_MARGIN_DAYS` près */
+const isWithinWindow = (row: BankCsvRow, dateKey: string) => {
+  const [first, last] = row.operationDate <= row.accountingDate ? [row.operationDate, row.accountingDate] : [row.accountingDate, row.operationDate];
+  const day = dayNumber(dateKey);
+  return day >= dayNumber(first) - DUPLICATE_MARGIN_DAYS && day <= dayNumber(last) + DUPLICATE_MARGIN_DAYS;
+};
+
+/** Mots significatifs d'un libellé : 3 lettres ou plus, hors chiffres et mots bancaires génériques */
+const significantWords = (value: string): string[] =>
+  normalizeText(value)
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 3 && !/^\d+$/.test(word) && !GENERIC_LABEL_WORDS.has(word));
+
+/**
+ * Vrai si un mot significatif du libellé de l'échéance figure dans le libellé bancaire (mot entier, ou
+ * début de mot à partir de 4 lettres : « Mobilis » ↔ « MOBILISATION »)
+ */
+export const labelsShareWord = (configLabel: string, bankLabels: string[]): boolean => {
+  const bankWords = significantWords(bankLabels.join(" "));
+  return significantWords(configLabel).some((word) =>
+    bankWords.some((bankWord) => bankWord === word || (Math.min(word.length, bankWord.length) >= 4 && (bankWord.startsWith(word) || word.startsWith(bankWord))))
+  );
+};
 
 /** Libellé retenu pour l'opération : libellé simplifié, sinon libellé complet, tronqué à la limite de saisie */
 export const getImportLabel = (row: BankCsvRow): string => (row.shortLabel || row.label).slice(0, MAX_LABEL_LENGTH).trim();
@@ -353,6 +416,42 @@ const resolveCategory = (categories: CategoryDef[], categoryName: string | undef
   return { category: category.name, subCategory: subCategory?.name ?? "" };
 };
 
+/**
+ * Libellé enregistré utilisable pour une ligne du relevé : libellé d'opération courante (pas un
+ * libellé d'épargne), côté « Dépenses » pour un débit, côté « Revenus » ou remboursement pour un crédit.
+ */
+export const isSavedLabelForImport = (saved: SavedLabel, type: "EXPENSE" | "INCOME"): boolean =>
+  saved.type === AccountType.CHECKING && (type === "INCOME" ? !saved.isExpense || !!saved.isRefund : saved.isExpense && !saved.isRefund);
+
+/** Libellés enregistrés proposés pour une ligne (ordre alphabétique, sans doublon) */
+export const getSavedLabelOptions = (savedLabels: SavedLabel[], type: "EXPENSE" | "INCOME"): string[] =>
+  Array.from(new Set(savedLabels.filter((saved) => isSavedLabelForImport(saved, type)).map((saved) => saved.name.trim()))).sort((a, b) =>
+    a.localeCompare(b, "fr", { sensitivity: "base" })
+  );
+
+/** Libellé enregistré qui porte ce nom (casse et accents ignorés) pour ce sens d'opération */
+export const findSavedLabel = (savedLabels: SavedLabel[], label: string, type: "EXPENSE" | "INCOME"): SavedLabel | undefined => {
+  const normalizedLabel = normalizeText(label);
+  if (!normalizedLabel) return undefined;
+  return savedLabels.find((saved) => isSavedLabelForImport(saved, type) && normalizeText(saved.name) === normalizedLabel);
+};
+
+/**
+ * Options d'un libellé enregistré, comme dans le formulaire de saisie : catégorie, sous-catégorie,
+ * bénéficiaire et « hors budget ». Le compte du libellé est ignoré : c'est celui du relevé.
+ */
+export const savedLabelOptions = (saved: SavedLabel, categories: CategoryDef[], fallbackBeneficiaryId: string) => {
+  const category = categories.find((c) => c.id === saved.categoryId);
+  const subCategory = category?.subCategories.find((s) => s.id === saved.subCategoryId);
+  return {
+    category: category?.name ?? "",
+    subCategory: subCategory?.name ?? "",
+    beneficiaryId: saved.beneficiaryId || fallbackBeneficiaryId,
+    isExtra: !!saved.isExtra,
+    hasCategory: !!category,
+  };
+};
+
 const suggestFor = (row: BankCsvRow, label: string, type: "EXPENSE" | "INCOME", ctx: ImportContext, history: PaidItemDetails[]): ImportSuggestion => {
   const isCredit = type === "INCOME";
   const normalizedLabel = normalizeText(label);
@@ -367,21 +466,10 @@ const suggestFor = (row: BankCsvRow, label: string, type: "EXPENSE" | "INCOME", 
   };
 
   // 1. Libellé enregistré (un remboursement est enregistré côté « Dépenses » avec isRefund)
-  const savedLabel = ctx.savedLabels.find(
-    (saved) => normalizeText(saved.name) === normalizedLabel && (isCredit ? !saved.isExpense || !!saved.isRefund : saved.isExpense && !saved.isRefund)
-  );
+  const savedLabel = findSavedLabel(ctx.savedLabels, label, type);
   if (savedLabel) {
-    const category = ctx.categories.find((c) => c.id === savedLabel.categoryId);
-    const subCategory = category?.subCategories.find((s) => s.id === savedLabel.subCategoryId);
-    return {
-      ...base,
-      category: category?.name ?? "",
-      subCategory: subCategory?.name ?? "",
-      beneficiaryId: savedLabel.beneficiaryId || base.beneficiaryId,
-      isExtra: !!savedLabel.isExtra,
-      isRefund: isCredit && !!savedLabel.isRefund,
-      source: category ? "SAVED_LABEL" : "NONE",
-    };
+    const { hasCategory, ...options } = savedLabelOptions(savedLabel, ctx.categories, base.beneficiaryId);
+    return { ...base, ...options, isRefund: isCredit && !!savedLabel.isRefund, source: hasCategory ? "SAVED_LABEL" : "NONE" };
   }
 
   // 2. Dernière opération de même libellé et de même sens (y compris un import précédent recatégorisé)
@@ -428,7 +516,9 @@ export const prepareImportCandidates = (rows: BankCsvRow[], ctx: ImportContext):
   const usedPaidItems = new Set<string>(importedIds);
   const usedTransfers = new Set<string>();
   const usedInstances = new Set<string>();
-  const accountPaidItems = Object.values(ctx.paidItems).filter((item) => item.accountId === ctx.accountId);
+  // Opérations saisies sur le compte. Une opération déjà importée (`imp_…`) vient d'une autre ligne du
+  // relevé (sinon elle aurait le même identifiant) : ce n'est jamais un doublon de cette ligne.
+  const accountPaidItems = Object.values(ctx.paidItems).filter((item) => item.accountId === ctx.accountId && !item.instanceId.startsWith(IMPORT_ID_PREFIX));
 
   // Historique pour les suggestions : le plus récent d'abord
   const history = Object.values(ctx.paidItems).sort((a, b) => b.paymentDate.localeCompare(a.paymentDate));
@@ -439,16 +529,16 @@ export const prepareImportCandidates = (rows: BankCsvRow[], ctx: ImportContext):
     const amount = Math.abs(row.amount);
     const label = getImportLabel(row);
     const suggestion = suggestFor(row, label, type, ctx, history);
-    const candidate = { id, row, date: row.operationDate, label, amount, type, suggestion };
+    const candidate = { id, row, date: row.accountingDate, label, amount, type, suggestion };
 
     if (importedIds.has(id)) return { ...candidate, match: { kind: "ALREADY_IMPORTED" }, selectedByDefault: false };
 
-    // Opération déjà saisie : la plus proche en date
+    // Opération déjà saisie : la plus proche de la date de comptabilisation
     const duplicate = accountPaidItems
       .filter(
         (item) => !usedPaidItems.has(item.instanceId) && item.type === type && roundMoney(item.amount) === amount && isWithinWindow(row, item.paymentDate)
       )
-      .sort((a, b) => daysBetween(row.operationDate, a.paymentDate) - daysBetween(row.operationDate, b.paymentDate))[0];
+      .sort((a, b) => daysBetween(row.accountingDate, a.paymentDate) - daysBetween(row.accountingDate, b.paymentDate))[0];
     if (duplicate) {
       usedPaidItems.add(duplicate.instanceId);
       return { ...candidate, match: { kind: "DUPLICATE", label: duplicate.label, date: duplicate.paymentDate }, selectedByDefault: false };
@@ -467,8 +557,8 @@ export const prepareImportCandidates = (rows: BankCsvRow[], ctx: ImportContext):
       return { ...candidate, match: { kind: "TRANSFER", label: transfer.label, date: transfer.date }, selectedByDefault: false };
     }
 
-    // Échéance récurrente non pointée du mois de l'opération (ou de comptabilisation)
-    const monthKeys = Array.from(new Set([row.operationDate.slice(0, 7), row.accountingDate.slice(0, 7)]));
+    // Échéance récurrente non pointée du mois de comptabilisation (ou, à défaut, de l'opération)
+    const monthKeys = Array.from(new Set([row.accountingDate.slice(0, 7), row.operationDate.slice(0, 7)]));
     const recurringConfigs: (ExpenseConfig | IncomeConfig)[] = type === "EXPENSE" ? ctx.configs : ctx.incomeConfigs;
     for (const monthKey of monthKeys) {
       const config = recurringConfigs.find((c) => {
@@ -476,6 +566,7 @@ export const prepareImportCandidates = (rows: BankCsvRow[], ctx: ImportContext):
         return (
           c.accountId === ctx.accountId &&
           roundMoney(c.amount) === amount &&
+          labelsShareWord(c.label, [row.shortLabel, row.label]) &&
           isConfigActiveInMonth(c, monthKey) &&
           !ctx.paidItems[instanceId] &&
           !usedInstances.has(instanceId)
@@ -498,9 +589,15 @@ export const prepareImportCandidates = (rows: BankCsvRow[], ctx: ImportContext):
 
 /** Choix de l'utilisateur pour une nouvelle opération */
 export interface ImportChoice {
+  /** Libellé de l'opération (libellé du relevé si vide) */
+  label: string;
   category: string;
   subCategory: string;
   beneficiaryId: string;
+  /** Hors budget */
+  isExtra: boolean;
+  /** Salaire (crédit qui n'est pas un remboursement) */
+  isSalary: boolean;
 }
 
 /** Opérations à enregistrer : nouvelles opérations variables et échéances récurrentes à pointer */
@@ -526,12 +623,13 @@ export const buildVariableTransaction = (
 ): VariableTransaction => {
   const isCredit = candidate.type === "INCOME";
   const isRefund = isCredit && (choice.category ? isExpenseCategoryName(categories, choice.category) : candidate.suggestion.isRefund);
-  const fullLabel = candidate.row.label && candidate.row.label !== candidate.label ? candidate.row.label : "";
+  const label = choice.label.trim().slice(0, MAX_LABEL_LENGTH) || candidate.label;
+  const fullLabel = candidate.row.label && candidate.row.label !== label ? candidate.row.label : "";
 
   return {
     id: candidate.id,
     date: candidate.date,
-    label: candidate.label,
+    label,
     amount: candidate.amount,
     category: choice.category,
     subCategory: choice.subCategory || undefined,
@@ -540,9 +638,9 @@ export const buildVariableTransaction = (
     beneficiaryAmounts: choice.beneficiaryId ? [{ beneficiaryId: choice.beneficiaryId, amount: candidate.amount }] : [],
     type: candidate.type,
     isRefund,
-    isSalary: isCredit && !isRefund && candidate.suggestion.isSalary ? true : undefined,
+    isSalary: isCredit && !isRefund && choice.isSalary ? true : undefined,
     isWaiting: false,
-    isExtra: candidate.suggestion.isExtra,
+    isExtra: choice.isExtra,
     comments: fullLabel ? `Import CSV : ${fullLabel}`.slice(0, 500) : "Import CSV",
   };
 };

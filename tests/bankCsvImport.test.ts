@@ -4,15 +4,19 @@ import {
   buildRecurringPaidItem,
   buildVariableTransaction,
   decodeCsvBytes,
+  findSavedLabel,
+  getSavedLabelOptions,
+  labelsShareWord,
   parseBankCsv,
   parseFrenchAmount,
   parseFrenchDate,
   prepareImportCandidates,
   splitCsv,
   type BankCsvRow,
+  type ImportChoice,
   type ImportContext,
 } from "../services/bankCsvImport";
-import { AccountType, type CategoryDef, type ExpenseConfig, type PaidItemDetails } from "../types";
+import { AccountType, type CategoryDef, type ExpenseConfig, type PaidItemDetails, type SavedLabel } from "../types";
 
 const HEADER =
   "Date de comptabilisation;Libelle simplifie;Libelle operation;Reference;Informations complementaires;Type operation;Categorie;Sous categorie;Debit;Credit;Date operation;Date de valeur;Pointage operation";
@@ -60,6 +64,16 @@ const paidItem = (overrides: Partial<PaidItemDetails>): PaidItemDetails => ({
   isVariable: true,
   isWaiting: false,
   isExtra: false,
+  ...overrides,
+});
+
+const choice = (overrides: Partial<ImportChoice> = {}): ImportChoice => ({
+  label: "",
+  category: "",
+  subCategory: "",
+  beneficiaryId: "p-family",
+  isExtra: false,
+  isSalary: false,
   ...overrides,
 });
 
@@ -170,7 +184,7 @@ describe("identifiant d'import", () => {
 describe("rapprochement", () => {
   it("propose une nouvelle opération cochée par défaut", () => {
     const [candidate] = prepareImportCandidates([row()], context());
-    expect(candidate).toMatchObject({ type: "EXPENSE", amount: 149.6, date: "2026-12-07", label: "CB REST SCOL NE", selectedByDefault: true });
+    expect(candidate).toMatchObject({ type: "EXPENSE", amount: 149.6, date: "2026-12-08", label: "CB REST SCOL NE", selectedByDefault: true });
     expect(candidate?.match).toEqual({ kind: "NEW" });
     expect(candidate?.suggestion).toMatchObject({ beneficiaryId: "p-family", category: "", source: "NONE" });
   });
@@ -188,10 +202,10 @@ describe("rapprochement", () => {
     expect(candidates.map((c) => c.match.kind)).toEqual(["NEW", "NEW"]);
   });
 
-  it("reconnaît une opération déjà saisie (même compte, sens et montant, ±3 jours), une seule fois", () => {
-    const paidItems = { var_1: paidItem({ paymentDate: "2026-12-10" }) };
+  it("reconnaît une opération déjà saisie (même compte, sens et montant, entre date d'opération et comptabilisation ±1 jour), une seule fois", () => {
+    const paidItems = { var_1: paidItem({ paymentDate: "2026-12-09" }) };
     const candidates = prepareImportCandidates([row(), row({ reference: "ref-2" })], context({ paidItems }));
-    expect(candidates[0]?.match).toEqual({ kind: "DUPLICATE", label: "Cantine", date: "2026-12-10" });
+    expect(candidates[0]?.match).toEqual({ kind: "DUPLICATE", label: "Cantine", date: "2026-12-09" });
     expect(candidates[0]?.selectedByDefault).toBe(false);
     expect(candidates[1]?.match.kind).toBe("NEW");
   });
@@ -200,8 +214,20 @@ describe("rapprochement", () => {
     const paidItems = {
       a: paidItem({ instanceId: "a", accountId: "acc-other" }),
       b: paidItem({ instanceId: "b", type: "INCOME" }),
-      c: paidItem({ instanceId: "c", paymentDate: "2026-12-12" }),
+      c: paidItem({ instanceId: "c", paymentDate: "2026-12-10" }),
+      d: paidItem({ instanceId: "d", paymentDate: "2026-12-05" }),
     };
+    expect(prepareImportCandidates([row()], context({ paidItems }))[0]?.match.kind).toBe("NEW");
+  });
+
+  it("ne prend pas une opération 6 jours plus tôt pour un doublon (paiement carte comptabilisé plus tard)", () => {
+    const velov = row({ shortLabel: "JCDECAUX FRANCE", label: "CB JCDECAUX FRANCE", operationDate: "2026-12-08", accountingDate: "2026-12-11", amount: -1 });
+    const paidItems = { var_velov: paidItem({ instanceId: "var_velov", label: "CB Velov", amount: 1, paymentDate: "2026-12-05" }) };
+    expect(prepareImportCandidates([velov], context({ paidItems }))[0]?.match.kind).toBe("NEW");
+  });
+
+  it("ne prend jamais une autre ligne déjà importée pour un doublon", () => {
+    const paidItems = { imp_autre: paidItem({ instanceId: "imp_autre", paymentDate: "2026-12-08" }) };
     expect(prepareImportCandidates([row()], context({ paidItems }))[0]?.match.kind).toBe("NEW");
   });
 
@@ -216,7 +242,7 @@ describe("rapprochement", () => {
   it("reconnaît une échéance récurrente non pointée du mois et la coche", () => {
     const config: ExpenseConfig = {
       id: "cfg-canteen",
-      label: "Cantine",
+      label: "Restaurant scolaire",
       amount: 149.6,
       category: "Alimentation",
       subCategory: "Cantine",
@@ -233,6 +259,57 @@ describe("rapprochement", () => {
     expect(prepareImportCandidates([row()], context({ configs: [config], paidItems: paid }))[0]?.match.kind).toBe("NEW");
     expect(prepareImportCandidates([row()], context({ configs: [{ ...config, endMonth: "2026-11" }] }))[0]?.match.kind).toBe("NEW");
     expect(prepareImportCandidates([row()], context({ configs: [{ ...config, accountId: "acc-other" }] }))[0]?.match.kind).toBe("NEW");
+  });
+
+  it("retient la date de comptabilisation, y compris d'un mois sur l'autre", () => {
+    const config: ExpenseConfig = {
+      id: "cfg-canteen",
+      label: "Rest scol",
+      amount: 149.6,
+      category: "Enfants",
+      subCategory: "",
+      accountId: "acc-joint",
+      beneficiaryId: "p-family",
+      dayOfMonth: 5,
+    };
+    const lateRow = row({ operationDate: "2026-11-30", accountingDate: "2026-12-01" });
+    const [candidate] = prepareImportCandidates([lateRow], context({ configs: [config] }));
+    expect(candidate?.date).toBe("2026-12-01");
+    expect(candidate?.match).toEqual({ kind: "RECURRING", instanceId: "cfg-canteen-2026-12", config });
+  });
+
+  it("ne pointe une échéance que si son libellé se retrouve dans le libellé bancaire", () => {
+    const config: ExpenseConfig = {
+      id: "cfg-phone",
+      label: "Prlv Fulli Mobilis",
+      amount: 40,
+      category: "Abonnements",
+      accountId: "acc-joint",
+      beneficiaryId: "p-family",
+      dayOfMonth: 10,
+    };
+    const cash = row({ shortLabel: "RETRAIT D'ESPECES", label: "RETRAIT DAB 11/12 LYON", operationType: "Retrait", amount: -40, accountingDate: "2026-12-11" });
+    expect(prepareImportCandidates([cash], context({ configs: [config] }))[0]?.match.kind).toBe("NEW");
+
+    const phone = row({
+      shortLabel: "FULLI MOBILIS",
+      label: "PRLV SEPA FULLI MOBILIS SAS",
+      operationType: "Prelevement",
+      amount: -40,
+      accountingDate: "2026-12-10",
+    });
+    expect(prepareImportCandidates([phone], context({ configs: [config] }))[0]?.match).toEqual({ kind: "RECURRING", instanceId: "cfg-phone-2026-12", config });
+  });
+});
+
+describe("labelsShareWord", () => {
+  it("compare les mots significatifs, sans casse, accents ni mots bancaires génériques", () => {
+    expect(labelsShareWord("Prlv Fulli Mobilis", ["PRLV SEPA FULLI MOBILIS"])).toBe(true);
+    expect(labelsShareWord("Prlv Fulli Mobilis", ["RETRAIT D'ESPECES", "PRLV SEPA RETRAIT"])).toBe(false);
+    expect(labelsShareWord("Électricité EDF", ["PRLV EDF CLIENTS PARTICULIERS"])).toBe(true);
+    expect(labelsShareWord("Mobilis", ["MOBILISATION"])).toBe(true);
+    expect(labelsShareWord("Prêt immo", ["ECH PRET 0012345"])).toBe(false);
+    expect(labelsShareWord("Loyer", ["VIR SEPA SCI DUPONT"])).toBe(false);
   });
 });
 
@@ -284,15 +361,42 @@ describe("suggestions", () => {
   });
 });
 
+describe("libellés enregistrés", () => {
+  const savedLabels: SavedLabel[] = [
+    { id: "l1", name: "Courses", type: AccountType.CHECKING, isExpense: true },
+    { id: "l2", name: "Boulangerie", type: AccountType.CHECKING, isExpense: true, isExtra: true },
+    { id: "l3", name: "Remboursement mutuelle", type: AccountType.CHECKING, isExpense: true, isRefund: true },
+    { id: "l4", name: "Salaire", type: AccountType.CHECKING, isExpense: false },
+    { id: "l5", name: "Livret A", type: AccountType.SAVINGS, isExpense: true },
+  ];
+
+  it("propose les dépenses pour un débit, les revenus et remboursements pour un crédit (hors épargne)", () => {
+    expect(getSavedLabelOptions(savedLabels, "EXPENSE")).toEqual(["Boulangerie", "Courses"]);
+    expect(getSavedLabelOptions(savedLabels, "INCOME")).toEqual(["Remboursement mutuelle", "Salaire"]);
+  });
+
+  it("retrouve un libellé sans tenir compte de la casse ni des accents", () => {
+    expect(findSavedLabel(savedLabels, " BOULANGERIE ", "EXPENSE")?.id).toBe("l2");
+    expect(findSavedLabel(savedLabels, "Boulangerie", "INCOME")).toBeUndefined();
+    expect(findSavedLabel(savedLabels, "Livret A", "EXPENSE")).toBeUndefined();
+    expect(findSavedLabel(savedLabels, "", "EXPENSE")).toBeUndefined();
+  });
+});
+
 describe("construction des opérations", () => {
   const [candidate] = prepareImportCandidates([row()], context());
 
   it("crée une opération variable pointée sur le compte choisi", () => {
     if (!candidate) throw new Error("candidat attendu");
-    const tx = buildVariableTransaction(candidate, { category: "Alimentation", subCategory: "Cantine", beneficiaryId: "p-child" }, "acc-joint", categories);
+    const tx = buildVariableTransaction(
+      candidate,
+      choice({ category: "Alimentation", subCategory: "Cantine", beneficiaryId: "p-child" }),
+      "acc-joint",
+      categories
+    );
     expect(tx).toMatchObject({
       id: candidate.id,
-      date: "2026-12-07",
+      date: "2026-12-08",
       label: "CB REST SCOL NE",
       amount: 149.6,
       type: "EXPENSE",
@@ -311,16 +415,25 @@ describe("construction des opérations", () => {
   it("classe un crédit dans une catégorie de dépense comme un remboursement", () => {
     const [credit] = prepareImportCandidates([row({ amount: 20 })], context());
     if (!credit) throw new Error("candidat attendu");
-    const refund = buildVariableTransaction(credit, { category: "Shopping", subCategory: "", beneficiaryId: "p-family" }, "acc-joint", categories);
-    expect(refund).toMatchObject({ type: "INCOME", isRefund: true, amount: 20 });
-    const income = buildVariableTransaction(credit, { category: "Salaires", subCategory: "", beneficiaryId: "p-family" }, "acc-joint", categories);
-    expect(income).toMatchObject({ type: "INCOME", isRefund: false });
+    const refund = buildVariableTransaction(credit, choice({ category: "Shopping", isSalary: true }), "acc-joint", categories);
+    // Un remboursement n'est jamais un salaire
+    expect(refund).toMatchObject({ type: "INCOME", isRefund: true, amount: 20, isSalary: undefined });
+    const income = buildVariableTransaction(credit, choice({ category: "Salaires", isSalary: true }), "acc-joint", categories);
+    expect(income).toMatchObject({ type: "INCOME", isRefund: false, isSalary: true });
+  });
+
+  it("reprend le libellé et les options choisis, et garde le libellé du relevé en commentaire", () => {
+    if (!candidate) throw new Error("candidat attendu");
+    const tx = buildVariableTransaction(candidate, choice({ label: "  Cantine école  ", category: "Alimentation", isExtra: true }), "acc-joint", categories);
+    expect(tx).toMatchObject({ label: "Cantine école", isExtra: true, comments: "Import CSV : CB REST SCOL CB NE FACT 071226" });
+    // Libellé vidé : celui du relevé
+    expect(buildVariableTransaction(candidate, choice({ label: " " }), "acc-joint", categories).label).toBe("CB REST SCOL NE");
   });
 
   it("pointe une échéance récurrente au montant et à la date du relevé", () => {
     const config: ExpenseConfig = {
       id: "cfg",
-      label: "Cantine",
+      label: "Rest scol",
       amount: 149.6,
       category: "Alimentation",
       beneficiaryId: "p-child",
@@ -333,10 +446,10 @@ describe("construction des opérations", () => {
     expect(buildRecurringPaidItem(recurring, recurring.match, "acc-joint")).toEqual({
       instanceId: "cfg-2026-12",
       amount: 149.6,
-      paymentDate: "2026-12-07",
+      paymentDate: "2026-12-08",
       accountId: "acc-joint",
       beneficiaryAmounts: [{ beneficiaryId: "p-child", amount: 149.6 }],
-      label: "Cantine",
+      label: "Rest scol",
       category: "Alimentation",
       subCategory: undefined,
       type: "EXPENSE",
