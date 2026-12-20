@@ -10,7 +10,7 @@ React 19 + TypeScript (strict) + Vite + Tailwind, backed by Supabase (Postgres, 
 
 `.github/copilot-instructions.md` holds the detailed business rules. Read it before changing financial calculations, filters, permissions or transfers.
 
-`AUDIT_2026-12-08.md` tracks what remains from the 2026-12-08 audit (open items, items on hold, accepted risks) and lists the fixed items by id (P0-1…P3-17), which code comments, migrations and tests cite. The full original report is in git history: `git show c733190:AUDIT_2026-12-08.md`. Check it before touching RLS, balances, the bootstrap SQL or CI.
+`AUDIT_2026-12-08.md` tracks what remains from the 2026-12-08 audit (open items, items on hold, accepted risks) and ends with a short history. Code comments, migrations and tests cite the audit items by id (P0-1…P3-17): the full original report is in `git show c733190:AUDIT_2026-12-08.md`, the list of fixed items with their version in `git show 3c05898:AUDIT_2026-12-08.md`. Check it before touching RLS, balances, the bootstrap SQL or CI.
 
 ## Verified stack
 
@@ -24,7 +24,7 @@ Versions as installed on 2026-12-08 (`package.json` / `package-lock.json`).
 | Charts       | Hand-made Tailwind `div` bars, no chart library (`recharts` was removed in 2.17.0)                                                                                                                                                                                                    |
 | Backend      | @supabase/supabase-js 2.120: Postgres, Auth (Google OAuth, PKCE flow), RLS, RPCs, triggers. Supabase Storage is **not** used                                                                                                                                                          |
 | Build        | Vite 7.3, @vitejs/plugin-react 5.1, TypeScript 5.9                                                                                                                                                                                                                                    |
-| Quality      | ESLint 10 (native flat config, typescript-eslint 8.56, eslint-plugin-react 7.37 and jsx-a11y 6.10 through `fixupPluginRules`, react-hooks 7.1 with the React Compiler rules), Prettier 3.8                                                                                            |
+| Quality      | ESLint 10 (native flat config, typescript-eslint 8.76, eslint-plugin-react 7.37 and jsx-a11y 6.10 through `fixupPluginRules`, react-hooks 7.1 with the React Compiler rules), Prettier 3.8                                                                                            |
 | Tests        | Vitest 4.1, @vitest/coverage-v8 4.1, jsdom 28, @testing-library/react 16.3 + @testing-library/dom 10, @testing-library/jest-dom                                                                                                                                                       |
 | PWA          | `public/manifest.json` (PNG `any` + `maskable` icons, SVG) + hand-written `public/sw.js`: network-first app shell, cache-first `/assets/`, cross-origin (Supabase) requests never intercepted. Registered in `index.tsx`. Bump `CACHE_NAME` in `sw.js` when the caching logic changes |
 | Hosting / CI | Vercel (Git integration, `vercel.json` for headers only: CSP, security headers, cache), GitHub Actions `ci.yml` + `release.yml`                                                                                                                                                       |

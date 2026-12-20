@@ -7,6 +7,21 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.1] - 2026-12-20
+
+### 🔒 Sécurité
+
+- **Vulnérabilités de l'outillage corrigées** (`npm audit fix`, sans `--force` ni mise à jour majeure) : `npm audit` passe de 10 alertes (9 modérées, 1 élevée) à 0. Les failles (déni de service par expression régulière ou par expansion) touchaient `minimatch`, `brace-expansion` et `semver`, utilisés seulement par le lint et le build : rien ne change dans l'application livrée.
+
+### 📦 Dépendances
+
+- `eslint` 10.0 → 10.17, `typescript-eslint` 8.56 → 8.76, `semver` 6.3.1 → 6.3.2 (dépendance de Babel et d'`eslint-plugin-react`, mise à jour dans sa plage). Seul `package-lock.json` change ; les plages de `package.json` restent les mêmes.
+
+### 📚 Documentation
+
+- `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage et la sauvegarde des données en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md` et `.github/copilot-instructions.md` suivent. `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
+- Aucune migration.
+
 ## [2.27.0] - 2026-12-20
 
 ### ✨ Nouveautés
