@@ -301,7 +301,7 @@ Les analyses sont des tableaux et visuels réalisés en composants Tailwind, san
 
 ### Prérequis
 
-- **Node.js ≥ 22.12** (Vitest 5 l'exige pour les tests ; le build seul, avec Vite 7, fonctionne dès Node 20.19) et npm
+- **Node.js ≥ 22.22.2** ou **≥ 24.15** (jsdom 31 et Vitest 5 l'exigent pour les tests ; le build seul, avec Vite 7, fonctionne dès Node 20.19) et npm
 - Un projet **Supabase** (gratuit) avec le provider **Google** activé
 - Optionnel : la **CLI Supabase** installée globalement, pour les scripts `npm run supabase:*`
 

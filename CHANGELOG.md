@@ -16,7 +16,9 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 ### 📦 Dépendances
 
 - `eslint` 10.0 → 10.17, `typescript-eslint` 8.56 → 8.76, `semver` 6.3.1 → 6.3.2 (dépendance de Babel et d'`eslint-plugin-react`, mise à jour dans sa plage). Seul `package-lock.json` change ; les plages de `package.json` restent les mêmes.
-- **Tests : Vitest 5** (audit P3-17) : `vitest` et `@vitest/coverage-v8` 4.1 → 5.1, `@testing-library/jest-dom` 6 → 8 (qui exige Vitest 5). `tests/setupTests.ts` importe désormais `@testing-library/jest-dom/vitest`, seule entrée qui déclare les matchers DOM pour Vitest. Configuration inchangée ; les seuils de couverture par fichier sont toujours appliqués (vérifié avec un seuil impossible). **Node ≥ 22.12 est désormais requis pour lancer les tests** (la CI est en Node 22) ; le build seul fonctionne toujours dès Node 20.19.
+- **Tests : Vitest 5** (audit P3-17) : `vitest` et `@vitest/coverage-v8` 4.1 → 5.1, `@testing-library/jest-dom` 6 → 8 (qui exige Vitest 5). `tests/setupTests.ts` importe désormais `@testing-library/jest-dom/vitest`, seule entrée qui déclare les matchers DOM pour Vitest. Configuration inchangée ; les seuils de couverture par fichier sont toujours appliqués (vérifié avec un seuil impossible).
+- **Tests : jsdom 31** (audit P3-17) : `jsdom` 28 → 31, sans autre changement.
+- **Node ≥ 22.22.2 (ou ≥ 24.15) est désormais requis pour lancer les tests** (jsdom 31 ; Vitest 5 demande 22.12). La CI prend la dernière Node 22 ; le build seul fonctionne toujours dès Node 20.19.
 
 ### 🔧 Technique
 
