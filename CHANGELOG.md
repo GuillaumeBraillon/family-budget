@@ -17,9 +17,14 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 - `eslint` 10.0 → 10.17, `typescript-eslint` 8.56 → 8.76, `semver` 6.3.1 → 6.3.2 (dépendance de Babel et d'`eslint-plugin-react`, mise à jour dans sa plage). Seul `package-lock.json` change ; les plages de `package.json` restent les mêmes.
 
+### 🔧 Technique
+
+- **Actions de `useBudget` fournies par un contexte** (audit P3-4) : `App.tsx` les fournit une fois par `BudgetActionsProvider` (`contexts/BudgetActionsContext.tsx`), et `ConfigurationView` les lit avec `useBudgetActionsContext()`. Il passe de 35 à 12 props (données et onglet courant) ; ses écrans (personnes, comptes, catégories, règles, libellés, utilisateurs…) ne changent pas. Les actions étant stables, le contexte ne provoque aucun rendu supplémentaire. Aucun changement visible.
+- Nouveau test : `tests/budgetActionsContext.test.tsx` (lecture hors du fournisseur refusée, actions transmises telles quelles).
+
 ### 📚 Documentation
 
-- `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage et la sauvegarde des données en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md` et `.github/copilot-instructions.md` suivent. `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
+- `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage, la sauvegarde des données et le prop drilling de `ConfigurationView` en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md` et `.github/copilot-instructions.md` suivent. `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
 - Aucune migration.
 
 ## [2.27.0] - 2026-12-20

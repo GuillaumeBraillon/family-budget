@@ -15,8 +15,12 @@ import { OperationsManager } from "./components/organisms/OperationsManager";
 import { UsersManager } from "./components/organisms/UsersManager";
 import { SystemSettings } from "./components/organisms/SystemSettings";
 import { ProjectManager } from "./components/organisms/ProjectManager";
-import type { ActionResult } from "../../../hooks/budget/actionResult";
+import { useBudgetActionsContext } from "../../../contexts/BudgetActionsContext";
 
+/**
+ * Les actions (enregistrer, supprimer, importer…) viennent de `BudgetActionsContext` (P3-4) ;
+ * seules les données et l'onglet courant passent par props.
+ */
 interface ConfigurationViewProps {
   configs: ExpenseConfig[];
   incomeConfigs: IncomeConfig[];
@@ -29,30 +33,7 @@ interface ConfigurationViewProps {
   session?: Session | null;
   activeTab: ConfigTab;
   setActiveTab: (tab: ConfigTab) => void;
-  onUpdateCategories: (newCategories: CategoryDef[]) => void;
   projects: Project[];
-  onUpsertProject: (p: Project) => void;
-  onDeleteProject: (id: string) => void;
-  onUpsertPerson: (p: Person) => void;
-  onDeletePerson: (id: string) => void;
-  onUpsertAccount: (a: Account) => void;
-  onDeleteAccount: (id: string) => void;
-  onUpdateSettings: (newSettings: AppSettings) => void;
-  onUpdateAccountsSorting: (newSorting: string[]) => void;
-  onUpsertLabel: (l: SavedLabel) => void;
-  onDeleteLabel: (id: string) => void;
-  onAddConfig: (c: ExpenseConfig) => void;
-  onUpdateConfig: (c: ExpenseConfig) => void;
-  onDeleteConfig: (id: string) => void;
-  onAddIncome: (i: IncomeConfig) => void;
-  onUpdateIncome: (i: IncomeConfig) => void;
-  onDeleteIncome: (id: string) => void;
-  onImportLabels: () => Promise<ActionResult<{ count?: number }>>;
-  onImportVirLabels: () => Promise<ActionResult<{ count?: number }>>;
-  onToggleUserAuthorization?: (email: string, isAllowed: boolean) => Promise<ActionResult<unknown>>;
-  onUpdateUserNotes?: (email: string, notes: string) => Promise<{ data?: unknown; error?: unknown }> | void;
-  onDeleteUser?: (email: string) => Promise<{ data?: unknown; error?: unknown }> | void;
-  onUpdateUserReviewSettings?: (email: string, personId: string | null, reviewSince: string | null) => Promise<ActionResult<unknown>>;
 }
 
 export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
@@ -67,31 +48,10 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
   session,
   activeTab,
   setActiveTab,
-  onUpdateCategories,
   projects,
-  onUpsertProject,
-  onDeleteProject,
-  onUpsertPerson,
-  onDeletePerson,
-  onUpsertAccount,
-  onDeleteAccount,
-  onUpdateSettings,
-  onUpsertLabel,
-  onDeleteLabel,
-  onAddConfig,
-  onUpdateConfig,
-  onDeleteConfig,
-  onAddIncome,
-  onUpdateIncome,
-  onDeleteIncome,
-  onImportLabels,
-  onImportVirLabels,
-  onToggleUserAuthorization,
-  onUpdateUserNotes,
-  onDeleteUser,
-  onUpdateUserReviewSettings,
-  onUpdateAccountsSorting,
 }) => {
+  const actions = useBudgetActionsContext();
+
   return (
     <div className="flex flex-col gap-1.5 md:gap-2 m-2">
       <ConfigurationTabs activeTab={activeTab} onTabChange={setActiveTab} />
@@ -104,7 +64,7 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
               description="Gérez les membres du foyer. Les enfants sont exclus automatiquement des calculs de contribution et d'équité financière."
               icon={<UserCircle size={18} />}
             />
-            <PeopleManager people={people} onUpsertPerson={onUpsertPerson} onDeletePerson={onDeletePerson} />
+            <PeopleManager people={people} onUpsertPerson={actions.upsertPerson} onDeletePerson={actions.deletePerson} />
           </>
         )}
 
@@ -118,10 +78,10 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
             <AccountManager
               accounts={accounts}
               people={people}
-              onUpsertAccount={onUpsertAccount}
-              onDeleteAccount={onDeleteAccount}
+              onUpsertAccount={actions.upsertAccount}
+              onDeleteAccount={actions.deleteAccount}
               settings={settings}
-              onUpdateAccountsSorting={onUpdateAccountsSorting}
+              onUpdateAccountsSorting={actions.updateAccountsSorting}
             />
           </>
         )}
@@ -130,7 +90,7 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
 
         {activeTab === "categories" && (
           <>
-            <CategoryManager categories={categories} onUpdateCategories={onUpdateCategories} />
+            <CategoryManager categories={categories} onUpdateCategories={actions.upsertCategory} />
           </>
         )}
 
@@ -141,7 +101,7 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
               description="Regroupez des opérations de catégories différentes (restaurants, carburant, achats...) sous un même projet pour connaître son coût réel total (ex: vacances, travaux)."
               icon={<Briefcase size={18} />}
             />
-            <ProjectManager projects={projects} onUpsertProject={onUpsertProject} onDeleteProject={onDeleteProject} />
+            <ProjectManager projects={projects} onUpsertProject={actions.upsertProject} onDeleteProject={actions.deleteProject} />
           </>
         )}
 
@@ -154,12 +114,12 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
             categories={categories}
             people={people}
             accounts={accounts}
-            onAddConfig={onAddConfig}
-            onUpdateConfig={onUpdateConfig}
-            onDeleteConfig={onDeleteConfig}
-            onAddIncome={onAddIncome}
-            onUpdateIncome={onUpdateIncome}
-            onDeleteIncome={onDeleteIncome}
+            onAddConfig={actions.upsertConfig}
+            onUpdateConfig={actions.upsertConfig}
+            onDeleteConfig={actions.deleteConfig}
+            onAddIncome={actions.upsertIncome}
+            onUpdateIncome={actions.upsertIncome}
+            onDeleteIncome={actions.deleteIncome}
           />
         )}
 
@@ -169,10 +129,10 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
             categories={categories}
             accounts={accounts}
             people={people}
-            onUpsertLabel={onUpsertLabel}
-            onDeleteLabel={onDeleteLabel}
-            onImportLabels={onImportLabels}
-            onImportVirLabels={onImportVirLabels}
+            onUpsertLabel={actions.upsertLabel}
+            onDeleteLabel={actions.deleteLabel}
+            onImportLabels={actions.importLabels}
+            onImportVirLabels={actions.importVirLabels}
           />
         )}
 
@@ -185,11 +145,11 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
               description="Configurez votre enveloppe mensuelle, le découpage des périodes (semaines/jours fixes/parts égales), et la stratégie de gestion des dépassements budgétaires."
               icon={<Sliders size={18} />}
             />
-            <GlobalSettings settings={settings} onUpdate={onUpdateSettings} session={session} />
+            <GlobalSettings settings={settings} onUpdate={actions.updateSettings} session={session} />
           </>
         )}
 
-        {activeTab === "users" && onToggleUserAuthorization && onUpdateUserNotes && onDeleteUser && (
+        {activeTab === "users" && (
           <>
             <InfoBox
               title="Utilisateurs Autorisés"
@@ -198,11 +158,11 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
             />
             <UsersManager
               users={authorizedUsers}
-              onToggleAuthorization={onToggleUserAuthorization}
-              onUpdateNotes={onUpdateUserNotes}
-              onDeleteUser={onDeleteUser}
+              onToggleAuthorization={actions.toggleUserAuthorization}
+              onUpdateNotes={actions.updateUserNotes}
+              onDeleteUser={actions.deleteAuthorizedUser}
               people={people}
-              onUpdateReviewSettings={onUpdateUserReviewSettings}
+              onUpdateReviewSettings={actions.updateUserReviewSettings}
             />
           </>
         )}

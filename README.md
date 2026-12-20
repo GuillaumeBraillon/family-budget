@@ -547,7 +547,7 @@ hooks/
 ├── useCsvExport.ts     # Export CSV (cellules échappées contre l'injection de formules)
 ├── accounts/ balances/ dashboard/ filterBar/ operations/ sorting/ transactions/ transfers/
 │                       # Hooks par domaine (données dérivées, filtres, tris, formulaires)
-contexts/               # AdminViewContext, ErrorContext, PeriodNavigationContext
+contexts/               # AdminViewContext, BudgetActionsContext, ErrorContext, PeriodNavigationContext
 ```
 
 ### Services

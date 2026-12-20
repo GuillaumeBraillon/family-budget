@@ -10,6 +10,7 @@ import { useAutoImport } from "./hooks/useAutoImport";
 import { ErrorProvider, useError } from "./contexts/ErrorContext";
 import { AdminStatusProvider, AdminViewProvider, useAdminView } from "./contexts/AdminViewContext";
 import { PeriodNavigationProvider } from "./contexts/PeriodNavigationContext";
+import { BudgetActionsProvider } from "./contexts/BudgetActionsContext";
 import { ErrorModal } from "./components/ui/ErrorModal";
 import { Toast } from "./components/ui/Toast";
 import { Header } from "./components/Layout/Header";
@@ -224,189 +225,168 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
 
   return (
     <AdminStatusProvider isActualAdmin={currentUserIsAdmin}>
-      <div className="min-h-screen bg-slate-50 font-sans text-slate-900" {...touchHandlers}>
-        <Header
-          currentView={currentView}
-          onViewChange={setCurrentView}
-          onLogout={signOut}
-          userEmail={session.user.email}
-          session={session}
-          isAdmin={currentUserIsAdmin}
-        />
+      <BudgetActionsProvider actions={actions}>
+        <div className="min-h-screen bg-slate-50 font-sans text-slate-900" {...touchHandlers}>
+          <Header
+            currentView={currentView}
+            onViewChange={setCurrentView}
+            onLogout={signOut}
+            userEmail={session.user.email}
+            session={session}
+            isAdmin={currentUserIsAdmin}
+          />
 
-        <main className="w-full min-w-0 max-w-full mx-auto animate-in fade-in duration-500 flex flex-col gap-1.5 md:gap-2 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0 overflow-x-hidden">
-          {/* Une erreur de rendu ne remplace que la vue courante ; changer de vue la réinitialise (key). */}
-          <ErrorBoundary key={currentView} context={`Vue ${VIEW_LABELS[currentView]}`} onReset={goToDashboard}>
-            <Suspense fallback={<ViewLoader />}>
-              {currentView === "dashboard" && (
-                <DashboardView
-                  accounts={accounts}
-                  people={people}
-                  configs={configs}
-                  incomeConfigs={incomeConfigs}
-                  paidItems={paidItems}
-                  transfers={transfers}
-                  settings={settings}
-                  variableTransactions={variableTransactions}
-                  categories={categories}
-                  onNavigateToPlanner={navigateToPlannerWithContext}
-                  onNavigateToConfig={() => navigateToConfig("budget")}
-                />
-              )}
+          <main className="w-full min-w-0 max-w-full mx-auto animate-in fade-in duration-500 flex flex-col gap-1.5 md:gap-2 pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0 overflow-x-hidden">
+            {/* Une erreur de rendu ne remplace que la vue courante ; changer de vue la réinitialise (key). */}
+            <ErrorBoundary key={currentView} context={`Vue ${VIEW_LABELS[currentView]}`} onReset={goToDashboard}>
+              <Suspense fallback={<ViewLoader />}>
+                {currentView === "dashboard" && (
+                  <DashboardView
+                    accounts={accounts}
+                    people={people}
+                    configs={configs}
+                    incomeConfigs={incomeConfigs}
+                    paidItems={paidItems}
+                    transfers={transfers}
+                    settings={settings}
+                    variableTransactions={variableTransactions}
+                    categories={categories}
+                    onNavigateToPlanner={navigateToPlannerWithContext}
+                    onNavigateToConfig={() => navigateToConfig("budget")}
+                  />
+                )}
 
-              {currentView === "balances" && (
-                <BalancesView
-                  accounts={accounts}
-                  people={people}
-                  configs={configs}
-                  incomeConfigs={incomeConfigs}
-                  paidItems={paidItems}
-                  variableTransactions={variableTransactions}
-                  settings={settings}
-                  categories={categories}
-                  onSetAccountBalance={actions.setAccountBalance}
-                  onNavigateToPlanner={navigateToPlannerWithContext}
-                  isAdmin={currentUserIsAdmin}
-                />
-              )}
+                {currentView === "balances" && (
+                  <BalancesView
+                    accounts={accounts}
+                    people={people}
+                    configs={configs}
+                    incomeConfigs={incomeConfigs}
+                    paidItems={paidItems}
+                    variableTransactions={variableTransactions}
+                    settings={settings}
+                    categories={categories}
+                    onSetAccountBalance={actions.setAccountBalance}
+                    onNavigateToPlanner={navigateToPlannerWithContext}
+                    isAdmin={currentUserIsAdmin}
+                  />
+                )}
 
-              {currentView === "planner" && (
-                <OperationsView
-                  initialDate={plannerContext?.date}
-                  initialWeek={plannerContext?.weekNumber}
-                  initialFilters={plannerContext?.filters}
-                  configs={configs}
-                  incomeConfigs={incomeConfigs}
-                  variableTransactions={variableTransactions}
-                  accounts={accounts}
-                  people={people}
-                  paidItems={paidItems}
-                  settings={settings}
-                  categories={categories}
-                  savedLabels={savedLabels}
-                  projects={projects}
-                  transfers={transfers}
-                  reviewStatuses={reviewStatuses}
-                  reviewers={reviewers}
-                  operationReviews={operationReviews}
-                  onRequestReviews={actions.requestOperationReviews}
-                  onCancelReview={actions.cancelOperationReview}
-                  onTogglePaid={actions.setPaidStatus}
-                  onUpsertVariable={actions.upsertVariableTransaction}
-                  onDeleteVariable={actions.deleteVariableTransaction}
-                  onMoveItem={actions.moveItem}
-                  onImportOperations={actions.importBankOperations}
-                  onVariableCreated={(type) =>
-                    setPendingLabelImports((prev) => ({
-                      expense: prev.expense || type === "EXPENSE",
-                      income: prev.income || type === "INCOME",
-                    }))
-                  }
-                />
-              )}
+                {currentView === "planner" && (
+                  <OperationsView
+                    initialDate={plannerContext?.date}
+                    initialWeek={plannerContext?.weekNumber}
+                    initialFilters={plannerContext?.filters}
+                    configs={configs}
+                    incomeConfigs={incomeConfigs}
+                    variableTransactions={variableTransactions}
+                    accounts={accounts}
+                    people={people}
+                    paidItems={paidItems}
+                    settings={settings}
+                    categories={categories}
+                    savedLabels={savedLabels}
+                    projects={projects}
+                    transfers={transfers}
+                    reviewStatuses={reviewStatuses}
+                    reviewers={reviewers}
+                    operationReviews={operationReviews}
+                    onRequestReviews={actions.requestOperationReviews}
+                    onCancelReview={actions.cancelOperationReview}
+                    onTogglePaid={actions.setPaidStatus}
+                    onUpsertVariable={actions.upsertVariableTransaction}
+                    onDeleteVariable={actions.deleteVariableTransaction}
+                    onMoveItem={actions.moveItem}
+                    onImportOperations={actions.importBankOperations}
+                    onVariableCreated={(type) =>
+                      setPendingLabelImports((prev) => ({
+                        expense: prev.expense || type === "EXPENSE",
+                        income: prev.income || type === "INCOME",
+                      }))
+                    }
+                  />
+                )}
 
-              {currentView === "review" && (
-                <ReviewView
-                  currentUserEmail={session.user.email}
-                  authorizedUsers={authorizedUsers}
-                  paidItems={paidItems}
-                  operationReviews={operationReviews}
-                  accounts={accounts}
-                  people={people}
-                  onAnswer={actions.answerOperationReview}
-                  onRequest={actions.requestOperationReviews}
-                  onCancel={actions.cancelOperationReview}
-                  onReassign={actions.reassignPaidItem}
-                  onResolve={actions.resolveOperationReview}
-                  onConfirm={actions.confirmOperationReview}
-                  variableTransactions={variableTransactions}
-                  categories={categories}
-                  savedLabels={savedLabels}
-                  projects={projects}
-                  labelsSuggestions={settings.variable_labels}
-                  onUpsertVariable={actions.upsertVariableTransaction}
-                  onDeleteVariable={actions.deleteVariableTransaction}
-                />
-              )}
+                {currentView === "review" && (
+                  <ReviewView
+                    currentUserEmail={session.user.email}
+                    authorizedUsers={authorizedUsers}
+                    paidItems={paidItems}
+                    operationReviews={operationReviews}
+                    accounts={accounts}
+                    people={people}
+                    onAnswer={actions.answerOperationReview}
+                    onRequest={actions.requestOperationReviews}
+                    onCancel={actions.cancelOperationReview}
+                    onReassign={actions.reassignPaidItem}
+                    onResolve={actions.resolveOperationReview}
+                    onConfirm={actions.confirmOperationReview}
+                    variableTransactions={variableTransactions}
+                    categories={categories}
+                    savedLabels={savedLabels}
+                    projects={projects}
+                    labelsSuggestions={settings.variable_labels}
+                    onUpsertVariable={actions.upsertVariableTransaction}
+                    onDeleteVariable={actions.deleteVariableTransaction}
+                  />
+                )}
 
-              {currentView === "transfers" && (
-                <TransfersView
-                  transfers={transfers}
-                  variableTransactions={variableTransactions}
-                  accounts={accounts}
-                  people={people}
-                  settings={settings}
-                  categories={categories}
-                  savedLabels={savedLabels}
-                  onUpsertTransfer={actions.upsertTransfer}
-                  onUpsertTransaction={actions.upsertVariableTransaction}
-                  onDeleteTransfer={actions.deleteTransfer}
-                  onUpdateAccountsSorting={actions.updateAccountsSorting}
-                />
-              )}
+                {currentView === "transfers" && (
+                  <TransfersView
+                    transfers={transfers}
+                    variableTransactions={variableTransactions}
+                    accounts={accounts}
+                    people={people}
+                    settings={settings}
+                    categories={categories}
+                    savedLabels={savedLabels}
+                    onUpsertTransfer={actions.upsertTransfer}
+                    onUpsertTransaction={actions.upsertVariableTransaction}
+                    onDeleteTransfer={actions.deleteTransfer}
+                    onUpdateAccountsSorting={actions.updateAccountsSorting}
+                  />
+                )}
 
-              {currentView === "config" && (
-                <ConfigurationView
-                  configs={configs}
-                  incomeConfigs={incomeConfigs}
-                  categories={categories}
-                  people={people}
-                  accounts={accounts}
-                  settings={settings}
-                  savedLabels={savedLabels}
-                  authorizedUsers={authorizedUsers}
-                  session={session}
-                  activeTab={activeTab}
-                  setActiveTab={setActiveTab}
-                  projects={projects}
-                  onUpsertProject={actions.upsertProject}
-                  onDeleteProject={actions.deleteProject}
-                  onUpdateCategories={actions.upsertCategory}
-                  onUpsertPerson={actions.upsertPerson}
-                  onDeletePerson={actions.deletePerson}
-                  onUpsertAccount={actions.upsertAccount}
-                  onDeleteAccount={actions.deleteAccount}
-                  onUpdateSettings={actions.updateSettings}
-                  onUpdateAccountsSorting={actions.updateAccountsSorting}
-                  onUpsertLabel={actions.upsertLabel}
-                  onDeleteLabel={actions.deleteLabel}
-                  onAddConfig={actions.upsertConfig}
-                  onUpdateConfig={actions.upsertConfig}
-                  onDeleteConfig={actions.deleteConfig}
-                  onAddIncome={actions.upsertIncome}
-                  onUpdateIncome={actions.upsertIncome}
-                  onDeleteIncome={actions.deleteIncome}
-                  onImportLabels={actions.importLabels}
-                  onImportVirLabels={actions.importVirLabels}
-                  onToggleUserAuthorization={actions.toggleUserAuthorization}
-                  onUpdateUserNotes={actions.updateUserNotes}
-                  onDeleteUser={actions.deleteAuthorizedUser}
-                  onUpdateUserReviewSettings={actions.updateUserReviewSettings}
-                />
-              )}
-              {currentView === "analytics" && (
-                <AnalyticsView
-                  accounts={accounts}
-                  people={people}
-                  configs={configs}
-                  incomeConfigs={incomeConfigs}
-                  paidItems={paidItems}
-                  settings={settings}
-                  variableTransactions={variableTransactions}
-                  categories={categories}
-                  onNavigateToPlanner={navigateToPlannerWithContext}
-                  onNavigateToConfig={() => navigateToConfig("budget")}
-                  projects={projects}
-                />
-              )}
-            </Suspense>
-          </ErrorBoundary>
-        </main>
+                {currentView === "config" && (
+                  <ConfigurationView
+                    configs={configs}
+                    incomeConfigs={incomeConfigs}
+                    categories={categories}
+                    people={people}
+                    accounts={accounts}
+                    settings={settings}
+                    savedLabels={savedLabels}
+                    authorizedUsers={authorizedUsers}
+                    session={session}
+                    activeTab={activeTab}
+                    setActiveTab={setActiveTab}
+                    projects={projects}
+                  />
+                )}
+                {currentView === "analytics" && (
+                  <AnalyticsView
+                    accounts={accounts}
+                    people={people}
+                    configs={configs}
+                    incomeConfigs={incomeConfigs}
+                    paidItems={paidItems}
+                    settings={settings}
+                    variableTransactions={variableTransactions}
+                    categories={categories}
+                    onNavigateToPlanner={navigateToPlannerWithContext}
+                    onNavigateToConfig={() => navigateToConfig("budget")}
+                    projects={projects}
+                  />
+                )}
+              </Suspense>
+            </ErrorBoundary>
+          </main>
 
-        {/* Modale d'erreur globale */}
-        {currentError && <ErrorModal isOpen={true} error={currentError.error} context={currentError.context} onClose={clearError} />}
-        {autoImportToast && <Toast type={autoImportToast.type} message={autoImportToast.message} onClose={() => setAutoImportToast(null)} duration={4000} />}
-      </div>
+          {/* Modale d'erreur globale */}
+          {currentError && <ErrorModal isOpen={true} error={currentError.error} context={currentError.context} onClose={clearError} />}
+          {autoImportToast && <Toast type={autoImportToast.type} message={autoImportToast.message} onClose={() => setAutoImportToast(null)} duration={4000} />}
+        </div>
+      </BudgetActionsProvider>
     </AdminStatusProvider>
   );
 };
