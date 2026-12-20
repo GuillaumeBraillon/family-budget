@@ -23,7 +23,7 @@ Versions as installed on 2026-12-08 (`package.json` / `package-lock.json`).
 | Dates        | date-fns 4.4 (lightly used; most date code is hand-written)                                                                                                                                                                                                                           |
 | Charts       | Hand-made Tailwind `div` bars, no chart library (`recharts` was removed in 2.17.0)                                                                                                                                                                                                    |
 | Backend      | @supabase/supabase-js 2.120: Postgres, Auth (Google OAuth, PKCE flow), RLS, RPCs, triggers. Supabase Storage is **not** used                                                                                                                                                          |
-| Build        | Vite 7.3, @vitejs/plugin-react 5.1, TypeScript 5.9                                                                                                                                                                                                                                    |
+| Build        | Vite 8.4 (Rolldown bundler, Lightning CSS minifier), @vitejs/plugin-react 6.3, TypeScript 5.9                                                                                                                                                                                         |
 | Quality      | ESLint 10 (native flat config, typescript-eslint 8.76, eslint-plugin-react 7.37 and jsx-a11y 6.10 through `fixupPluginRules`, react-hooks 7.1 with the React Compiler rules), Prettier 3.8                                                                                            |
 | Tests        | Vitest 5.1, @vitest/coverage-v8 5.1, jsdom 31, @testing-library/react 16.3 + @testing-library/dom 10, @testing-library/jest-dom 8 (imported as `@testing-library/jest-dom/vitest` in `tests/setupTests.ts`)                                                                           |
 | PWA          | `public/manifest.json` (PNG `any` + `maskable` icons, SVG) + hand-written `public/sw.js`: network-first app shell, cache-first `/assets/`, cross-origin (Supabase) requests never intercepted. Registered in `index.tsx`. Bump `CACHE_NAME` in `sw.js` when the caching logic changes |
@@ -31,12 +31,12 @@ Versions as installed on 2026-12-08 (`package.json` / `package-lock.json`).
 
 ## Commands
 
-Requires **Node ≥ 22.22.2** or **≥ 24.15** (jsdom 31 and Vitest 5, for the tests; since 2.27.1). The build alone (Vite 7, ESLint 10) still runs from Node 20.19, which is all Vercel needs. Install with plain `npm install` (since 2.19.0): `eslint-plugin-react` and `eslint-plugin-jsx-a11y` do not declare ESLint 10 yet, and the `overrides` section of `package.json` (`"eslint": "$eslint"`) resolves that. Do not reintroduce `--legacy-peer-deps`; a new peer conflict gets its own `overrides` entry.
+Requires **Node ≥ 22.22.2** or **≥ 24.15** (jsdom 31 and Vitest 5, for the tests; since 2.27.1). The build alone (Vite 8, ESLint 10) still runs from Node 20.19, which is all Vercel needs. Install with plain `npm install` (since 2.19.0): `eslint-plugin-react` and `eslint-plugin-jsx-a11y` do not declare ESLint 10 yet, and the `overrides` section of `package.json` (`"eslint": "$eslint"`) resolves that. Do not reintroduce `--legacy-peer-deps`; a new peer conflict gets its own `overrides` entry.
 
 ```bash
 npm run dev               # Vite dev server on port 3000, localhost only (vite.config.ts)
 npm run dev:lan           # same, reachable from the local network (mobile testing)
-npm run build             # production build (lazy views + manualChunks react/supabase/dnd-kit; main chunk ~160 kB)
+npm run build             # production build (lazy views + `codeSplitting` groups react/supabase/dnd-kit; main chunk ~150 kB)
 npm run preview           # serve dist/
 npm run tsc               # type check (tsc --noEmit)
 npm run lint              # eslint, --max-warnings 0, --report-unused-disable-directives (tests/ included, with relaxed rules)
@@ -187,7 +187,7 @@ App.tsx → views receive data as props, actions as props or from BudgetActionsC
 - Do not reintroduce the tags system.
 - Do not commit `.env`, `supabase/.temp/` or `dist/`.
 - Do not push version tags by hand, and do not bump `package.json` without a matching CHANGELOG entry.
-- Do not run `npm audit fix --force` or major upgrades (Tailwind 4, Vite 8, TypeScript 7) as a side effect of another change.
+- Do not run `npm audit fix --force` or major upgrades (Tailwind 4, TypeScript 7, lucide-react 1.x) as a side effect of another change.
 
 ## Database changes
 

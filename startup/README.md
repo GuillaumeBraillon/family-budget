@@ -88,7 +88,7 @@ Supabase Storage n'est pas utilisé.
 ### Outils locaux
 
 ```bash
-# Node.js 22.22.2+ (ou 24.15+) : jsdom 31 et Vitest 5 l'exigent pour les tests (le build seul, avec Vite 7, fonctionne dès Node 20.19)
+# Node.js 22.22.2+ (ou 24.15+) : jsdom 31 et Vitest 5 l'exigent pour les tests (le build seul, avec Vite 8, fonctionne dès Node 20.19)
 node --version  # v22.22.2 ou supérieur
 
 # Git

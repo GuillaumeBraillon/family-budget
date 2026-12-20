@@ -301,7 +301,7 @@ Les analyses sont des tableaux et visuels réalisés en composants Tailwind, san
 
 ### Prérequis
 
-- **Node.js ≥ 22.22.2** ou **≥ 24.15** (jsdom 31 et Vitest 5 l'exigent pour les tests ; le build seul, avec Vite 7, fonctionne dès Node 20.19) et npm
+- **Node.js ≥ 22.22.2** ou **≥ 24.15** (jsdom 31 et Vitest 5 l'exigent pour les tests ; le build seul, avec Vite 8, fonctionne dès Node 20.19) et npm
 - Un projet **Supabase** (gratuit) avec le provider **Google** activé
 - Optionnel : la **CLI Supabase** installée globalement, pour les scripts `npm run supabase:*`
 
@@ -444,7 +444,7 @@ Les points encore ouverts de l'audit du 2026-12-08 (protection de `main`, archiv
 
 - **React 19** : Framework UI moderne avec Hooks
 - **TypeScript 5.9** : Typage strict pour robustesse maximale
-- **Vite 7** : Build tool ultra-rapide (~1s hot reload)
+- **Vite 8** : Build tool ultra-rapide (~1s hot reload)
 - **Tailwind CSS 3.4** : Design system utilitaire (via PostCSS + Autoprefixer)
 - **Lucide React** : Bibliothèque d'icônes modernes
 - **DnD Kit** : Drag & drop (souris, tactile et clavier)
@@ -454,7 +454,7 @@ Les points encore ouverts de l'audit du 2026-12-08 (protection de `main`, archiv
 
 Les visualisations sont réalisées en Tailwind, sans bibliothèque de graphiques.
 
-Les vues autres que le tableau de bord sont chargées à la demande (`React.lazy`) et les dépendances lourdes (React, Supabase, DnD Kit) sont dans des fichiers séparés (`manualChunks` dans `vite.config.ts`). Les montants s'affichent avec `formatCurrency` ([services/currencyFormat.ts](./services/currencyFormat.ts), format français) ; les dates `YYYY-MM-DD` se lisent avec `parseLocalDate` ([services/dateUtils.ts](./services/dateUtils.ts)), jamais avec `new Date("YYYY-MM-DD")` qui les interprète en UTC.
+Les vues autres que le tableau de bord sont chargées à la demande (`React.lazy`) et les dépendances lourdes (React, Supabase, DnD Kit) sont dans des fichiers séparés (groupes `codeSplitting` dans `vite.config.ts`). Les montants s'affichent avec `formatCurrency` ([services/currencyFormat.ts](./services/currencyFormat.ts), format français) ; les dates `YYYY-MM-DD` se lisent avec `parseLocalDate` ([services/dateUtils.ts](./services/dateUtils.ts)), jamais avec `new Date("YYYY-MM-DD")` qui les interprète en UTC.
 
 ### Backend & Infrastructure
 

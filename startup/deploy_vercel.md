@@ -51,7 +51,7 @@ Guide complet pour déployer l'application React sur Vercel avec connexion à Su
 
 4. **Version de Node.js**
    - Dans "Settings" > "General" > "Node.js Version", choisissez **22.x**
-   - Vite 7 exige Node 20.19 ou plus récent
+   - Vite 8 exige Node 20.19 ou plus récent
 
 ## Étape 3 : Configurer les variables d'environnement
 

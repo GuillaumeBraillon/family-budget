@@ -11,17 +11,20 @@ export default defineConfig({
   },
   plugins: [react()],
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         // Bibliothèques dans des fichiers séparés (P2-1) : elles changent rarement et restent en cache
         // d'une version de l'application à l'autre. Les vues secondaires sont chargées à la demande
         // (React.lazy dans App.tsx).
-        manualChunks(id) {
-          if (!id.includes("node_modules")) return undefined;
-          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return "react";
-          if (id.includes("node_modules/@supabase/")) return "supabase";
-          if (id.includes("node_modules/@dnd-kit/")) return "dnd-kit";
-          return undefined;
+        // Un groupe embarque aussi les dépendances de ses modules : la priorité la plus haute range
+        // React (dont `react/jsx-runtime`) dans `react` avant que dnd-kit ne l'entraîne dans son
+        // fichier, ce qui ferait charger dnd-kit dès la première page.
+        codeSplitting: {
+          groups: [
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+            { name: "supabase", test: /node_modules[\\/]@supabase[\\/]/, priority: 20 },
+            { name: "dnd-kit", test: /node_modules[\\/]@dnd-kit[\\/]/, priority: 10 },
+          ],
         },
       },
     },
