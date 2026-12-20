@@ -51,6 +51,7 @@ import {
   apiAnswerOperationReview,
   apiReassignPaidItem,
   apiResolveOperationReview,
+  apiConfirmOperationReview,
 } from "../../services/api";
 
 /**
@@ -130,5 +131,6 @@ export const useBudgetActions = (loadData: (silent?: boolean) => Promise<void>, 
       answerOperationReview: wrap(apiAnswerOperationReview, "Réponse à une validation"),
       reassignPaidItem: wrap(apiReassignPaidItem, "Réaffectation d'une opération"),
       resolveOperationReview: wrap(apiResolveOperationReview, "Réponse traitée"),
+      confirmOperationReview: wrap(apiConfirmOperationReview, "Retrait d'une opération à valider"),
     };
   }, [loadData, reportError]);

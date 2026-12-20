@@ -7,6 +7,20 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.0] - 2026-12-20
+
+### ✨ Nouveautés
+
+- **Retirer une opération de « À valider » quand c'est sûr** (admin) : dans « En attente », le bouton ✓✓ « C'est bien pour … » retire une opération dont la personne est bénéficiaire, y compris une dépense soumise d'office. La réponse « Pour moi » est enregistrée au nom de l'admin, sans rien changer à la ventilation ; l'opération n'apparaît plus chez la personne (ni dans « Modifier une opération ») et porte la mention « confirmée par un admin » dans les réponses récentes. Le bouton « Retirer » d'une demande n'apparaît plus quand l'opération reviendrait d'office.
+
+### 🎨 Améliorations
+
+- **« Partager » dans « À valider »** (admin) : remplace l'icône de copie du lien. Sur mobile, le bouton ouvre la feuille de partage du téléphone (SMS, messagerie…) avec le message « Voilà les N dernières opérations à valider » et le lien ; sans partage (ordinateur), le message et le lien sont copiés. L'e-mail prérempli reste disponible par l'icône enveloppe.
+
+### 🔧 Technique
+
+- Aucune migration : la confirmation par un admin écrit directement dans `operation_reviews`, déjà ouvert en écriture aux admins par les policies existantes.
+
 ## [2.26.0] - 2026-12-20
 
 ### ✨ Nouveautés

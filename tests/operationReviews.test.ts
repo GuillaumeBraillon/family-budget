@@ -2,12 +2,14 @@ import { describe, it, expect } from "vitest";
 import {
   buildReviewLink,
   buildReviewMailto,
+  buildReviewShareText,
   buildReviewStatusMap,
   getAdminReviewSummary,
   getRequestableItems,
   getReviewerEntries,
   getReviewers,
   getReviewRequestState,
+  isAnsweredByReviewer,
   isAutoReviewCandidate,
   planReviewRequestChange,
   type Reviewer,
@@ -238,5 +240,22 @@ describe("planReviewRequestChange", () => {
     expect(planReviewRequestChange(null, "p-nelly")).toEqual({ cancel: false, requestPersonId: "p-nelly" });
     expect(planReviewRequestChange("p-nelly", null)).toEqual({ cancel: true, requestPersonId: null });
     expect(planReviewRequestChange("p-nelly", "p-paul")).toEqual({ cancel: true, requestPersonId: "p-paul" });
+  });
+});
+
+describe("isAnsweredByReviewer", () => {
+  it("distingue sa propre réponse d'une confirmation par un admin", () => {
+    expect(isAnsweredByReviewer(review("a", { status: "MINE", answeredBy: "Nelly@x.fr" }), nelly)).toBe(true);
+    expect(isAnsweredByReviewer(review("a", { status: "MINE", answeredBy: "admin@x.fr" }), nelly)).toBe(false);
+    // Ancienne réponse sans auteur : considérée comme la sienne
+    expect(isAnsweredByReviewer(review("a", { status: "MINE" }), nelly)).toBe(true);
+  });
+});
+
+describe("buildReviewShareText", () => {
+  it("accorde le message au nombre d'opérations en attente", () => {
+    expect(buildReviewShareText(0)).toBe("Voilà les dernières opérations à valider");
+    expect(buildReviewShareText(1)).toBe("Voilà la dernière opération à valider");
+    expect(buildReviewShareText(4)).toBe("Voilà les 4 dernières opérations à valider");
   });
 });

@@ -318,6 +318,7 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                   onCancel={actions.cancelOperationReview}
                   onReassign={actions.reassignPaidItem}
                   onResolve={actions.resolveOperationReview}
+                  onConfirm={actions.confirmOperationReview}
                   variableTransactions={variableTransactions}
                   categories={categories}
                   savedLabels={savedLabels}

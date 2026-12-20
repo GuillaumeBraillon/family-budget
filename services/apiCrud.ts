@@ -662,3 +662,29 @@ export const apiReassignPaidItem = async (instanceId: string, personId: string) 
 /** Marque une réponse comme traitée sans modifier l'opération (admin) */
 export const apiResolveOperationReview = async (instanceId: string) =>
   supabase.from("operation_reviews").update({ resolved_at: new Date().toISOString() }).eq("paid_item_instance_id", instanceId);
+
+/**
+ * L'admin confirme qu'une opération à valider est bien pour la personne : elle sort de sa vue
+ * « À valider » sans qu'elle ait à répondre (réponse « Pour moi » enregistrée au nom de l'admin,
+ * ventilation inchangée). Aussi pour une dépense soumise d'office, qui n'a pas encore de ligne.
+ */
+export const apiConfirmOperationReview = async (instanceId: string, personId: string) => {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const now = new Date().toISOString();
+  return supabase.from("operation_reviews").upsert(
+    {
+      paid_item_instance_id: instanceId,
+      person_id: personId,
+      status: "MINE",
+      comment: null,
+      suggested_person_id: null,
+      answered_at: now,
+      answered_by: user?.email?.toLowerCase() ?? null,
+      reassigned: false,
+      resolved_at: now,
+    },
+    { onConflict: "paid_item_instance_id" }
+  );
+};

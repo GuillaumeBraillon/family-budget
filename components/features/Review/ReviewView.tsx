@@ -10,7 +10,7 @@ import { AdminReviewPanel } from "./components/AdminReviewPanel";
 import { VariableTransactionForm } from "../Operations/components/VariableTransactionForm";
 import type { ReviewAnswer } from "./components/ReviewAnswerForm";
 import { useAdminStatus } from "../../../contexts/AdminViewContext";
-import { getReviewerEntries, getReviewers } from "../../../services/operationReviews";
+import { getReviewerEntries, getReviewers, isAnsweredByReviewer } from "../../../services/operationReviews";
 import type { ActionResult } from "../../../hooks/budget/actionResult";
 import type { Account, AuthorizedUser, CategoryDef, OperationReview, PaidItemDetails, Person, Project, SavedLabel, VariableTransaction } from "../../../types";
 
@@ -26,6 +26,7 @@ interface ReviewViewProps {
   onCancel: (instanceId: string) => Promise<ActionResult<unknown>>;
   onReassign: (instanceId: string, personId: string) => Promise<ActionResult<unknown>>;
   onResolve: (instanceId: string) => Promise<ActionResult<unknown>>;
+  onConfirm: (instanceId: string, personId: string) => Promise<ActionResult<unknown>>;
   /** Formulaire d'opération (admin) */
   variableTransactions: VariableTransaction[];
   categories: CategoryDef[];
@@ -50,6 +51,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   onCancel,
   onReassign,
   onResolve,
+  onConfirm,
   variableTransactions,
   categories,
   savedLabels,
@@ -62,7 +64,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const reviewers = useMemo(() => getReviewers(authorizedUsers), [authorizedUsers]);
   const email = currentUserEmail?.toLowerCase();
   const myReviewer = reviewers.find((reviewer) => reviewer.email.toLowerCase() === email);
-  const myEntries = useMemo(() => (myReviewer ? getReviewerEntries(paidItems, operationReviews, myReviewer) : null), [myReviewer, paidItems, operationReviews]);
+  const myEntries = useMemo(() => {
+    if (!myReviewer) return null;
+    const { pending, answered } = getReviewerEntries(paidItems, operationReviews, myReviewer);
+    // Une opération confirmée par un admin (« C'est pour elle ») ne lui est plus présentée
+    return { pending, answered: answered.filter((entry) => !entry.review || isAnsweredByReviewer(entry.review, myReviewer)) };
+  }, [myReviewer, paidItems, operationReviews]);
 
   // Admin : personne suivie (la première par défaut, hors soi-même)
   const otherReviewers = reviewers.filter((reviewer) => reviewer !== myReviewer);
@@ -117,6 +124,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               onCancel={(id) => ok(onCancel(id))}
               onReassign={(id, personId) => ok(onReassign(id, personId))}
               onResolve={(id) => ok(onResolve(id))}
+              onConfirm={(id, personId) => ok(onConfirm(id, personId))}
               onOpen={(id) => setOpenedId(id)}
               canOpen={(id) => variableIds.has(id)}
             />

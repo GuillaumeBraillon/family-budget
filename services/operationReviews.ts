@@ -75,6 +75,13 @@ export const getReviewerEntries = (paidItems: Record<string, PaidItemDetails>, r
   return { pending: pending.sort(byDateDesc), answered: answered.sort(byAnswerDesc) };
 };
 
+/**
+ * Réponse donnée par la personne elle-même, et non confirmée par un admin à sa place (« C'est pour
+ * elle » depuis la vue admin). Seules les siennes sont modifiables dans sa vue.
+ */
+export const isAnsweredByReviewer = (review: OperationReview, reviewer: Pick<Reviewer, "email">): boolean =>
+  !review.answeredBy || review.answeredBy.toLowerCase() === reviewer.email.toLowerCase();
+
 /** Vue admin : réponses « Pas pour moi » à traiter, réponses récentes et opérations sans réponse */
 export const getAdminReviewSummary = (paidItems: Record<string, PaidItemDetails>, reviews: OperationReview[], reviewer: Reviewer, recentLimit = 30) => {
   const { pending, answered } = getReviewerEntries(paidItems, reviews, reviewer);
@@ -150,6 +157,14 @@ export const buildReviewStatusMap = (paidItems: Record<string, PaidItemDetails>,
 export const REVIEW_LINK_QUERY = "vue=a-valider";
 
 export const buildReviewLink = (origin: string): string => `${origin.replace(/\/+$/, "")}/?${REVIEW_LINK_QUERY}`;
+
+/** Message d'accompagnement du lien partagé (SMS, messagerie…) */
+export const buildReviewShareText = (pendingCount: number): string =>
+  pendingCount === 1
+    ? "Voilà la dernière opération à valider"
+    : pendingCount > 1
+      ? `Voilà les ${pendingCount} dernières opérations à valider`
+      : "Voilà les dernières opérations à valider";
 
 /** Lien `mailto:` prérempli pour prévenir la personne */
 export const buildReviewMailto = (reviewer: Reviewer, pendingCount: number, link: string): string => {
