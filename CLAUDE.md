@@ -18,7 +18,7 @@ Versions as installed on 2026-12-08 (`package.json` / `package-lock.json`).
 
 | Area         | What is used                                                                                                                                                                                                                                                                          |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UI           | React 19.3, react-dom 19.3, Tailwind CSS 3.4 (PostCSS 8.5 + Autoprefixer), lucide-react 0.575 icons, Inter self-hosted through @fontsource/inter (latin subset, imported in `index.tsx`)                                                                                              |
+| UI           | React 19.3, react-dom 19.3, Tailwind CSS 3.4 (PostCSS 8.5 + Autoprefixer), lucide-react 1.94 icons (former names such as `Loader2`, `Trash2`, `AlertCircle` are still exported as aliases), Inter self-hosted through @fontsource/inter (latin subset, imported in `index.tsx`)       |
 | Drag & drop  | @dnd-kit/core 6.3, @dnd-kit/sortable 10.0, @dnd-kit/utilities 3.2 (pointer + keyboard sensors)                                                                                                                                                                                        |
 | Dates        | date-fns 4.4 (lightly used; most date code is hand-written)                                                                                                                                                                                                                           |
 | Charts       | Hand-made Tailwind `div` bars, no chart library (`recharts` was removed in 2.17.0)                                                                                                                                                                                                    |
@@ -187,7 +187,7 @@ App.tsx → views receive data as props, actions as props or from BudgetActionsC
 - Do not reintroduce the tags system.
 - Do not commit `.env`, `supabase/.temp/` or `dist/`.
 - Do not push version tags by hand, and do not bump `package.json` without a matching CHANGELOG entry.
-- Do not run `npm audit fix --force` or major upgrades (Tailwind 4, TypeScript 7, lucide-react 1.x) as a side effect of another change.
+- Do not run `npm audit fix --force` or major upgrades (Tailwind 4, TypeScript 7) as a side effect of another change.
 
 ## Database changes
 
