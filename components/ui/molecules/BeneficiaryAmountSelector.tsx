@@ -88,7 +88,7 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
             return (
               <div
                 key={beneficiaryAmount.beneficiaryId}
-                className={`flex items-center gap-2.5 rounded-lg border bg-white px-2.5 py-2 ${person ? "border-slate-200" : "border-amber-200 bg-amber-50"}`}
+                className={`flex items-center gap-2.5 rounded-lg border px-2.5 py-2 ${person ? "border-slate-200 bg-white" : "border-amber-200 bg-amber-50"}`}
               >
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${

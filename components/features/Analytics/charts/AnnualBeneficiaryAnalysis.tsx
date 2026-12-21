@@ -199,7 +199,7 @@ export const AnnualBeneficiaryAnalysis: React.FC<AnnualBeneficiaryAnalysisProps>
   };
 
   return (
-    <Card className="border-slate-200 shadow-xs overflow-hidden">
+    <Card className="overflow-hidden">
       <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
         <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest flex items-center gap-2">
           <Scale size={16} className="text-indigo-600" /> Analyse Complète (Bénéficiaires)

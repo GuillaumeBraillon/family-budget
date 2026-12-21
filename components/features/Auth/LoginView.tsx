@@ -14,11 +14,11 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, loading, error })
       {/* Pas de <Card> ici : son ombre par défaut (shadow-xs) entrerait en conflit avec shadow-xl, et la
           classe gagnante dépend de l'ordre du CSS généré (inversé entre Tailwind 3 et 4). */}
       <div className="max-w-md w-full bg-white rounded-xl border border-slate-200 shadow-xl animate-in zoom-in duration-300">
-        <CardHeader className="text-center bg-indigo-50/50 border-b border-indigo-100">
+        <CardHeader className="text-center bg-indigo-50/50">
           <div className="bg-indigo-600 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-indigo-200">
             <WalletCards className="text-white" size={40} />
           </div>
-          <CardTitle className="text-3xl font-bold text-slate-900">Budget Familial</CardTitle>
+          <CardTitle>Budget Familial</CardTitle>
           <p className="text-sm text-slate-500 mt-2 px-6">Gérez vos finances communes en toute simplicité.</p>
         </CardHeader>
         <CardContent className="p-8 space-y-6">

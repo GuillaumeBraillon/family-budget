@@ -42,7 +42,10 @@ interface AdminReviewPanelProps {
 
 const CARD = "bg-white rounded-2xl border border-slate-200";
 const INPUT = "h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-hidden focus:ring-2 focus:ring-indigo-500";
-const ICON_BUTTON = "h-10 w-10 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 disabled:opacity-50 shrink-0";
+// Forme commune des boutons-icônes ; ICON_BUTTON y ajoute les couleurs neutres. Un bouton coloré part de
+// ICON_BUTTON_BASE : deux classes de couleur sur un même élément, la gagnante dépend de l'ordre du CSS.
+const ICON_BUTTON_BASE = "h-10 w-10 flex items-center justify-center rounded-xl disabled:opacity-50 shrink-0";
+const ICON_BUTTON = `${ICON_BUTTON_BASE} text-slate-500 hover:bg-slate-100`;
 
 /** Premier et dernier jour d'un mois `YYYY-MM` */
 const monthBounds = (monthKey: string) => {
@@ -303,7 +306,7 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
                     type="button"
                     disabled={busyId === entry.item.instanceId}
                     onClick={() => void runFor(entry.item.instanceId, () => onConfirm(entry.item.instanceId, reviewer.personId))}
-                    className={`${ICON_BUTTON} text-teal-700 hover:bg-teal-50`}
+                    className={`${ICON_BUTTON_BASE} text-teal-700 hover:bg-teal-50`}
                     aria-label={`« ${entry.item.label} » est bien pour ${reviewerName} : retirer de « À valider »`}
                     title={`C'est bien pour ${reviewerName} : retirer de « À valider »`}
                   >
@@ -372,7 +375,7 @@ export const AdminReviewPanel: React.FC<AdminReviewPanelProps> = ({
                   type="button"
                   disabled={busyId === item.instanceId}
                   onClick={() => void runFor(item.instanceId, () => onRequest([item.instanceId], reviewer.personId))}
-                  className={`${ICON_BUTTON} bg-sky-50 text-sky-800 hover:bg-sky-100`}
+                  className={`${ICON_BUTTON_BASE} bg-sky-50 text-sky-800 hover:bg-sky-100`}
                   aria-label={`Faire valider « ${item.label} » par ${reviewerName}`}
                   title="Faire valider"
                 >

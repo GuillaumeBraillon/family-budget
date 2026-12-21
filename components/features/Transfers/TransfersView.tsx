@@ -126,7 +126,7 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
   );
 
   return (
-    <SortableRow id={item.id} disabled={!isManualSort} className="border-0 bg-transparent">
+    <SortableRow id={item.id} disabled={!isManualSort} className="border-0">
       {content}
     </SortableRow>
   );

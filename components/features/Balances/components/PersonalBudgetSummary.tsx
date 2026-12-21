@@ -31,7 +31,7 @@ interface BudgetSubCardProps {
   totalBorderClass?: string;
 }
 
-const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50! shadow-xs hover:shadow-md transition-shadow flex flex-col justify-start";
+const subCardClass = "p-4 bg-slate-50! hover:shadow-md transition-shadow flex flex-col justify-start";
 const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-500 font-bold";
 
 const BudgetSubCard: React.FC<BudgetSubCardProps> = ({
@@ -74,10 +74,10 @@ export const PersonalBudgetSummary: React.FC<PersonalBudgetSummaryProps> = ({
   currentDate,
   onNavigateToOperations,
 }) => (
-  <Card className="rounded-3xl">
+  <Card>
     <CardHeader className="p-4 pb-0 border-b-0">
       <div className="flex items-center gap-1.5">
-        <CardTitle className="text-sm uppercase tracking-widest text-slate-500 font-bold">Budget personnel (Mensuel)</CardTitle>
+        <CardTitle className="text-sm uppercase tracking-widest">Budget personnel (Mensuel)</CardTitle>
         <MobileTooltip text="Vue d'ensemble du budget personnel : montant total, consommé, disponible." icon={<Info size={16} />} widthClass="w-72" />
       </div>
       <div className="space-y-3">

@@ -136,16 +136,16 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
   }
 
   return (
-    <Card className="rounded-3xl">
+    <Card>
       <CardHeader className="p-4 pb-2 border-b-0">
         <div className="flex items-center gap-1.5">
-          <CardTitle className="text-sm uppercase tracking-widest text-slate-500 font-bold">Budget Famille</CardTitle>
+          <CardTitle className="text-sm uppercase tracking-widest">Budget Famille</CardTitle>
           <MobileTooltip text={renderFamilySpentTooltip()} icon={<Info size={16} />} widthClass="w-72" />
           {isAdmin && <div className="ml-auto text-xs text-slate-500 font-medium">Admin only</div>}
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 pt-2 flex flex-col gap-5">
+      <CardContent className="pt-2 flex flex-col gap-5">
         {/* SECTION 1 : Budget variable famille */}
         <div className="flex flex-col gap-2">
           <div className={rowClass}>
@@ -169,7 +169,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
         </div>
       </CardContent>
 
-      <CardContent className="p-4 pt-4">
+      <CardContent className="pt-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           {/* Carte des dépenses variables famille (réel) */}
           <div className={subCardClass}>

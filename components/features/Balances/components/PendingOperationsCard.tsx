@@ -164,10 +164,10 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
   );
 
   return (
-    <Card className="rounded-3xl">
+    <Card>
       <CardHeader className="p-4 pb-0 border-b-0">
         <div className="flex items-center gap-1.5">
-          <CardTitle className="text-sm uppercase tracking-widest text-slate-500 font-bold">Opérations en attente</CardTitle>
+          <CardTitle className="text-sm uppercase tracking-widest">Opérations en attente</CardTitle>
           <MobileTooltip text={renderPendingTotalTooltip()} icon={<Info size={16} />} widthClass="w-72" />
           {isAdmin && <div className="ml-auto text-xs text-slate-500 font-medium">Admin only</div>}
         </div>
@@ -212,7 +212,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
         <BudgetProgressBar consumed={consumedForBar} budget={budgetForBar} />
       </CardHeader>
 
-      <CardContent className="p-4 pt-4">
+      <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className={subCardClass}>
             <div className="flex items-center gap-1.5 mb-2">

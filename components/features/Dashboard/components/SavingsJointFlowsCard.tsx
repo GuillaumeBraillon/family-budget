@@ -40,10 +40,10 @@ export const SavingsJointFlowsCard: React.FC<SavingsJointFlowsCardProps> = ({ su
   if (!hasFlows && summary.savingsBalanceTotal === 0) return null;
 
   return (
-    <Card className="rounded-3xl">
+    <Card>
       <CardHeader className="p-4 pb-2 border-b-0">
         <div className="flex items-center gap-1.5">
-          <CardTitle className="text-sm uppercase tracking-widest text-slate-500 font-bold">Flux Joint / Épargne</CardTitle>
+          <CardTitle className="text-sm uppercase tracking-widest">Flux Joint / Épargne</CardTitle>
           <MobileTooltip
             text="Vue d'ensemble des flux entre les comptes d'épargne et le compte joint. La barre est basée sur le montant épargné et montre la part utilisée, la part restante et un éventuel dépassement."
             icon={<Info size={16} />}
@@ -52,7 +52,7 @@ export const SavingsJointFlowsCard: React.FC<SavingsJointFlowsCardProps> = ({ su
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 pt-2 flex flex-col gap-5">
+      <CardContent className="pt-2 flex flex-col gap-5">
         {/* Section Utilisé */}
         <div className="flex flex-col gap-2">
           <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">{trendLabel}</span>

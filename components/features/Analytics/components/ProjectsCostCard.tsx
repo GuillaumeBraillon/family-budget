@@ -213,16 +213,16 @@ export const ProjectsCostCard: React.FC<ProjectsCostCardProps> = ({ projects, pa
   if (projectCosts.length === 0) return null;
 
   return (
-    <Card className="rounded-3xl">
-      <CardHeader className="p-4 pb-3 border-b border-slate-100">
+    <Card>
+      <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-sm font-bold text-slate-700 uppercase tracking-widest flex items-center gap-2">
+          <CardTitle className="text-sm uppercase tracking-widest flex items-center gap-2">
             <Briefcase size={16} className="text-indigo-500" /> Coût réel par projet
           </CardTitle>
           <ExportCsvButton onClick={handleExport} label="Export CSV" showLabel={false} />
         </div>
       </CardHeader>
-      <CardContent className="p-2 sm:p-4">
+      <CardContent>
         <div className="flex flex-col divide-y divide-slate-100">
           {projectCosts.map(({ project, total, expensesTotal, refundsTotal, operationsCount, firstDate, lastDate, byCategory }) => {
             const isExpanded = expandedProjectId === project.id;

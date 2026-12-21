@@ -9,7 +9,7 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ## [2.27.2] - 2026-12-21
 
-Complète la 2.27.1 : ces changements sont arrivés sur `main` après la création de sa release, avec le même numéro de version, et n'avaient donc pas de release GitHub.
+Complète la 2.27.1 : Tailwind 4 et la migration de référence sont arrivés sur `main` après la création de sa release, avec le même numéro de version, et n'avaient donc pas de release GitHub. S'y ajoutent la protection de `main` et le ménage des classes Tailwind sans effet.
 
 ### 📦 Dépendances
 
@@ -24,9 +24,20 @@ Complète la 2.27.1 : ces changements sont arrivés sur `main` après la créati
 
 - **Migration de référence** (audit P1-4) : `supabase/migrations/20261221120000_baseline.sql` crée tout le schéma public de la production (14 tables, contraintes, index, 57 policies, 15 fonctions, triggers, droits, commentaires) et le trigger `on_auth_user_login` sur `auth.users`. C'est un `pg_dump` (structure seule) d'une base PostgreSQL 17 locale alignée sur la production, remis en ordre de dépendance (sans `SET` de session) et avec des droits posés explicitement. Comparé objet par objet à la production, corps des fonctions compris : identique. Testé sur une base neuve qui imite un projet Supabase (RLS, soldes ajustés par les triggers, trigger de connexion). Les migrations seules reconstruisent désormais la base (`supabase db reset`).
 - Les onze migrations précédentes, dont la première était vide, sont déplacées dans `supabase/archive/migrations/`, que la CLI ne lit pas ; le code et la documentation les citent toujours par leur nom.
-- ⚠️ **Cette migration ne doit pas être exécutée sur la production**, qui a déjà ce schéma : son historique est mis à jour une fois avec `supabase migration repair --remote` (`--status reverted` pour les onze anciennes versions, puis `--status applied` pour `20261221120000`), avant tout `npm run supabase:push`. Le déploiement n'en dépend pas. Poussée par erreur, la migration échouerait au premier `CREATE TYPE` sans rien avoir modifié.
+- **Cette migration n'est pas exécutée sur la production**, qui a déjà ce schéma : son historique a été mis à jour le 2026-12-21 avec `supabase migration repair --remote` (onze anciennes versions retirées, `20261221120000` marquée comme appliquée). Rien à appliquer avant le déploiement ; `npm run supabase:push:dry` ne propose rien. Poussée par erreur, la migration échouerait au premier `CREATE TYPE` sans rien avoir modifié.
+
+### 🐛 Corrections
+
+Des styles qui dépendent d'un état ne s'affichaient jamais : une autre classe réglant la même propriété sur l'élément l'emportait dans le CSS généré (déjà le cas avec Tailwind 3).
+
+- Soldes : l'icône d'un compte joint est violette, comme son fond ; elle restait grise.
+- Soldes : la carte de synthèse des virements prend une teinte légère selon son état (ambre ou vert), comme sa bordure gauche ; son fond restait blanc.
+- Répartition par bénéficiaire : une ligne « Bénéficiaire inconnu » a un fond ambre, comme sa bordure ; il restait blanc.
+- À valider (administrateur) : le bouton « Faire valider » a ses couleurs bleu ciel (icône et survol) ; elles restaient grises.
 
 ### 🔧 Technique
+
+- **Classes Tailwind sans effet retirées** : 70 classes dans 18 fichiers, sans changement visible (écran de connexion identique au pixel près). Ce sont surtout des classes passées aux composants `Card`, `CardHeader`, `CardTitle` et `CardContent` que leurs classes par défaut écrasaient (`rounded-3xl`, `font-bold`, `text-slate-500`, `text-3xl`, `p-0`…), ou qui les répétaient (`border-slate-200`, `shadow-xs`, `border-b`, `p-4`). Les titres de ces cartes restent donc en demi-gras gris foncé et leurs coins en `rounded-xl` : c'est le rendu actuel, pas celui que ces classes visaient. Dans la vue « À valider », `ICON_BUTTON_BASE` donne la forme des boutons-icônes sans couleur, pour les boutons colorés.
 
 - **Dépôt : `main` protégée** (audit P1-1), par deux règles GitHub (rulesets). La première interdit à tous, administrateurs compris, de supprimer la branche ou de réécrire son historique (`push --force`). La seconde exige le check de la CI (« Format, types, lint, tests, build ») avant toute mise à jour ; les administrateurs peuvent passer outre, ce qui garde possible le push direct sur `main`. Le déploiement Vercel n'attend toujours pas la CI ; la release GitHub, elle, l'attend.
 

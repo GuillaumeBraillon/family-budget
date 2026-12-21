@@ -50,12 +50,12 @@ export const SimplifiedFamilyCard: React.FC<SimplifiedFamilyCardProps> = ({
   if (isAdmin) return null;
 
   return (
-    <Card className="rounded-3xl">
+    <Card>
       <CardHeader className="p-4 pb-2 border-b-0">
-        <CardTitle className="text-sm uppercase tracking-widest text-slate-500 font-bold">Suivi du mois</CardTitle>
+        <CardTitle className="text-sm uppercase tracking-widest">Suivi du mois</CardTitle>
       </CardHeader>
 
-      <CardContent className="p-4 pt-2 flex flex-col gap-5">
+      <CardContent className="pt-2 flex flex-col gap-5">
         {/* SECTION 1 : Budget variable famille */}
         {familyVariableBudgetTotalAmount > 0 && (
           <div className="flex flex-col gap-2">

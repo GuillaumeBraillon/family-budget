@@ -16,8 +16,9 @@ export const TransferSummaryCard: React.FC<TransferSummaryCardProps> = ({ transf
   return (
     <div className="mt-8">
       <Card
-        className={`border-l-4 shadow-md transition-all ${
-          hasNeedToPivot ? "border-l-indigo-600 bg-white" : hasReturnToLdds ? "border-l-amber-500 bg-amber-50/50" : "border-l-emerald-500 bg-emerald-50/50"
+        // bg-…! : le fond blanc de Card doit céder la place à la teinte de l'état
+        className={`border-l-4 transition-all ${
+          hasNeedToPivot ? "border-l-indigo-600" : hasReturnToLdds ? "border-l-amber-500 bg-amber-50/50!" : "border-l-emerald-500 bg-emerald-50/50!"
         }`}
       >
         <CardContent className="p-6 flex flex-col md:flex-row items-center justify-between gap-6">

@@ -325,10 +325,10 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
   };
 
   return (
-    <Card className="rounded-3xl">
-      <CardHeader className="p-4 pb-3 border-b border-slate-100 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+    <Card>
+      <CardHeader className="pb-3 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-col gap-1">
-          <CardTitle className="text-sm font-bold text-slate-700 uppercase tracking-widest">Analyse Matricielle Détaillée</CardTitle>
+          <CardTitle className="text-sm uppercase tracking-widest">Analyse Matricielle Détaillée</CardTitle>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -384,7 +384,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
         </div>
       </CardHeader>
 
-      <CardContent className="p-0 overflow-x-auto">
+      <CardContent className="overflow-x-auto">
         <table className="w-full text-xs text-left border-collapse">
           <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase tracking-wider sticky top-0 z-10">
             <tr>

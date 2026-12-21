@@ -33,12 +33,12 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
   if (!isAdmin) return null;
 
   return (
-    <Card className="rounded-3xl">
+    <Card>
       <CardHeader className="p-4 pb-0 border-b-0">
-        <CardTitle className="text-sm font-bold text-slate-700 uppercase tracking-widest flex items-center gap-2">Trésorerie Globale & Épargne</CardTitle>
+        <CardTitle className="text-sm uppercase tracking-widest flex items-center gap-2">Trésorerie Globale & Épargne</CardTitle>
       </CardHeader>
 
-      <CardContent className="p-0 overflow-x-auto">
+      <CardContent className="overflow-x-auto">
         <table className="w-full text-xs text-left">
           <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200 uppercase tracking-wider">
             <tr>
