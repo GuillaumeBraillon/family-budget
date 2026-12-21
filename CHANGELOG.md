@@ -7,20 +7,12 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
-## [2.27.1] - 2026-12-21
+## [2.27.2] - 2026-12-21
 
-### 🔒 Sécurité
-
-- **Vulnérabilités de l'outillage corrigées** (`npm audit fix`, sans `--force` ni mise à jour majeure) : `npm audit` passe de 10 alertes (9 modérées, 1 élevée) à 0. Les failles (déni de service par expression régulière ou par expansion) touchaient `minimatch`, `brace-expansion` et `semver`, utilisés seulement par le lint et le build : rien ne change dans l'application livrée.
+Complète la 2.27.1 : ces changements sont arrivés sur `main` après la création de sa release, avec le même numéro de version, et n'avaient donc pas de release GitHub.
 
 ### 📦 Dépendances
 
-- `eslint` 10.0 → 10.17, `typescript-eslint` 8.56 → 8.76, `semver` 6.3.1 → 6.3.2 (dépendance de Babel et d'`eslint-plugin-react`, mise à jour dans sa plage). Seul `package-lock.json` change ; les plages de `package.json` restent les mêmes.
-- **Tests : Vitest 5** (audit P3-17) : `vitest` et `@vitest/coverage-v8` 4.1 → 5.1, `@testing-library/jest-dom` 6 → 8 (qui exige Vitest 5). `tests/setupTests.ts` importe désormais `@testing-library/jest-dom/vitest`, seule entrée qui déclare les matchers DOM pour Vitest. Configuration inchangée ; les seuils de couverture par fichier sont toujours appliqués (vérifié avec un seuil impossible).
-- **Tests : jsdom 31** (audit P3-17) : `jsdom` 28 → 31, sans autre changement.
-- **Node ≥ 22.22.2 (ou ≥ 24.15) est désormais requis pour lancer les tests** (jsdom 31 ; Vitest 5 demande 22.12). La CI prend la dernière Node 22 ; le build seul fonctionne toujours dès Node 20.19.
-- **Build : Vite 8** (audit P3-17) : `vite` 7.3 → 8.4 (bundler Rolldown) et `@vitejs/plugin-react` 5.1 → 6.3. Dans `vite.config.ts`, `rollupOptions.output.manualChunks` (déprécié) devient `rolldownOptions.output.codeSplitting`, avec trois groupes à priorité décroissante (React, Supabase, dnd-kit). Sans ces priorités, Rolldown rangeait `react/jsx-runtime` dans le fichier de dnd-kit, qui se chargeait alors dès la première page. Le CSS est désormais minifié par Lightning CSS : 54,8 → 52,6 kB, mêmes règles, deux préfixes Firefox obsolètes en moins (`-moz-tab-size`, un `-moz-placeholder`) et des préfixes `-webkit-` en plus pour Safari (`backdrop-filter`, `text-decoration`). Vérifié sur le build : pas de script en ligne (CSP), écran de connexion affiché sans erreur, les six vues chargées à la demande s'importent sans erreur, chunk principal 152 → 148 kB.
-- **Icônes : lucide-react 1.x** (audit P3-17) : 0.575 → 1.94, sans changement de code. Les anciens noms utilisés (`Loader2`, `Trash2`, `AlertCircle`…) restent exportés comme alias, aucune icône utilisée n'est dépréciée, et le SVG produit garde les mêmes attributs (`aria-hidden`, taille, trait ; seules des classes `lucide-…` s'ajoutent). 14 des 91 icônes utilisées ont un dessin retouché par lucide, à peine visible (calendriers, carte bancaire, banque, étoile…).
 - **Styles : Tailwind CSS 4** (audit P3-17) : `tailwindcss` 3.4 → 4.3, migré avec `@tailwindcss/upgrade` puis vérifié à la main.
   - Configuration : `tailwind.config.js` et `postcss.config.js` disparaissent, `autoprefixer` et `postcss` aussi. Tailwind passe par le plugin `@tailwindcss/vite`. Le thème (police Inter) et la liste des dossiers où chercher les classes (les mêmes qu'avant : `components`, `hooks`, `App.tsx`, `index.tsx`, `index.html`) sont dans `src/index.css`.
   - Classes renommées dans 69 composants, à rendu égal : `rounded` → `rounded-sm`, `shadow-sm` → `shadow-xs`, `outline-none` → `outline-hidden`, `flex-shrink-0` → `shrink-0`, `bg-gradient-to-*` → `bg-linear-to-*`…
@@ -36,13 +28,38 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ### 🔧 Technique
 
+- **Dépôt : `main` protégée** (audit P1-1), par deux règles GitHub (rulesets). La première interdit à tous, administrateurs compris, de supprimer la branche ou de réécrire son historique (`push --force`). La seconde exige le check de la CI (« Format, types, lint, tests, build ») avant toute mise à jour ; les administrateurs peuvent passer outre, ce qui garde possible le push direct sur `main`. Le déploiement Vercel n'attend toujours pas la CI ; la release GitHub, elle, l'attend.
+
+### 📚 Documentation
+
+- Tailwind 4 : `CLAUDE.md`, `README.md` et `.github/copilot-instructions.md` suivent (version, configuration dans `src/index.css`, navigateurs requis), et `CLAUDE.md` ajoute deux règles : pas deux classes qui règlent la même propriété sur un élément, pas de marge ni de bordure propre sur les enfants de `space-y-*` / `divide-y`.
+- Migration de référence : `README.md` (liens vers les migrations archivées ; 14 tables, et non 13 ; avertissement périmé du 2026-12-08 sur `database_complete.sql` retiré), `CLAUDE.md`, notes de fin de `startup/database_complete.sql` et `supabase/archive/migrations/README.md`. Le point « Migration de base vide » sort de l'audit.
+- Audit : la protection de `main` est faite ; l'archivage des comptes et des personnes passe en veille (foyer de deux personnes, aucun compte à clôturer).
+
+## [2.27.1] - 2026-12-20
+
+### 🔒 Sécurité
+
+- **Vulnérabilités de l'outillage corrigées** (`npm audit fix`, sans `--force` ni mise à jour majeure) : `npm audit` passe de 10 alertes (9 modérées, 1 élevée) à 0. Les failles (déni de service par expression régulière ou par expansion) touchaient `minimatch`, `brace-expansion` et `semver`, utilisés seulement par le lint et le build : rien ne change dans l'application livrée.
+
+### 📦 Dépendances
+
+- `eslint` 10.0 → 10.17, `typescript-eslint` 8.56 → 8.76, `semver` 6.3.1 → 6.3.2 (dépendance de Babel et d'`eslint-plugin-react`, mise à jour dans sa plage). Seul `package-lock.json` change ; les plages de `package.json` restent les mêmes.
+- **Tests : Vitest 5** (audit P3-17) : `vitest` et `@vitest/coverage-v8` 4.1 → 5.1, `@testing-library/jest-dom` 6 → 8 (qui exige Vitest 5). `tests/setupTests.ts` importe désormais `@testing-library/jest-dom/vitest`, seule entrée qui déclare les matchers DOM pour Vitest. Configuration inchangée ; les seuils de couverture par fichier sont toujours appliqués (vérifié avec un seuil impossible).
+- **Tests : jsdom 31** (audit P3-17) : `jsdom` 28 → 31, sans autre changement.
+- **Node ≥ 22.22.2 (ou ≥ 24.15) est désormais requis pour lancer les tests** (jsdom 31 ; Vitest 5 demande 22.12). La CI prend la dernière Node 22 ; le build seul fonctionne toujours dès Node 20.19.
+- **Build : Vite 8** (audit P3-17) : `vite` 7.3 → 8.4 (bundler Rolldown) et `@vitejs/plugin-react` 5.1 → 6.3. Dans `vite.config.ts`, `rollupOptions.output.manualChunks` (déprécié) devient `rolldownOptions.output.codeSplitting`, avec trois groupes à priorité décroissante (React, Supabase, dnd-kit). Sans ces priorités, Rolldown rangeait `react/jsx-runtime` dans le fichier de dnd-kit, qui se chargeait alors dès la première page. Le CSS est désormais minifié par Lightning CSS : 54,8 → 52,6 kB, mêmes règles, deux préfixes Firefox obsolètes en moins (`-moz-tab-size`, un `-moz-placeholder`) et des préfixes `-webkit-` en plus pour Safari (`backdrop-filter`, `text-decoration`). Vérifié sur le build : pas de script en ligne (CSP), écran de connexion affiché sans erreur, les six vues chargées à la demande s'importent sans erreur, chunk principal 152 → 148 kB.
+- **Icônes : lucide-react 1.x** (audit P3-17) : 0.575 → 1.94, sans changement de code. Les anciens noms utilisés (`Loader2`, `Trash2`, `AlertCircle`…) restent exportés comme alias, aucune icône utilisée n'est dépréciée, et le SVG produit garde les mêmes attributs (`aria-hidden`, taille, trait ; seules des classes `lucide-…` s'ajoutent). 14 des 91 icônes utilisées ont un dessin retouché par lucide, à peine visible (calendriers, carte bancaire, banque, étoile…).
+
+### 🔧 Technique
+
 - **Actions de `useBudget` fournies par un contexte** (audit P3-4) : `App.tsx` les fournit une fois par `BudgetActionsProvider` (`contexts/BudgetActionsContext.tsx`), et `ConfigurationView` les lit avec `useBudgetActionsContext()`. Il passe de 35 à 12 props (données et onglet courant) ; ses écrans (personnes, comptes, catégories, règles, libellés, utilisateurs…) ne changent pas. Les actions étant stables, le contexte ne provoque aucun rendu supplémentaire. Aucun changement visible.
 - Nouveau test : `tests/budgetActionsContext.test.tsx` (lecture hors du fournisseur refusée, actions transmises telles quelles).
 
 ### 📚 Documentation
 
-- `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage, la sauvegarde des données et le prop drilling de `ConfigurationView` en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md`, `.github/copilot-instructions.md` et `startup/README.md` suivent (prérequis Node, Tailwind 4 et règle : pas deux classes qui règlent la même propriété sur un élément). `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
-- Migration de référence : `README.md` (liens vers les migrations archivées ; 14 tables, et non 13 ; avertissement périmé du 2026-12-08 sur `database_complete.sql` retiré), `CLAUDE.md`, notes de fin de `startup/database_complete.sql` et `supabase/archive/migrations/README.md`. Le point « Migration de base vide » sort de l'audit.
+- `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage, la sauvegarde des données et le prop drilling de `ConfigurationView` en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md`, `.github/copilot-instructions.md` et `startup/README.md` suivent (prérequis Node compris). `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
+- Aucune migration.
 
 ## [2.27.0] - 2026-12-20
 
