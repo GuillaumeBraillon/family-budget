@@ -19,7 +19,7 @@ export const TextInput: React.FC<TextInputProps> = ({ label, icon: Icon, error, 
         {Icon && <Icon size={12} />} {label}
       </label>
       <input
-        className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none text-sm transition-shadow disabled:bg-slate-100 disabled:text-slate-500"
+        className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-hidden text-sm transition-shadow disabled:bg-slate-100 disabled:text-slate-500"
         {...props}
         value={value}
         autoComplete="off"
@@ -72,7 +72,7 @@ export const SearchableTextInput: React.FC<SearchableTextInputProps> = ({ sugges
       </label>
       <div className="relative">
         <input
-          className="w-full p-2.5 pr-10 rounded-lg border border-slate-300 bg-slate-100 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none text-sm transition-all"
+          className="w-full p-2.5 pr-10 rounded-lg border border-slate-300 bg-slate-100 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-hidden text-sm transition-all"
           {...props}
           onFocus={() => setShowSuggestions(true)}
           autoComplete="off"
@@ -135,7 +135,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({ label, icon: Icon, err
         <input
           type="number"
           step="0.01"
-          className={`w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-sm focus:ring-2 outline-none transition-shadow ${focusRing}`}
+          className={`w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-sm focus:ring-2 outline-hidden transition-shadow ${focusRing}`}
           placeholder="0.00"
           {...props}
           value={value}
@@ -159,7 +159,7 @@ export const SelectInput: React.FC<SelectInputProps> = ({ label, icon: Icon, chi
         {Icon && <Icon size={12} />} {label}
       </label>
       <select
-        className={`w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 outline-none text-sm transition-shadow ${focusRing}`}
+        className={`w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 outline-hidden text-sm transition-shadow ${focusRing}`}
         {...props}
       >
         {children}

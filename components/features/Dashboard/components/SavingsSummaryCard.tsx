@@ -24,11 +24,11 @@ export const SavingsSummaryCard: React.FC<SavingsSummaryCardProps> = ({ accounts
         return (
           <div
             key={acc.id}
-            className="bg-white p-2 rounded-lg border border-slate-200 shadow-sm flex items-center justify-between group hover:border-indigo-200 transition-colors"
+            className="bg-white p-2 rounded-lg border border-slate-200 shadow-xs flex items-center justify-between group hover:border-indigo-200 transition-colors"
           >
             <div className="flex items-center gap-2 overflow-hidden">
               <div
-                className={`w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition-transform ${
+                className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform ${
                   isSavings ? "bg-emerald-50 text-emerald-600" : "bg-indigo-50 text-indigo-600"
                 }`}
               >

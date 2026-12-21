@@ -13,7 +13,7 @@ const MonthSelectorComponent: React.FC<MonthSelectorProps> = ({ year, onYearChan
 
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div className="flex items-center gap-2 bg-white rounded-lg p-1 border border-slate-200 shadow-sm">
+      <div className="flex items-center gap-2 bg-white rounded-lg p-1 border border-slate-200 shadow-xs">
         <button
           type="button"
           onClick={() => onYearChange(year - 1)}
@@ -26,7 +26,7 @@ const MonthSelectorComponent: React.FC<MonthSelectorProps> = ({ year, onYearChan
         <select
           value={year}
           onChange={(e) => onYearChange(Number(e.target.value))}
-          className="text-xs font-bold text-slate-900 px-2 bg-transparent outline-none cursor-pointer"
+          className="text-xs font-bold text-slate-900 px-2 bg-transparent outline-hidden cursor-pointer"
         >
           {years.map((y) => (
             <option key={y} value={y}>

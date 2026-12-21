@@ -37,7 +37,7 @@ interface ScopeSelectorProps {
  */
 export const ScopeSelector: React.FC<ScopeSelectorProps> = ({ scope, onScopeChange }) => {
   return (
-    <div className="bg-white border border-slate-200 p-1 rounded-xl flex items-center justify-center shadow-sm">
+    <div className="bg-white border border-slate-200 p-1 rounded-xl flex items-center justify-center shadow-xs">
       <button
         onClick={() => onScopeChange("MONTH")}
         className={`px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-2 transition-all ${

@@ -92,7 +92,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
   const budgetExample = calculateExample();
 
   return (
-    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all">
+    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs hover:shadow-md transition-all">
       <div className="flex items-center gap-3 mb-6">
         <div className="p-2 bg-indigo-100 rounded-lg">
           <CalendarClock size={20} className="text-indigo-600" />
@@ -137,7 +137,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
           {type === "FIXED_DAYS" && (
             <div className="space-y-3">
               <div className="flex items-start gap-2">
-                <Info size={16} className="text-indigo-500 mt-0.5 flex-shrink-0" />
+                <Info size={16} className="text-indigo-500 mt-0.5 shrink-0" />
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Découpe le mois en blocs de <strong>X jours</strong>, peu importe le jour de la semaine.
                   <br />
@@ -160,7 +160,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
                   max="31"
                   value={val}
                   onChange={(e) => handleValueChange(e.target.value)}
-                  className="w-full p-2.5 mt-1 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full p-2.5 mt-1 border border-slate-300 rounded-lg text-sm bg-white outline-hidden focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -169,7 +169,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
           {type === "CALENDAR_WEEKS" && (
             <div className="space-y-3">
               <div className="flex items-start gap-2">
-                <Info size={16} className="text-indigo-500 mt-0.5 flex-shrink-0" />
+                <Info size={16} className="text-indigo-500 mt-0.5 shrink-0" />
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Suit les semaines civiles du calendrier (Lundi au Dimanche). Idéal pour gérer vos courses hebdomadaires.
                 </p>
@@ -180,7 +180,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
                 <p className="text-[11px] text-emerald-600 mt-1">{budgetExample.detail}</p>
               </div>
               <div className="flex items-start gap-2 bg-amber-50 p-2 rounded-lg border border-amber-100 text-amber-800">
-                <AlertTriangle size={14} className="mt-0.5 flex-shrink-0" />
+                <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                 <p className="text-[11px] leading-tight">
                   <strong>Attention :</strong> La première et la dernière période du mois peuvent être incomplètes (ex: 2 jours si le mois commence un samedi),
                   ce qui réduira proportionnellement leur budget alloué.
@@ -192,7 +192,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
           {type === "CUSTOM_SPLIT" && (
             <div className="space-y-3">
               <div className="flex items-start gap-2">
-                <Info size={16} className="text-indigo-500 mt-0.5 flex-shrink-0" />
+                <Info size={16} className="text-indigo-500 mt-0.5 shrink-0" />
                 <p className="text-xs text-slate-600 leading-relaxed">
                   Divise le mois en <strong>X parties égales</strong> (autant que possible).
                   <br />
@@ -215,7 +215,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
                   max="10"
                   value={val}
                   onChange={(e) => handleValueChange(e.target.value)}
-                  className="w-full p-2.5 mt-1 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full p-2.5 mt-1 border border-slate-300 rounded-lg text-sm bg-white outline-hidden focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
             </div>
@@ -237,7 +237,7 @@ const PeriodOption: React.FC<{ active: boolean; onClick: () => void; icon: React
     type="button"
     onClick={onClick}
     className={`flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-all ${
-      active ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-sm" : "border-slate-100 bg-white text-slate-500 hover:border-slate-200"
+      active ? "border-indigo-600 bg-indigo-50 text-indigo-700 shadow-xs" : "border-slate-100 bg-white text-slate-500 hover:border-slate-200"
     }`}
   >
     {icon}

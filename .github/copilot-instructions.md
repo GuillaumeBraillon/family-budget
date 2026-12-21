@@ -5,7 +5,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 ## Objectif et périmètre
 
-- Stack: React 19, TypeScript strict, Vite 8, Tailwind 3.4, Supabase (PostgreSQL + Auth Google + RLS), Vitest.
+- Stack: React 19, TypeScript strict, Vite 8, Tailwind 4 (configuration dans `src/index.css`), Supabase (PostgreSQL + Auth Google + RLS), Vitest.
 - Prérequis: Node ≥ 22.22.2 ou ≥ 24.15 (jsdom 31 et Vitest 5 ; le build seul fonctionne dès Node 20.19), installation avec `npm install` (conflits de peer dependencies des plugins ESLint résolus par `overrides` dans `package.json`, plus de `--legacy-peer-deps` depuis 2.19.0).
 - Application mono-foyer : une seule base Supabase par foyer, réglages dans la ligne `app_settings` `id = 'global'`.
 - Version actuelle : voir `package.json` (synchronisée depuis `CHANGELOG.md`).

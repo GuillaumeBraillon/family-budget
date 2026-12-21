@@ -445,7 +445,7 @@ Les points encore ouverts de l'audit du 2026-12-08 (protection de `main`, archiv
 - **React 19** : Framework UI moderne avec Hooks
 - **TypeScript 5.9** : Typage strict pour robustesse maximale
 - **Vite 8** : Build tool ultra-rapide (~1s hot reload)
-- **Tailwind CSS 3.4** : Design system utilitaire (via PostCSS + Autoprefixer)
+- **Tailwind CSS 4** : Design system utilitaire (plugin `@tailwindcss/vite`, configuration dans `src/index.css` ; Safari 16.4+, Chrome 111+, Firefox 128+)
 - **Lucide React** : Bibliothèque d'icônes modernes
 - **DnD Kit** : Drag & drop (souris, tactile et clavier)
 - **date-fns** : Utilitaires de dates
@@ -475,7 +475,6 @@ Les vues autres que le tableau de bord sont chargées à la demande (`React.lazy
 - **ESLint** : Linter JavaScript/TypeScript, configuration flat native (typescript-eslint, React, React Hooks, jsx-a11y pour l'accessibilité), appliqué aussi aux tests
 - **Prettier** : Formatage du code
 - **Vitest** + **Testing Library 16** + **jsdom** : Tests unitaires et de hooks (Vitest réutilise la config Vite, l'alias `@/` fonctionne dans les tests)
-- **PostCSS** : Processeur CSS pour Tailwind
 - **CLI Supabase** : Vérification du projet lié et des migrations
 
 ### Gestion d'erreurs

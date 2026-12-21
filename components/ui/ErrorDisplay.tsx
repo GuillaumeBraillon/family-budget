@@ -30,18 +30,18 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, context, show
   const { titleId, dialogProps } = useDialog(true, onClose, "alertdialog");
 
   const containerClass = isModal
-    ? "fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200"
-    : "fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm";
+    ? "fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-200"
+    : "fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs";
 
   return (
     <div className={containerClass}>
       <div
         {...dialogProps}
-        className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200 focus:outline-none"
+        className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-in zoom-in-95 duration-200 focus:outline-hidden"
       >
         {/* Header */}
-        <div className="bg-gradient-to-br from-rose-50 to-orange-50 border-b border-rose-100 p-6 flex items-start gap-4">
-          <div className="bg-rose-100 w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0">
+        <div className="bg-linear-to-br from-rose-50 to-orange-50 border-b border-rose-100 p-6 flex items-start gap-4">
+          <div className="bg-rose-100 w-14 h-14 rounded-2xl flex items-center justify-center shrink-0">
             <AlertCircle size={28} className="text-rose-600" />
           </div>
           <div className="flex-1">
@@ -75,7 +75,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, context, show
           {/* Message d'erreur */}
           <div className="bg-rose-50 border border-rose-200 rounded-lg p-4 mb-4">
             <p className="text-sm font-semibold text-rose-900 mb-2">Message d'erreur</p>
-            <p className="text-sm text-rose-700 font-mono break-words">{error.message}</p>
+            <p className="text-sm text-rose-700 font-mono wrap-break-word">{error.message}</p>
           </div>
 
           {/* Stack trace pliable */}
@@ -90,7 +90,7 @@ export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ error, context, show
               </button>
               {showDetails && (
                 <div className="p-4 bg-slate-900 text-slate-100 text-xs font-mono overflow-x-auto max-h-64 overflow-y-auto">
-                  <pre className="whitespace-pre-wrap break-words">{error.stack}</pre>
+                  <pre className="whitespace-pre-wrap wrap-break-word">{error.stack}</pre>
                 </div>
               )}
             </div>

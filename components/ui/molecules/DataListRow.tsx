@@ -80,7 +80,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
       }
     >
       {/* STATUS INDICATOR */}
-      <div className="flex-shrink-0 w-5 sm:w-8 flex items-center justify-center">
+      <div className="shrink-0 w-5 sm:w-8 flex items-center justify-center">
         {isPending ? (
           <Clock size={16} className="text-amber-500 animate-pulse sm:w-[18px] sm:h-[18px]" />
         ) : (
@@ -91,7 +91,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
       {/* DATE / ICON BOX */}
       {date ? (
         <div
-          className={`flex-shrink-0 w-10 sm:w-12 text-center flex flex-col items-center justify-center rounded-lg py-1 sm:py-1.5 border ${
+          className={`shrink-0 w-10 sm:w-12 text-center flex flex-col items-center justify-center rounded-lg py-1 sm:py-1.5 border ${
             isPending ? "bg-amber-100 border-amber-200" : "bg-slate-50 border-slate-100"
           }`}
         >
@@ -99,7 +99,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
           <span className="text-[11px] text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5">{date.month}</span>
         </div>
       ) : icon ? (
-        <div className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded-lg border border-indigo-100">
+        <div className="shrink-0 w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded-lg border border-indigo-100">
           {React.isValidElement(icon) ? React.cloneElement(icon as React.ReactElement<{ size?: number }>, { size: 20 }) : icon}
         </div>
       ) : null}
@@ -109,7 +109,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
         <div className="flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1 flex-wrap">
           <span className="font-bold truncate text-slate-900 text-sm sm:text-base">{label}</span>
           {isRefundRow && (
-            <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+            <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-sm font-bold uppercase flex items-center gap-1">
               <RefreshCcw size={10} /> Remboursement
             </span>
           )}
@@ -122,7 +122,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
         </div>
         <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs text-slate-500 flex-wrap leading-tight">
           {(category || subCategory) && (
-            <span className="flex items-center gap-1 bg-white/60 px-1.5 py-0.5 rounded text-slate-600 border border-slate-200/50 truncate max-w-[110px] sm:max-w-none">
+            <span className="flex items-center gap-1 bg-white/60 px-1.5 py-0.5 rounded-sm text-slate-600 border border-slate-200/50 truncate max-w-[110px] sm:max-w-none">
               <TagIcon size={10} />
               <span className="sm:hidden">{subCategory || category}</span>
               <span className="hidden sm:inline">
@@ -137,7 +137,7 @@ export const DataListRow: React.FC<DataListRowProps> = ({
             </span>
           )}
           {(accountName || account) && (
-            <span className="flex items-center gap-1 text-slate-500 font-medium px-1.5 py-0.5 rounded whitespace-nowrap">
+            <span className="flex items-center gap-1 text-slate-500 font-medium px-1.5 py-0.5 rounded-sm whitespace-nowrap">
               <CreditCard size={10} /> {accountName || account}
             </span>
           )}

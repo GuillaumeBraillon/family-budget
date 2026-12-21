@@ -94,7 +94,7 @@ export const MobileTooltip: React.FC<MobileTooltipProps> = ({
       </button>
       {isOpen &&
         createPortal(
-          <div className="relative z-[9999]">
+          <div className="relative z-9999">
             <div
               role="presentation"
               className="fixed inset-0 cursor-default"

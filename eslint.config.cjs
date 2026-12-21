@@ -80,7 +80,7 @@ module.exports = [
     },
   },
 
-  // Fichiers de configuration à la racine (Vite, Vitest, Tailwind, PostCSS) : exécutés par Node
+  // Fichiers de configuration à la racine (Vite, Vitest) : exécutés par Node
   {
     files: ["*.config.{js,cjs,mjs,ts}"],
     languageOptions: { globals: { ...globals.node } },

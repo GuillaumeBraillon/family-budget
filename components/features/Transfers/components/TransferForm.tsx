@@ -202,7 +202,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
               form.isInterest ? "bg-emerald-50 border-emerald-200" : "bg-white border-transparent hover:border-slate-200"
             }`}
           >
-            <div className={`p-1 rounded ${form.isInterest ? "bg-emerald-200 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
+            <div className={`p-1 rounded-sm ${form.isInterest ? "bg-emerald-200 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
               <TrendingUp size={14} />
             </div>
             <div className="flex-1">
@@ -232,7 +232,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
           <button
             onClick={handleFormSubmit}
-            className="flex-1 text-white py-2 rounded-xl font-bold shadow-sm transition-colors flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700"
+            className="flex-1 text-white py-2 rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700"
           >
             <Save size={18} /> {editingTransfer ? "Mettre à jour" : "Exécuter le virement"}
           </button>

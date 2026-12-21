@@ -17,7 +17,7 @@ interface UserReviewSettingsProps {
   onSave: (email: string, personId: string | null, reviewSince: string | null) => Promise<ActionResult<unknown>>;
 }
 
-const INPUT_CLASS = "rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500";
+const INPUT_CLASS = "rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 outline-hidden focus:ring-2 focus:ring-indigo-500";
 
 export const UserReviewSettings: React.FC<UserReviewSettingsProps> = ({ user, people, takenPersonIds, onSave }) => {
   const [personId, setPersonId] = useState(user.personId ?? "");

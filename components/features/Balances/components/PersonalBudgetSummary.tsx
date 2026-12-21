@@ -31,7 +31,7 @@ interface BudgetSubCardProps {
   totalBorderClass?: string;
 }
 
-const subCardClass = "rounded-2xl p-4 border border-slate-200 !bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-start";
+const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50! shadow-xs hover:shadow-md transition-shadow flex flex-col justify-start";
 const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-500 font-bold";
 
 const BudgetSubCard: React.FC<BudgetSubCardProps> = ({

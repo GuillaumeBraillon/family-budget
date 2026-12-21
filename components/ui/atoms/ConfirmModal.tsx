@@ -20,7 +20,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, messa
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 animate-in fade-in duration-200"
       onClick={(e) => e.stopPropagation()}
     >
-      <div {...dialogProps} className="bg-white rounded-xl shadow-lg max-w-sm w-full overflow-hidden focus:outline-none">
+      <div {...dialogProps} className="bg-white rounded-xl shadow-lg max-w-sm w-full overflow-hidden focus:outline-hidden">
         <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 flex items-center gap-3 text-red-600">
           <AlertCircle size={24} aria-hidden="true" />
           <h3 id={titleId} className="font-semibold text-slate-900">
@@ -33,7 +33,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, messa
             <button onClick={onCancel} className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium hover:bg-slate-50 text-sm">
               Annuler
             </button>
-            <button onClick={onConfirm} className="px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 shadow-sm text-sm">
+            <button onClick={onConfirm} className="px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 shadow-xs text-sm">
               Supprimer
             </button>
           </div>

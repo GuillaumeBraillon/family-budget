@@ -298,7 +298,7 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
                     const val = e.target.checked;
                     setFormData((prev) => ({ ...prev, isExtra: val }));
                   }}
-                  className="h-4 w-4 text-indigo-600 rounded bg-white"
+                  className="h-4 w-4 text-indigo-600 rounded-sm bg-white"
                 />
                 <label htmlFor="extra" className="text-sm font-bold text-slate-800 cursor-pointer">
                   Dépense temporaire / Exceptionnelle
@@ -312,14 +312,14 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
                       <button
                         type="button"
                         onClick={() => setDurationMode("duration")}
-                        className={`px-2 py-1 rounded ${durationMode === "duration" ? "bg-indigo-100 text-indigo-700 font-medium" : "text-slate-500 hover:bg-slate-100"}`}
+                        className={`px-2 py-1 rounded-sm ${durationMode === "duration" ? "bg-indigo-100 text-indigo-700 font-medium" : "text-slate-500 hover:bg-slate-100"}`}
                       >
                         Par durée
                       </button>
                       <button
                         type="button"
                         onClick={() => setDurationMode("dates")}
-                        className={`px-2 py-1 rounded ${durationMode === "dates" ? "bg-indigo-100 text-indigo-700 font-medium" : "text-slate-500 hover:bg-slate-100"}`}
+                        className={`px-2 py-1 rounded-sm ${durationMode === "dates" ? "bg-indigo-100 text-indigo-700 font-medium" : "text-slate-500 hover:bg-slate-100"}`}
                       >
                         Par date de fin
                       </button>
@@ -338,7 +338,7 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
                             onChange={(e) => setDurationMonths(parseInt(e.target.value) || 1)}
                             className="w-full p-2 rounded-lg border border-slate-300 bg-white text-slate-900"
                           />
-                          <span className="text-xs text-slate-500 whitespace-nowrap bg-slate-100 px-2 py-2 rounded">Fin : {formData.endMonth || "?"}</span>
+                          <span className="text-xs text-slate-500 whitespace-nowrap bg-slate-100 px-2 py-2 rounded-sm">Fin : {formData.endMonth || "?"}</span>
                         </div>
                       </div>
                     ) : (
@@ -396,7 +396,7 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
               beneficiary={beneficiaryName}
               accountName={accountName}
               onClick={() => handleEdit(config)}
-              badge={config.isExtra ? <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">Temp</span> : null}
+              badge={config.isExtra ? <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-sm font-bold uppercase">Temp</span> : null}
             />
           );
         })}

@@ -26,7 +26,7 @@ export const ReviewStatusBadge: React.FC<ReviewStatusBadgeProps> = ({ status, pe
     .filter(Boolean)
     .join(" : ");
   return (
-    <span className={`text-[11px] px-1.5 py-0.5 rounded font-bold uppercase whitespace-nowrap ${badge.className}`} title={title}>
+    <span className={`text-[11px] px-1.5 py-0.5 rounded-sm font-bold uppercase whitespace-nowrap ${badge.className}`} title={title}>
       {badge.text}
     </span>
   );

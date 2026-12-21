@@ -129,7 +129,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
         <button
           type="button"
           onClick={toggleOpen}
-          className={`flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all shadow-sm whitespace-nowrap sm:h-auto sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs ${
+          className={`flex h-7 items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all shadow-xs whitespace-nowrap sm:h-auto sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs ${
             isActive ? activeBtnClass : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300"
           }`}
         >
@@ -142,7 +142,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
       {isOpen &&
         menuPos &&
         createPortal(
-          <div className="absolute z-[9999] top-0 left-0 w-full h-full">
+          <div className="absolute z-9999 top-0 left-0 w-full h-full">
             <div
               role="presentation"
               className="fixed inset-0 bg-transparent"
@@ -163,7 +163,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
               onClick={(e) => e.stopPropagation()}
             >
               {(headerContent || (!singleSelect && (onSelectAll || onClear))) && (
-                <div className="p-2 border-b border-slate-100 bg-slate-50/80 backdrop-blur-sm space-y-2 flex-shrink-0 z-10">
+                <div className="p-2 border-b border-slate-100 bg-slate-50/80 backdrop-blur-xs space-y-2 shrink-0 z-10">
                   {headerContent}
 
                   {!singleSelect && (onSelectAll || onClear) && (
@@ -174,7 +174,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                           return (
                             <button
                               onClick={allSelected ? () => onChange([]) : onSelectAll}
-                              className="flex-1 py-1.5 px-2 text-[11px] font-bold bg-white border border-slate-200 rounded text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-colors"
+                              className="flex-1 py-1.5 px-2 text-[11px] font-bold bg-white border border-slate-200 rounded-sm text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-colors"
                             >
                               {allSelected ? "Tout décocher" : "Tout cocher"}
                             </button>
@@ -183,7 +183,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                       {onClear && (
                         <button
                           onClick={onClear}
-                          className="flex-1 py-1.5 px-2 text-[11px] font-bold bg-white border border-slate-200 rounded text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors"
+                          className="flex-1 py-1.5 px-2 text-[11px] font-bold bg-white border border-slate-200 rounded-sm text-slate-600 hover:text-rose-600 hover:border-rose-200 transition-colors"
                         >
                           Effacer
                         </button>
@@ -209,7 +209,7 @@ export const FilterDropdown: React.FC<FilterDropdownProps> = ({
                       className={`relative flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer text-xs group transition-colors mb-0.5 ${rowBg}`}
                     >
                       <div className="flex items-center gap-2.5 overflow-hidden">
-                        <div className="flex-shrink-0">
+                        <div className="shrink-0">
                           {isSelected ? <CheckSquare size={16} className={activeTextClass} /> : <Square size={16} className="text-slate-500" />}
                         </div>
                         <span className={`truncate font-medium ${isSelected ? "text-slate-900" : "text-slate-600"}`}>{opt.label}</span>

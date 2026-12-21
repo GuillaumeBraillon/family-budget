@@ -63,7 +63,7 @@ export const ReviewRequestField: React.FC<ReviewRequestFieldProps> = ({ state, r
             }`}
           >
             <span
-              className={`flex h-3.5 w-3.5 items-center justify-center rounded border transition-all ${active ? "bg-sky-500 border-sky-500" : "border-slate-300"}`}
+              className={`flex h-3.5 w-3.5 items-center justify-center rounded-sm border transition-all ${active ? "bg-sky-500 border-sky-500" : "border-slate-300"}`}
             >
               {active && <Check size={9} className="text-white" strokeWidth={3} />}
             </span>

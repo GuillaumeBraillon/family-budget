@@ -36,7 +36,7 @@ export const VersionInfoCard: React.FC = () => {
 
   return (
     <>
-      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all">
+      <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs hover:shadow-md transition-all">
         <div className="flex items-center gap-3 mb-4">
           <div className="p-2 bg-indigo-100 rounded-lg">
             <Info size={20} className="text-indigo-600" />
@@ -52,7 +52,7 @@ export const VersionInfoCard: React.FC = () => {
           />
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-100">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-4 bg-linear-to-r from-indigo-50 to-purple-50 rounded-lg border border-indigo-100">
           {/* Version Badge */}
           <div className="flex items-center gap-3">
             <div className="text-4xl font-black text-indigo-600">v{packageJson.version}</div>
@@ -66,7 +66,7 @@ export const VersionInfoCard: React.FC = () => {
           <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
             <button
               onClick={() => setShowChangelog(true)}
-              className="px-4 py-2 bg-white border border-indigo-200 text-indigo-600 rounded-lg text-sm font-bold hover:bg-indigo-50 transition-all flex items-center justify-center gap-2 shadow-sm"
+              className="px-4 py-2 bg-white border border-indigo-200 text-indigo-600 rounded-lg text-sm font-bold hover:bg-indigo-50 transition-all flex items-center justify-center gap-2 shadow-xs"
             >
               <FileText size={16} />
               Quoi de neuf ?
@@ -75,7 +75,7 @@ export const VersionInfoCard: React.FC = () => {
               href="https://github.com/GuillaumeBraillon/family-budget/blob/main/CHANGELOG.md"
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2 bg-slate-700 text-white rounded-lg text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2 shadow-sm"
+              className="px-4 py-2 bg-slate-700 text-white rounded-lg text-sm font-bold hover:bg-slate-800 transition-all flex items-center justify-center gap-2 shadow-xs"
             >
               <ExternalLink size={16} />
               Changelog complet
@@ -87,7 +87,7 @@ export const VersionInfoCard: React.FC = () => {
       {/* Modale Changelog */}
       <Modal isOpen={showChangelog} onClose={() => setShowChangelog(false)} title={`Nouveautés v${packageJson.version}`}>
         <div className="prose prose-sm max-w-none">
-          <div className="bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-lg p-4 mb-4">
+          <div className="bg-linear-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-lg p-4 mb-4">
             <p className="text-sm text-indigo-900 font-medium mb-0">
               🎉 Merci d'utiliser <strong>Family Budget</strong> ! Découvrez les dernières améliorations de cette version.
             </p>
@@ -97,14 +97,14 @@ export const VersionInfoCard: React.FC = () => {
             {latestVersionNotes.split("\n").map((line, idx) => {
               if (line.startsWith("###")) {
                 return (
-                  <h4 key={idx} className="text-lg font-bold text-slate-900 mt-4 mb-2">
+                  <h4 key={idx} className="text-lg font-bold text-slate-900 mt-4">
                     {line.replace("###", "").trim()}
                   </h4>
                 );
               }
               if (line.startsWith("####")) {
                 return (
-                  <h5 key={idx} className="text-md font-bold text-indigo-700 mt-3 mb-1 flex items-center gap-2">
+                  <h5 key={idx} className="text-md font-bold text-indigo-700 mt-3 flex items-center gap-2">
                     {line.replace("####", "").trim()}
                   </h5>
                 );

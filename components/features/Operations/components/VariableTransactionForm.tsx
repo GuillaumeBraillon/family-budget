@@ -79,7 +79,7 @@ const FlagChip: React.FC<{
       }`}
       title={hint}
     >
-      <span className={`flex h-3.5 w-3.5 items-center justify-center rounded border transition-all ${active ? iconBoxTone : "border-slate-300"}`}>
+      <span className={`flex h-3.5 w-3.5 items-center justify-center rounded-sm border transition-all ${active ? iconBoxTone : "border-slate-300"}`}>
         {active && <Check size={9} className="text-white" strokeWidth={3} />}
       </span>
       {icon}
@@ -193,14 +193,14 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
       <button
         type="button"
         onClick={() => handleFormSubmit(true)}
-        className="flex-1 bg-amber-100 text-amber-700 border border-amber-200 py-2 rounded-xl font-bold shadow-sm transition-colors flex items-center justify-center gap-2 hover:bg-amber-200"
+        className="flex-1 bg-amber-100 text-amber-700 border border-amber-200 py-2 rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center gap-2 hover:bg-amber-200"
       >
         <Clock size={18} /> En attente
       </button>
       <button
         type="submit"
         form="variable-transaction-form"
-        className={`flex-1 text-white py-2 rounded-xl font-bold shadow-sm transition-colors flex items-center justify-center gap-2 ${
+        className={`flex-1 text-white py-2 rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center gap-2 ${
           form.isExpense ? "bg-indigo-600 hover:bg-indigo-700" : "bg-emerald-600 hover:bg-emerald-700"
         }`}
       >
@@ -233,7 +233,7 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
                   form.setIsRefund(false);
                 }}
                 className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-                  form.isExpense ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                  form.isExpense ? "bg-white text-indigo-600 shadow-xs" : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <TrendingDown size={13} /> Dépense
@@ -245,13 +245,13 @@ export const VariableTransactionForm: React.FC<VariableTransactionFormProps> = (
                   form.setIsRefund(false);
                 }}
                 className={`flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-all ${
-                  !form.isExpense ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                  !form.isExpense ? "bg-white text-emerald-600 shadow-xs" : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <TrendingUp size={13} /> Revenu
               </button>
             </div>
-            <div className="flex-[2] min-w-[200px] relative">
+            <div className="flex-2 min-w-[200px] relative">
               <SearchableTextInput
                 label="Libellé"
                 value={form.label}

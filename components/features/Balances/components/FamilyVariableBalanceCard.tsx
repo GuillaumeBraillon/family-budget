@@ -50,7 +50,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
   const baseBudgetPerPeriod = familyVariableMonthBudgetAmount / periodCount;
   // Report de la période précédente (dépassement)
   const previousPeriodOverrun = baseBudgetPerPeriod - familyVariableBudgetTotalAmount;
-  const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-start";
+  const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-start";
   const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-500 font-bold";
   const rowClass = "flex items-center justify-between text-[11px] gap-3";
   const amountClass = "font-black text-slate-600 whitespace-nowrap";
@@ -190,7 +190,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 filters={buildOperationsFilters({ flux: "INCOME", source: "VARIABLE", nature: "EXCLUDE", beneficiaryIds: familyBeneficiaryIds })}
                 onNavigate={onNavigateToOperations}
                 as="button"
-                className="text-sky-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
+                className="text-sky-700 bg-white border border-slate-200 rounded-sm px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
                 Remboursements : {Math.round(refundsAmount)} €
               </ClickableAmount>
@@ -199,7 +199,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 filters={buildOperationsFilters({ source: "VARIABLE", nature: "ONLY", beneficiaryIds: familyBeneficiaryIds })}
                 onNavigate={onNavigateToOperations}
                 as="button"
-                className="text-amber-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
+                className="text-amber-700 bg-white border border-slate-200 rounded-sm px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
                 Extra : {Math.round(invert(extraAmount))} €
               </ClickableAmount>
@@ -208,7 +208,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 filters={buildOperationsFilters({ source: "VARIABLE", beneficiaryIds: familyBeneficiaryIds })}
                 onNavigate={onNavigateToOperations}
                 as="button"
-                className="text-slate-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
+                className="text-slate-700 bg-white border border-slate-200 rounded-sm px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
                 Total réel : {Math.round(invert(totalAmount))} €
               </ClickableAmount>
@@ -227,7 +227,7 @@ export const FamilyVariableBalanceCard: React.FC<FamilyVariableBalanceCardProps>
                 filters={buildOperationsFilters({ source: "VARIABLE", status: "WAITING", beneficiaryIds: familyBeneficiaryIds })}
                 onNavigate={onNavigateToOperations}
                 as="button"
-                className="text-sky-700 bg-white border border-slate-200 rounded px-2 py-0.5 hover:bg-slate-100 transition-colors"
+                className="text-sky-700 bg-white border border-slate-200 rounded-sm px-2 py-0.5 hover:bg-slate-100 transition-colors"
               >
                 En attente : {Math.round(invert(waitingAmount))} €
               </ClickableAmount>

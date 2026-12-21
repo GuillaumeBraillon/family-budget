@@ -75,7 +75,7 @@ export const PersonalBudgetHistoryCard: React.FC<PersonalBudgetHistoryCardProps>
   };
 
   return (
-    <Card className="border-slate-200 shadow-sm overflow-hidden">
+    <Card className="border-slate-200 shadow-xs overflow-hidden">
       <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
         <div className="flex items-center gap-1.5">
           <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest flex items-center gap-2">

@@ -23,7 +23,7 @@ export const TransferSummaryCard: React.FC<TransferSummaryCardProps> = ({ transf
         <CardContent className="p-6 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex items-center gap-4">
             <div
-              className={`p-4 rounded-full shadow-sm ${
+              className={`p-4 rounded-full shadow-xs ${
                 hasNeedToPivot ? "bg-indigo-100 text-indigo-600" : hasReturnToLdds ? "bg-amber-100 text-amber-600" : "bg-emerald-100 text-emerald-600"
               }`}
             >
@@ -72,7 +72,7 @@ export const TransferSummaryCard: React.FC<TransferSummaryCardProps> = ({ transf
               <div className="text-xs font-bold text-slate-500 mt-1">Exact : {formatCurrency(exactLddsToPivot)}</div>
             )}
             {hasReturnToLdds && (
-              <p className="text-xs font-bold text-amber-700 mt-1 uppercase bg-amber-100 px-2 py-1 rounded inline-block">
+              <p className="text-xs font-bold text-amber-700 mt-1 uppercase bg-amber-100 px-2 py-1 rounded-sm inline-block">
                 Reversement LDDS : {Math.abs(roundedLddsToPivot)} €
               </p>
             )}

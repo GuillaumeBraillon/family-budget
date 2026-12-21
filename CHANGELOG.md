@@ -7,7 +7,7 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
-## [2.27.1] - 2026-12-20
+## [2.27.1] - 2026-12-21
 
 ### 🔒 Sécurité
 
@@ -21,6 +21,12 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 - **Node ≥ 22.22.2 (ou ≥ 24.15) est désormais requis pour lancer les tests** (jsdom 31 ; Vitest 5 demande 22.12). La CI prend la dernière Node 22 ; le build seul fonctionne toujours dès Node 20.19.
 - **Build : Vite 8** (audit P3-17) : `vite` 7.3 → 8.4 (bundler Rolldown) et `@vitejs/plugin-react` 5.1 → 6.3. Dans `vite.config.ts`, `rollupOptions.output.manualChunks` (déprécié) devient `rolldownOptions.output.codeSplitting`, avec trois groupes à priorité décroissante (React, Supabase, dnd-kit). Sans ces priorités, Rolldown rangeait `react/jsx-runtime` dans le fichier de dnd-kit, qui se chargeait alors dès la première page. Le CSS est désormais minifié par Lightning CSS : 54,8 → 52,6 kB, mêmes règles, deux préfixes Firefox obsolètes en moins (`-moz-tab-size`, un `-moz-placeholder`) et des préfixes `-webkit-` en plus pour Safari (`backdrop-filter`, `text-decoration`). Vérifié sur le build : pas de script en ligne (CSP), écran de connexion affiché sans erreur, les six vues chargées à la demande s'importent sans erreur, chunk principal 152 → 148 kB.
 - **Icônes : lucide-react 1.x** (audit P3-17) : 0.575 → 1.94, sans changement de code. Les anciens noms utilisés (`Loader2`, `Trash2`, `AlertCircle`…) restent exportés comme alias, aucune icône utilisée n'est dépréciée, et le SVG produit garde les mêmes attributs (`aria-hidden`, taille, trait ; seules des classes `lucide-…` s'ajoutent). 14 des 91 icônes utilisées ont un dessin retouché par lucide, à peine visible (calendriers, carte bancaire, banque, étoile…).
+- **Styles : Tailwind CSS 4** (audit P3-17) : `tailwindcss` 3.4 → 4.3, migré avec `@tailwindcss/upgrade` puis vérifié à la main.
+  - Configuration : `tailwind.config.js` et `postcss.config.js` disparaissent, `autoprefixer` et `postcss` aussi. Tailwind passe par le plugin `@tailwindcss/vite`. Le thème (police Inter) et la liste des dossiers où chercher les classes (les mêmes qu'avant : `components`, `hooks`, `App.tsx`, `index.tsx`, `index.html`) sont dans `src/index.css`.
+  - Classes renommées dans 69 composants, à rendu égal : `rounded` → `rounded-sm`, `shadow-sm` → `shadow-xs`, `outline-none` → `outline-hidden`, `flex-shrink-0` → `shrink-0`, `bg-gradient-to-*` → `bg-linear-to-*`…
+  - Rendu de Tailwind 3 conservé : couleur de bordure par défaut (gris clair) et curseur « main » sur les boutons remis dans `src/index.css`. Deux classes en conflit sur l'écran de connexion (ombre et marge de la carte), dont la gagnante s'inversait avec le nouvel ordre du CSS, sont tranchées. Trois espacements sous `space-y` (infobulle des soldes, notes de version, ajout de sous-catégorie) sont ajustés, et deux bordures `border-t-1`, sans effet en Tailwind 3 mais actives en Tailwind 4 (totaux des analyses annuelles), sont retirées. Vérification : aucun des 144 conflits de classes recensés dans le code ne change de gagnant, l'écran de connexion est identique en mobile et en bureau, et les six vues se chargent sans erreur.
+  - Écarts restants, minimes : nouvelle palette de couleurs (oklch, teintes un peu plus vives), effets de survol réservés aux appareils qui ont une souris, ligne sous chaque catégorie du tableau d'épargne par catégorie un peu plus foncée. CSS : 52,6 → 72,5 kB (9,6 → 12,7 kB compressé), le thème étant exposé en variables CSS.
+  - ⚠️ **Navigateurs requis : Safari 16.4+ (iOS 16.4+), Chrome 111+, Firefox 128+.** Sur un appareil plus ancien, la mise en page ne s'applique plus.
 
 ### 🔧 Technique
 
@@ -29,7 +35,7 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ### 📚 Documentation
 
-- `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage, la sauvegarde des données et le prop drilling de `ConfigurationView` en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md`, `.github/copilot-instructions.md` et `startup/README.md` suivent (prérequis Node compris). `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
+- `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage, la sauvegarde des données et le prop drilling de `ConfigurationView` en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md`, `.github/copilot-instructions.md` et `startup/README.md` suivent (prérequis Node, Tailwind 4 et règle : pas deux classes qui règlent la même propriété sur un élément). `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
 - Aucune migration.
 
 ## [2.27.0] - 2026-12-20

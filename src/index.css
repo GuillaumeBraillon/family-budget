@@ -1,6 +1,39 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/*
+  Tailwind CSS 4. Les classes ne sont cherchées que dans le code de l'interface, comme avec la
+  configuration `content` de Tailwind 3 (sinon Tailwind analyserait tout le dépôt, documentation
+  comprise, et générerait des classes inutiles).
+*/
+@import "tailwindcss" source(none);
+@source "../index.html";
+@source "../index.tsx";
+@source "../App.tsx";
+@source "../components";
+@source "../hooks";
+
+@theme {
+  --font-sans: Inter, sans-serif;
+}
+
+/*
+  Compatibilité avec le rendu de Tailwind 3 :
+  - la couleur de bordure par défaut est passée à `currentcolor` : on garde gray-200, sinon chaque
+    élément qui en dépend devrait recevoir une classe de couleur explicite ;
+  - les boutons n'ont plus `cursor: pointer` par défaut : on le remet.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 /* Styles globaux personnalisés */
 :root {

@@ -50,7 +50,7 @@ export const ReviewerPanel: React.FC<ReviewerPanelProps> = ({ reviewer, pending,
       {pending.length > 0 && (
         <ul className="space-y-3">
           {pending.map((entry) => (
-            <li key={entry.item.instanceId} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <li key={entry.item.instanceId} className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
               <ReviewItemSummary item={entry.item} accounts={accounts} assignedTo={otherBeneficiaries(entry, reviewer, people)} />
               <ReviewAnswerForm otherPeople={otherPeople} onSubmit={(...answer) => onAnswer(entry.item.instanceId, ...answer)} />
             </li>

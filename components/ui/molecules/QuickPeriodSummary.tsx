@@ -21,7 +21,7 @@ export const QuickPeriodSummary: React.FC<QuickPeriodSummaryProps> = ({ expenses
   const isPositive = netReal >= 0;
 
   return (
-    <div className="bg-gradient-to-r from-slate-900 to-indigo-900 text-white rounded-xl p-4 shadow-xl flex flex-col md:flex-row items-center md:items-stretch justify-between gap-4 md:gap-6 animate-in slide-in-from-top-2 duration-500 border border-white/10">
+    <div className="bg-linear-to-r from-slate-900 to-indigo-900 text-white rounded-xl p-4 shadow-xl flex flex-col md:flex-row items-center md:items-stretch justify-between gap-4 md:gap-6 animate-in slide-in-from-top-2 duration-500 border border-white/10">
       {/* SECTION DÉPENSES */}
       <div className="flex-1 flex flex-col md:flex-row md:items-center gap-3 w-full md:w-auto">
         <div className="flex items-center gap-2">
@@ -41,7 +41,7 @@ export const QuickPeriodSummary: React.FC<QuickPeriodSummaryProps> = ({ expenses
             <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-red-500/20 border border-red-500/50 rounded-md">
               <AlertCircle size={9} className="text-red-500 animate-pulse" />
               <span className="font-bold text-red-500 uppercase">Retards</span>
-              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded">{formatCurrency(expenses.delays, { decimals: 0 })}</span>
+              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded-sm">{formatCurrency(expenses.delays, { decimals: 0 })}</span>
             </div>
           )}
         </div>
@@ -68,7 +68,7 @@ export const QuickPeriodSummary: React.FC<QuickPeriodSummaryProps> = ({ expenses
             <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-red-500/20 border border-red-500/50 rounded-md">
               <AlertCircle size={9} className="text-red-500 animate-pulse" />
               <span className="font-bold text-red-500 uppercase">Retards</span>
-              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded">{formatCurrency(income.delays, { decimals: 0 })}</span>
+              <span className="font-black text-red-600 bg-red-500/40 px-1.5 py-0.5 rounded-sm">{formatCurrency(income.delays, { decimals: 0 })}</span>
             </div>
           )}
         </div>

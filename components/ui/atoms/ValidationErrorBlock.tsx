@@ -65,7 +65,7 @@ export const ValidationErrorBlock = forwardRef<HTMLDivElement, ValidationErrorBl
     <div
       ref={ref}
       tabIndex={-1}
-      className={`bg-rose-50 border border-rose-200 rounded-xl p-3 animate-in fade-in slide-in-from-top-2 duration-200 outline-none focus:ring-2 focus:ring-rose-300 ${className}`}
+      className={`bg-rose-50 border border-rose-200 rounded-xl p-3 animate-in fade-in slide-in-from-top-2 duration-200 outline-hidden focus:ring-2 focus:ring-rose-300 ${className}`}
     >
       <p className="text-xs font-bold text-rose-700 mb-1">⚠️ Champs manquants :</p>
       <ul className="text-xs text-rose-600 space-y-0.5 list-disc list-inside">

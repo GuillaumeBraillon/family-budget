@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onViewChange, onLog
   return (
     <>
       {/* HEADER DESKTOP & MOBILE TITLE */}
-      <header className="bg-white border-b sticky top-0 z-30 shadow-sm">
+      <header className="bg-white border-b sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center">
           {/* Raccourci souris vers le tableau de bord (au clavier : la navigation ci-dessous) */}
           <div role="presentation" className="flex items-center gap-2 cursor-pointer group" onClick={() => onViewChange("dashboard")}>
@@ -110,7 +110,7 @@ const NavBtn: React.FC<{ active: boolean; onClick: () => void; icon: React.React
     onClick={onClick}
     aria-current={active ? "page" : undefined}
     className={`px-3 lg:px-4 py-1.5 text-sm font-semibold rounded-lg transition-all flex items-center gap-2 whitespace-nowrap ${
-      active ? "bg-white text-indigo-600 shadow-sm" : "text-slate-600 hover:text-slate-900"
+      active ? "bg-white text-indigo-600 shadow-xs" : "text-slate-600 hover:text-slate-900"
     }`}
   >
     {icon}
@@ -128,7 +128,7 @@ const MobileNavBtn: React.FC<{ active: boolean; onClick: () => void; icon: React
   <button
     onClick={onClick}
     aria-current={active ? "page" : undefined}
-    className={`${compact ? "flex-1 min-w-0 max-w-[5.5rem] px-0.5" : "flex-1"} flex flex-col items-center justify-center gap-1 h-full transition-all active:scale-95 ${
+    className={`${compact ? "flex-1 min-w-0 max-w-22 px-0.5" : "flex-1"} flex flex-col items-center justify-center gap-1 h-full transition-all active:scale-95 ${
       active ? "text-indigo-600" : "text-slate-500 hover:text-slate-700"
     }`}
   >

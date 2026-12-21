@@ -163,7 +163,7 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
           {/* Option Compte Joint */}
           <div className="bg-slate-50 p-3 rounded-lg border border-slate-200">
             <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={isJoint} onChange={(e) => setIsJoint(e.target.checked)} className="h-4 w-4 text-indigo-600 rounded" />
+              <input type="checkbox" checked={isJoint} onChange={(e) => setIsJoint(e.target.checked)} className="h-4 w-4 text-indigo-600 rounded-sm" />
               <span className="text-sm font-bold text-slate-700">Compte Joint (Pivot)</span>
               <MobileTooltip text="Ce compte devient le point central : il reçoit l'argent du LDDS pour payer les charges et alimente les comptes persos si besoin." />
             </label>
@@ -191,7 +191,7 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
       </Modal>
 
       <DataList title="Vos Comptes" count={sortedAndFilteredAccounts.length} onAdd={handleAddClick} addButtonLabel="Ajouter un compte">
-        <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-sm mb-4">
+        <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-xs mb-4">
           <ListSorter
             options={sortOptions}
             currentSort={sortKey}
@@ -216,7 +216,7 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
                     beneficiary={owner}
                     onClick={() => handleEditClick(acc)}
                     badge={
-                      acc.isJoint ? <span className="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-bold uppercase">Joint</span> : null
+                      acc.isJoint ? <span className="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-sm font-bold uppercase">Joint</span> : null
                     }
                   />
                 </SortableRow>

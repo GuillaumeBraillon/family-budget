@@ -11,7 +11,7 @@ export const MonthNavigator: React.FC<MonthNavigatorProps> = ({ date, onPrev, on
   const monthLabel = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric" }).format(date);
 
   return (
-    <div className="flex items-center gap-0 bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+    <div className="flex items-center gap-0 bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
       <button onClick={onPrev} className="px-2 py-2 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors" aria-label="Mois précédent">
         <ChevronLeft size={16} />
       </button>

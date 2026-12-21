@@ -134,7 +134,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
 
   if (!isAdmin) return null;
 
-  const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between";
+  const subCardClass = "rounded-2xl p-4 border border-slate-200 bg-slate-50 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between";
   const sectionLabelClass = "text-xs uppercase tracking-widest text-slate-500 font-bold";
 
   const rowClass = "flex items-center justify-between text-[11px] gap-3";
@@ -216,7 +216,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className={subCardClass}>
             <div className="flex items-center gap-1.5 mb-2">
-              <div className="p-1.5 bg-slate-200 rounded text-slate-600">
+              <div className="p-1.5 bg-slate-200 rounded-sm text-slate-600">
                 <CalendarClock size={14} />
               </div>
               <div className={sectionLabelClass}>Récurrentes</div>
@@ -235,7 +235,7 @@ export const PendingOperationsCard: React.FC<PendingOperationsCardProps> = ({
 
           <div className={subCardClass}>
             <div className="flex items-center gap-1.5 mb-2">
-              <div className="p-1.5 bg-slate-200 rounded text-slate-600">
+              <div className="p-1.5 bg-slate-200 rounded-sm text-slate-600">
                 <ShoppingBag size={14} />
               </div>
               <div className={sectionLabelClass}>Variables</div>

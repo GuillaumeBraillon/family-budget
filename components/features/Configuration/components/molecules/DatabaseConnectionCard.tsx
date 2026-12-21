@@ -7,7 +7,7 @@ export const DatabaseConnectionCard: React.FC = () => {
   const { projectId, isFromEnv } = getSupabaseConfig();
 
   return (
-    <Card className="shadow-sm border-slate-200">
+    <Card className="shadow-xs border-slate-200">
       <CardHeader className="bg-slate-50/50 border-b border-slate-100 flex flex-row items-center justify-between">
         <CardTitle className="text-base flex items-center gap-2">
           <Database size={18} className="text-indigo-600" />

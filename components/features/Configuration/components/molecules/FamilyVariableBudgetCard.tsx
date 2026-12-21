@@ -12,7 +12,7 @@ export const FamilyVariableBudgetCard: React.FC<FamilyVariableBudgetCardProps> =
   const familyVariableBudget = settings.family_variable_budget || 0;
 
   return (
-    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-all">
+    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs hover:shadow-md transition-all">
       <div className="flex items-center gap-3 mb-4">
         <div className="p-2 bg-indigo-100 rounded-lg">
           <Home size={20} className="text-indigo-600" />
@@ -47,7 +47,7 @@ export const FamilyVariableBudgetCard: React.FC<FamilyVariableBudgetCardProps> =
                 onUpdateFamilyVariableBudget(value);
               }
             }}
-            className="w-full p-2.5 pr-8 border border-slate-300 rounded-lg text-sm bg-white outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full p-2.5 pr-8 border border-slate-300 rounded-lg text-sm bg-white outline-hidden focus:ring-2 focus:ring-indigo-500"
           />
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">€</span>
         </div>

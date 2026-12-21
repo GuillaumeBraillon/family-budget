@@ -33,7 +33,7 @@ interface BankCsvImportModalProps extends UseBankCsvImportParams {
 /** Séparateur entre catégorie et sous-catégorie dans la valeur d'une option */
 const CATEGORY_SEPARATOR = "\u001f";
 
-const SELECT_CLASS = "w-full p-2 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none text-sm";
+const SELECT_CLASS = "w-full p-2 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-hidden text-sm";
 
 const formatShortDate = (dateKey: string) => parseLocalDate(dateKey).toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit" });
 
@@ -160,7 +160,7 @@ const ImportRow: React.FC<ImportRowProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2 mt-0.5">
-            <span className={`text-[11px] font-bold uppercase px-1.5 py-0.5 rounded ${badge.className}`}>{badge.text}</span>
+            <span className={`text-[11px] font-bold uppercase px-1.5 py-0.5 rounded-sm ${badge.className}`}>{badge.text}</span>
             {description && <span className="text-xs text-slate-500 truncate">{description}</span>}
           </div>
           {isEditable && (
@@ -266,7 +266,7 @@ export const BankCsvImportModal: React.FC<BankCsvImportModalProps> = ({ onClose,
         type="button"
         onClick={() => void handleImport()}
         disabled={selectedCount === 0 || isImporting}
-        className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-bold shadow-sm transition-colors flex items-center justify-center gap-2 disabled:bg-indigo-300 disabled:cursor-not-allowed"
+        className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center gap-2 disabled:bg-indigo-300 disabled:cursor-not-allowed"
       >
         {isImporting ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <FileUp size={18} aria-hidden="true" />}
         {isImporting ? "Import en cours…" : `Importer ${selectedCount} opération${selectedCount > 1 ? "s" : ""}`}

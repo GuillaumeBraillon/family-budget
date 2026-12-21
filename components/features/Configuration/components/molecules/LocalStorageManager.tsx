@@ -15,7 +15,7 @@ export const LocalStorageManager: React.FC = () => {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+    <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
       <div className="flex items-start gap-3 mb-4">
         <div className="bg-slate-100 p-2 rounded-lg">
           <Database size={20} className="text-slate-600" />

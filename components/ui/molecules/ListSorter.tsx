@@ -42,7 +42,7 @@ export const ListSorter: React.FC<ListSorterProps> = ({ options, currentSort, cu
             onClick={() => handleClick(opt.key)}
             className={`h-7 px-2 py-1 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-all whitespace-nowrap border sm:h-auto sm:px-2.5 sm:py-1.5 sm:text-xs sm:gap-1.5 ${
               isActive
-                ? "bg-indigo-50 text-indigo-700 border-indigo-200 shadow-sm"
+                ? "bg-indigo-50 text-indigo-700 border-indigo-200 shadow-xs"
                 : "bg-white text-slate-500 hover:text-slate-700 border-slate-200 hover:border-slate-300"
             } ${isActive && !canToggleOrder ? "cursor-default" : "cursor-pointer"}`}
             title={isActive && !canToggleOrder ? "Ordre fixe en mode manuel" : ""}

@@ -160,7 +160,7 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
         filters={{ status: "REAL", nature: "EXCLUDE", accountIds, beneficiaryIds }}
         weekNumber={activeWeek}
         onNavigate={onNavigate}
-        className="flex justify-between gap-4 hover:bg-rose-50 px-1 -mx-1 rounded cursor-pointer"
+        className="flex justify-between gap-4 hover:bg-rose-50 px-1 -mx-1 rounded-sm cursor-pointer"
         title="Voir les opérations standards réelles"
       >
         <span className={tooltipLabelClass}>Opérations déjà enregistrées</span>
@@ -186,7 +186,7 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
           filters={{ status: "WAITING", nature: "ALL", accountIds, beneficiaryIds }}
           weekNumber={activeWeek}
           onNavigate={onNavigate}
-          className="flex justify-between gap-4 hover:bg-amber-50 px-1 -mx-1 rounded cursor-pointer"
+          className="flex justify-between gap-4 hover:bg-amber-50 px-1 -mx-1 rounded-sm cursor-pointer"
           title="Voir les opérations en attente du compte"
         >
           <span className={tooltipLabelClass}>Opérations en attente du compte</span>
@@ -204,7 +204,7 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
           filters={{ status: "WAITING", nature: "ALL", beneficiaryIds }}
           weekNumber={activeWeek}
           onNavigate={onNavigate}
-          className="flex justify-between gap-4 hover:bg-amber-50 px-1 -mx-1 rounded cursor-pointer"
+          className="flex justify-between gap-4 hover:bg-amber-50 px-1 -mx-1 rounded-sm cursor-pointer"
           title="Voir les opérations en attente"
         >
           <span className={tooltipLabelClass}>Opérations en attente</span>
@@ -216,7 +216,7 @@ const VarianceTooltipContent: React.FC<VarianceTooltipContentProps> = ({
           filters={{ status: "WAITING", nature: "ALL", beneficiaryIds }}
           weekNumber={activeWeek}
           onNavigate={onNavigate}
-          className="flex justify-between gap-4 hover:bg-amber-50 px-1 -mx-1 rounded cursor-pointer"
+          className="flex justify-between gap-4 hover:bg-amber-50 px-1 -mx-1 rounded-sm cursor-pointer"
           title="Voir les opérations en attente perso"
         >
           <span className={tooltipLabelClass}>Opérations en attente perso</span>
@@ -247,8 +247,8 @@ const VarianceBadge: React.FC<VarianceBadgeProps> = ({
 
   const isExcess = type === "EXCESS";
   const badgeClass = isExcess
-    ? "text-[11px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded uppercase tracking-wide font-bold"
-    : "text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded uppercase tracking-wide font-bold";
+    ? "text-[11px] bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded-sm uppercase tracking-wide font-bold"
+    : "text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-sm uppercase tracking-wide font-bold";
   const badgeLabel = isExcess ? `Excédent ${formatCurrency(amount, { sign: "always" })}` : `Déficit ${formatCurrency(-amount)}`;
   const ariaLabel = isExcess ? "Voir le détail du calcul de l'excédent" : "Voir le détail du calcul du déficit";
 
@@ -370,7 +370,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
   };
 
   return (
-    <Card className="overflow-hidden border-slate-200 shadow-sm flex flex-col">
+    <Card className="overflow-hidden border-slate-200 shadow-xs flex flex-col">
       {title && (
         <CardHeader className="bg-slate-50/50 border-b border-slate-100 py-2.5">
           <CardTitle className="text-sm font-bold text-slate-700 flex items-center gap-2">
@@ -389,7 +389,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                 <MobileTooltip
                   text={
                     <div className="space-y-1.5 text-[11px]">
-                      <p className="font-bold text-indigo-700 border-b border-slate-200 pb-1 mb-1">Deux types de solde :</p>
+                      <p className="font-bold text-indigo-700 border-b border-slate-200 pb-1">Deux types de solde :</p>
 
                       <div className="flex items-start gap-2">
                         <span className="text-slate-800 font-bold">Solde réel</span>
@@ -434,7 +434,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                         <div className="flex items-center gap-2">
                           <p className="font-bold text-slate-900 text-xs sm:text-sm">{row.name}</p>
                           {row.isJoint && (
-                            <span className="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded uppercase tracking-wide">PIVOT</span>
+                            <span className="text-[11px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded-sm uppercase tracking-wide">PIVOT</span>
                           )}
                           {!row.isJoint && (
                             <VarianceBadge
@@ -508,17 +508,17 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                             step="0.01"
                             value={tempBalance}
                             onChange={(e) => setTempBalance(e.target.value)}
-                            className="w-24 p-1 text-right text-xs border border-indigo-300 rounded bg-white text-slate-900 outline-none ring-2 ring-indigo-100 font-bold"
+                            className="w-24 p-1 text-right text-xs border border-indigo-300 rounded-sm bg-white text-slate-900 outline-hidden ring-2 ring-indigo-100 font-bold"
                             onKeyDown={(e) => e.key === "Enter" && saveEdit(row.id, e as React.KeyboardEvent<HTMLInputElement>, row.pendingAmount)}
                           />
                           <button
                             onClick={(e) => saveEdit(row.id, e, row.pendingAmount)}
-                            className="bg-emerald-100 text-emerald-600 p-1 rounded hover:bg-emerald-200"
+                            className="bg-emerald-100 text-emerald-600 p-1 rounded-sm hover:bg-emerald-200"
                             aria-label="Valider la modification"
                           >
                             <Check size={12} />
                           </button>
-                          <button onClick={(e) => cancelEdit(e)} className="bg-slate-100 text-slate-500 p-1 rounded hover:bg-slate-200" aria-label="Annuler">
+                          <button onClick={(e) => cancelEdit(e)} className="bg-slate-100 text-slate-500 p-1 rounded-sm hover:bg-slate-200" aria-label="Annuler">
                             <X size={12} />
                           </button>
                         </div>
@@ -555,7 +555,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                 filters={{ status: "REAL", nature: "EXCLUDE", accountIds: [row.id] }}
                                 weekNumber={activeWeek}
                                 onNavigate={onNavigateToPlanner}
-                                className="flex items-center gap-1 hover:bg-blue-50 px-1 py-0.5 rounded cursor-pointer"
+                                className="flex items-center gap-1 hover:bg-blue-50 px-1 py-0.5 rounded-sm cursor-pointer"
                                 title="Cliquer pour voir les opérations standards réelles"
                               >
                                 <div className="flex justify-between gap-4">
@@ -568,7 +568,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                 filters={{ status: "REAL", nature: "ONLY", accountIds: [row.id] }}
                                 weekNumber={activeWeek}
                                 onNavigate={onNavigateToPlanner}
-                                className="flex items-center gap-1 hover:bg-purple-50 px-1 py-0.5 rounded cursor-pointer"
+                                className="flex items-center gap-1 hover:bg-purple-50 px-1 py-0.5 rounded-sm cursor-pointer"
                                 title="Cliquer pour voir les opérations Extra réelles"
                               >
                                 <div className="flex justify-between gap-4">
@@ -581,7 +581,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                 filters={{ status: "REAL", nature: "ALL", accountIds: [row.id] }}
                                 weekNumber={activeWeek}
                                 onNavigate={onNavigateToPlanner}
-                                className="flex items-center gap-1 hover:bg-emerald-50 px-1 py-0.5 rounded cursor-pointer"
+                                className="flex items-center gap-1 hover:bg-emerald-50 px-1 py-0.5 rounded-sm cursor-pointer"
                                 title="Cliquer pour voir toutes les opérations réelles"
                               >
                                 <div className="flex justify-between gap-4 border-t border-slate-200 pt-1">
@@ -609,7 +609,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                   filters={{ status: "REAL", nature: "ALL", accountIds: [row.id] }}
                                   weekNumber={activeWeek}
                                   onNavigate={onNavigateToPlanner}
-                                  className="flex items-center gap-1 hover:bg-emerald-50 px-1 py-0.5 rounded cursor-pointer"
+                                  className="flex items-center gap-1 hover:bg-emerald-50 px-1 py-0.5 rounded-sm cursor-pointer"
                                   title="Cliquer pour voir les opérations réelles"
                                 >
                                   <div className="flex justify-between gap-4">
@@ -622,7 +622,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                   filters={{ status: "WAITING", nature: "ALL", accountIds: [row.id] }}
                                   weekNumber={activeWeek}
                                   onNavigate={onNavigateToPlanner}
-                                  className="flex items-center gap-1 hover:bg-amber-50 px-1 py-0.5 rounded cursor-pointer"
+                                  className="flex items-center gap-1 hover:bg-amber-50 px-1 py-0.5 rounded-sm cursor-pointer"
                                   title="Cliquer pour voir les opérations en attente"
                                 >
                                   <div className="flex justify-between gap-4">

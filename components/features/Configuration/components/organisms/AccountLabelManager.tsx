@@ -293,7 +293,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
                       isExtra ? "bg-amber-50 border-amber-200" : "bg-white border-slate-200 hover:border-slate-300"
                     }`}
                   >
-                    <div className={`p-1 rounded ${isExtra ? "bg-amber-200 text-amber-700" : "bg-slate-200 text-slate-500"}`}>
+                    <div className={`p-1 rounded-sm ${isExtra ? "bg-amber-200 text-amber-700" : "bg-slate-200 text-slate-500"}`}>
                       <Star size={14} fill={isExtra ? "currentColor" : "none"} />
                     </div>
                     <span className={`text-xs font-bold flex-1 ${isExtra ? "text-amber-800" : "text-slate-600"}`}>Hors Budget (Extra)</span>
@@ -306,7 +306,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
                         isRefund ? "bg-emerald-50 border-emerald-200" : "bg-white border-slate-200 hover:border-slate-300"
                       }`}
                     >
-                      <div className={`p-1 rounded ${isRefund ? "bg-emerald-200 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
+                      <div className={`p-1 rounded-sm ${isRefund ? "bg-emerald-200 text-emerald-700" : "bg-slate-200 text-slate-500"}`}>
                         <RefreshCcw size={14} />
                       </div>
                       <span className={`text-xs font-bold flex-1 ${isRefund ? "text-emerald-800" : "text-slate-600"}`}>Remboursement</span>
@@ -352,13 +352,13 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
       />
 
       {/* BARRE DE NAVIGATION HARMONISÉE */}
-      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 justify-between">
           <div className="flex bg-slate-100 rounded-lg overflow-x-auto">
             <button
               onClick={() => setCurrentTab(AccountType.CHECKING)}
               className={`h-[30px] flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-md transition-all whitespace-nowrap ${
-                currentTab === AccountType.CHECKING ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                currentTab === AccountType.CHECKING ? "bg-white text-indigo-600 shadow-xs" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <CreditCard size={14} /> Courant
@@ -366,7 +366,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
             <button
               onClick={() => setCurrentTab(AccountType.TRANSFER)}
               className={`h-[30px] flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-md transition-all whitespace-nowrap ${
-                currentTab === AccountType.TRANSFER ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                currentTab === AccountType.TRANSFER ? "bg-white text-indigo-600 shadow-xs" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <ArrowRightLeft size={14} /> Virements
@@ -374,7 +374,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
             <button
               onClick={() => setCurrentTab(AccountType.SAVINGS)}
               className={`h-[30px] flex items-center justify-center gap-2 px-4 text-sm font-medium rounded-md transition-all whitespace-nowrap ${
-                currentTab === AccountType.SAVINGS ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                currentTab === AccountType.SAVINGS ? "bg-white text-emerald-600 shadow-xs" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <PiggyBank size={14} /> Épargne
@@ -382,7 +382,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
           </div>
           <button
             onClick={handleAddClick}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1 rounded-lg text-sm font-semibold flex items-center transition-all shadow-sm active:scale-95"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-1 rounded-lg text-sm font-semibold flex items-center transition-all shadow-xs active:scale-95"
           >
             <Tag size={18} /> Nouveau
           </button>
@@ -397,13 +397,13 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
 
       {/* SOUS-MENU POUR LES COMPTES COURANTS UNIQUEMENT */}
       {currentTab === AccountType.CHECKING && (
-        <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm space-y-3 animate-in slide-in-from-top-2 duration-300">
+        <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs space-y-3 animate-in slide-in-from-top-2 duration-300">
           <div className="flex flex-wrap items-center gap-2 justify-between">
             <div className="flex bg-slate-50 rounded-lg border border-slate-200">
               <button
                 onClick={() => setIsExpenseMode(true)}
                 className={`h-[30px] px-4 text-xs font-bold rounded-md transition-all flex items-center justify-center gap-2 ${
-                  isExpenseMode ? "bg-white text-indigo-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                  isExpenseMode ? "bg-white text-indigo-600 shadow-xs" : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <TrendingDown size={14} /> Dépenses (Débits)
@@ -411,7 +411,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
               <button
                 onClick={() => setIsExpenseMode(false)}
                 className={`h-[30px] px-4 text-xs font-bold rounded-md transition-all flex items-center justify-center gap-2 ${
-                  !isExpenseMode ? "bg-white text-emerald-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                  !isExpenseMode ? "bg-white text-emerald-600 shadow-xs" : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 <TrendingUp size={14} /> Revenus (Crédits)
@@ -422,7 +422,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
               {isExpenseMode && onImportLabels && (
                 <button
                   onClick={() => runImport(onImportLabels, "Dépenses")}
-                  className="text-xs font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1.5 transition-colors bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-sm hover:border-indigo-200 active:scale-95"
+                  className="text-xs font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1.5 transition-colors bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-xs hover:border-indigo-200 active:scale-95"
                   title="Importer tous les nouveaux libellés depuis l'historique des dépenses"
                 >
                   <DownloadCloud size={14} /> Import (Tout)
@@ -431,7 +431,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
               {!isExpenseMode && onImportVirLabels && (
                 <button
                   onClick={() => runImport(onImportVirLabels, "Revenus")}
-                  className="text-xs font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1.5 transition-colors bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-sm hover:border-indigo-200 active:scale-95"
+                  className="text-xs font-medium text-slate-500 hover:text-indigo-600 flex items-center gap-1.5 transition-colors bg-white px-3 py-1 rounded-lg border border-slate-200 shadow-xs hover:border-indigo-200 active:scale-95"
                   title="Importer tous les nouveaux libellés depuis l'historique des revenus"
                 >
                   <DownloadCloud size={14} /> Import (Tout)
@@ -466,7 +466,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
           placeholder="Rechercher un libellé..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none bg-white shadow-sm"
+          className="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden bg-white shadow-xs"
         />
       </div>
 

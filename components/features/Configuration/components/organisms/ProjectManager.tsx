@@ -102,7 +102,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({ projects, onUpse
                 type="checkbox"
                 checked={isArchived}
                 onChange={(e) => setIsArchived(e.target.checked)}
-                className="h-5 w-5 text-indigo-600 rounded bg-white border-slate-300 focus:ring-indigo-500"
+                className="h-5 w-5 text-indigo-600 rounded-sm bg-white border-slate-300 focus:ring-indigo-500"
               />
               <div className="flex flex-col">
                 <span className="text-sm font-bold text-slate-700 flex items-center gap-2">
@@ -150,7 +150,7 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({ projects, onUpse
             label={p.name}
             category={p.isArchived ? "Archivé" : "Actif"}
             onClick={() => handleEditClick(p)}
-            badge={p.isArchived ? <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase">Archivé</span> : null}
+            badge={p.isArchived ? <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-sm font-bold uppercase">Archivé</span> : null}
           />
         ))}
       </DataList>

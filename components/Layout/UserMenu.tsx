@@ -41,7 +41,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ userEmail, onLogout, session
       {/* AVATAR MOBILE */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="md:hidden focus:outline-none"
+        className="md:hidden focus:outline-hidden"
         aria-label={`Menu utilisateur ${userName || userEmail?.split("@")[0] || ""}`}
       >
         {avatarUrl ? (
@@ -61,7 +61,7 @@ export const UserMenu: React.FC<UserMenuProps> = ({ userEmail, onLogout, session
       {/* INFO DESKTOP */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="hidden md:flex items-center gap-2 hover:bg-slate-50 rounded-lg px-2 py-1 transition-colors focus:outline-none group"
+        className="hidden md:flex items-center gap-2 hover:bg-slate-50 rounded-lg px-2 py-1 transition-colors focus:outline-hidden group"
         aria-label={`Menu utilisateur ${userName || userEmail?.split("@")[0] || ""}`}
       >
         {avatarUrl && (

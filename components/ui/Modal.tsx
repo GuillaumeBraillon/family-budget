@@ -30,7 +30,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div {...dialogProps} className={`bg-white rounded-xl shadow-lg w-full ${maxWidth} overflow-hidden flex flex-col max-h-[90vh] focus:outline-none`}>
+      <div {...dialogProps} className={`bg-white rounded-xl shadow-lg w-full ${maxWidth} overflow-hidden flex flex-col max-h-[90vh] focus:outline-hidden`}>
         <div className="px-3 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50">
           <h3 id={titleId} className="font-semibold text-slate-900">
             {title}

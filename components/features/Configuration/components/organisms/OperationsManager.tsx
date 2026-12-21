@@ -47,7 +47,7 @@ export const OperationsManager: React.FC<OperationsManagerProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex flex-wrap items-center gap-2 justify-between">
           <CategoryTypeSelector mode={mode} onChange={setMode} />
           <ListSorter

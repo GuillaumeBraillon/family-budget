@@ -83,10 +83,10 @@ export const AdvancedOptionsAccordion: React.FC<AdvancedOptionsAccordionProps> =
       <button
         type="button"
         onClick={() => onToggle(!isOpen)}
-        className="w-full px-4 py-3 bg-gradient-to-r from-slate-50 to-slate-100 hover:from-slate-100 hover:to-slate-200 transition-all flex items-center justify-between group"
+        className="w-full px-4 py-3 bg-linear-to-r from-slate-50 to-slate-100 hover:from-slate-100 hover:to-slate-200 transition-all flex items-center justify-between group"
       >
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 bg-white rounded-lg shadow-sm group-hover:shadow transition-shadow">
+          <div className="p-1.5 bg-white rounded-lg shadow-xs group-hover:shadow-sm transition-shadow">
             <Settings size={16} className="text-slate-600" />
           </div>
           <div className="flex items-center gap-2">

@@ -26,8 +26,8 @@ export const DataList: React.FC<DataListProps> = ({
   const { isAdmin } = useAdminStatus();
 
   return (
-    <div className={`bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col ${className}`}>
-      <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex flex-wrap gap-2 justify-between items-center flex-shrink-0">
+    <div className={`bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden flex flex-col ${className}`}>
+      <div className="px-6 py-4 border-b border-slate-100 bg-slate-50 flex flex-wrap gap-2 justify-between items-center shrink-0">
         <h2 className="font-semibold text-slate-900 flex items-center gap-2">
           {title}
           {count !== undefined && <span className="text-xs font-normal text-slate-500 bg-white border border-slate-200 px-2 py-0.5 rounded-full">{count}</span>}
@@ -37,7 +37,7 @@ export const DataList: React.FC<DataListProps> = ({
           {onAdd && isAdmin && (
             <button
               onClick={onAdd}
-              className="flex items-center gap-2 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 transition-colors shadow-sm"
+              className="flex items-center gap-2 bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-indigo-700 transition-colors shadow-xs"
             >
               <Plus size={14} /> {addButtonLabel}
             </button>

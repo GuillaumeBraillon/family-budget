@@ -26,7 +26,7 @@ export const ReviewItemSummary: React.FC<ReviewItemSummaryProps> = ({ item, acco
   return (
     <div className="min-w-0">
       <div className="flex items-start gap-3">
-        <span className="flex-1 min-w-0 font-semibold text-slate-900 leading-snug break-words">{item.label}</span>
+        <span className="flex-1 min-w-0 font-semibold text-slate-900 leading-snug wrap-break-word">{item.label}</span>
         <span className={`font-bold tabular-nums shrink-0 ${isIncome ? "text-emerald-600" : "text-slate-900"}`}>
           {formatCurrency(isIncome ? item.amount : -item.amount, { sign: isIncome ? "always" : "auto" })}
         </span>

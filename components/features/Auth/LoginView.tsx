@@ -1,6 +1,6 @@
 import React from "react";
 import { WalletCards, ShieldCheck, ArrowRight } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "../../ui/Card";
+import { CardContent, CardHeader, CardTitle } from "../../ui/Card";
 
 interface LoginViewProps {
   onLogin: () => void;
@@ -11,8 +11,10 @@ interface LoginViewProps {
 export const LoginView: React.FC<LoginViewProps> = ({ onLogin, loading, error }) => {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <Card className="max-w-md w-full shadow-xl border-indigo-100 animate-in zoom-in duration-300">
-        <CardHeader className="text-center bg-indigo-50/50 py-10 border-b border-indigo-100">
+      {/* Pas de <Card> ici : son ombre par défaut (shadow-xs) entrerait en conflit avec shadow-xl, et la
+          classe gagnante dépend de l'ordre du CSS généré (inversé entre Tailwind 3 et 4). */}
+      <div className="max-w-md w-full bg-white rounded-xl border border-slate-200 shadow-xl animate-in zoom-in duration-300">
+        <CardHeader className="text-center bg-indigo-50/50 border-b border-indigo-100">
           <div className="bg-indigo-600 w-20 h-20 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-lg shadow-indigo-200">
             <WalletCards className="text-white" size={40} />
           </div>
@@ -68,7 +70,7 @@ export const LoginView: React.FC<LoginViewProps> = ({ onLogin, loading, error })
             )}
           </button>
         </CardContent>
-      </Card>
+      </div>
     </div>
   );
 };

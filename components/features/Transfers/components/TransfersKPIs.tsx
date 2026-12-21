@@ -15,7 +15,7 @@ export const TransfersKPIs: React.FC<TransfersKPIsProps> = ({ stats }) => {
   const isPositive = netSavings >= 0;
 
   return (
-    <div className="bg-gradient-to-r from-slate-900 to-indigo-900 text-white rounded-2xl p-5 shadow-xl flex flex-col md:flex-row items-stretch justify-between gap-6 animate-in slide-in-from-top-2 duration-500 border border-white/10">
+    <div className="bg-linear-to-r from-slate-900 to-indigo-900 text-white rounded-2xl p-5 shadow-xl flex flex-col md:flex-row items-stretch justify-between gap-6 animate-in slide-in-from-top-2 duration-500 border border-white/10">
       {/* 1. ÉPARGNE CONSTITUÉE */}
       <div className="flex-1 flex flex-col justify-between">
         <div className="flex items-center gap-2 mb-2">

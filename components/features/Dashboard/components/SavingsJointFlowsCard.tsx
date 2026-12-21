@@ -79,15 +79,15 @@ export const SavingsJointFlowsCard: React.FC<SavingsJointFlowsCardProps> = ({ su
 
         {/* Trois pills de valeurs */}
         <div className="grid grid-cols-3 gap-1.5">
-          <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center gap-1">
+          <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-xs hover:shadow-md transition-shadow flex flex-col items-center gap-1">
             <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Épargné</span>
             <span className="text-sm font-black text-emerald-700">{Math.round(summary.savedAmount)} €</span>
           </div>
-          <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center gap-1">
+          <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-xs hover:shadow-md transition-shadow flex flex-col items-center gap-1">
             <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Utilisé</span>
             <span className="text-sm font-black text-rose-700">{Math.round(summary.usedAmount)} €</span>
           </div>
-          <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-sm hover:shadow-md transition-shadow flex flex-col items-center gap-1">
+          <div className="rounded-2xl p-3 border border-slate-200 bg-slate-50 shadow-xs hover:shadow-md transition-shadow flex flex-col items-center gap-1">
             <span className="text-xs uppercase tracking-widest text-slate-500 font-bold">Reste</span>
             <span className={`text-sm font-black ${netSavingsAmount >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{Math.round(netSavingsAmount)} €</span>
           </div>

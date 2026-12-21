@@ -176,7 +176,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
   };
 
   return (
-    <Card className="border-slate-200 shadow-sm overflow-hidden">
+    <Card className="border-slate-200 shadow-xs overflow-hidden">
       <div className="flex items-center justify-between p-4 border-b border-slate-100 bg-slate-50/50">
         <h3 className="text-sm font-bold text-slate-700 uppercase tracking-widest flex items-center gap-2">
           <Scale size={16} className="text-indigo-600" /> Analyse Complète (Réel)
@@ -229,14 +229,14 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                 <React.Fragment key={month.monthIndex}>
                   {/* LIGNE 0 : SALAIRES (Mensuel - Cumul uniquement) */}
                   <tr className="group bg-blue-50/40 hover:bg-blue-50/60 transition-colors border-t-2 border-slate-400">
-                    <td rowSpan={10} className="px-4 py-3 align-top bg-gradient-to-r from-slate-50 to-white border-r-2 border-slate-200">
+                    <td rowSpan={10} className="px-4 py-3 align-top bg-linear-to-r from-slate-50 to-white border-r-2 border-slate-200">
                       <div className="flex flex-col sticky left-0">
                         <span className="font-bold text-slate-900 capitalize text-sm">{month.monthName}</span>
                         <span className="text-[11px] text-slate-500 font-medium">{year}</span>
                       </div>
                     </td>
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-blue-700 font-bold text-[11px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-blue-700 font-bold text-[11px] w-full">
                         <Briefcase size={10} /> Salaires
                       </span>
                     </td>
@@ -275,7 +275,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 1 : REVENUS RÉCURRENTS */}
                   <tr className="group bg-emerald-50/40 hover:bg-emerald-50/60 transition-colors">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-medium text-[11px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-emerald-700 font-medium text-[11px] w-full">
                         <CalendarClock size={10} /> Rev. Récurrents
                       </span>
                     </td>
@@ -300,7 +300,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 2 : REVENUS VARIABLES */}
                   <tr className="group bg-emerald-50/30 hover:bg-emerald-50/50 transition-colors">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-medium text-[11px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-emerald-700 font-medium text-[11px] w-full">
                         <ShoppingBag size={10} /> Rev. Variables
                       </span>
                     </td>
@@ -325,7 +325,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 3 : TOTAL REVENUS */}
                   <tr className="group bg-emerald-100/50 hover:bg-emerald-100/70 transition-colors border-t-2 border-b-2 border-emerald-300">
                     <td className="px-3 py-2 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-emerald-700 font-bold text-[11px] w-full uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-emerald-700 font-bold text-[11px] w-full uppercase tracking-wide">
                         <ArrowUpRight size={10} /> Total Revenus
                       </span>
                     </td>
@@ -347,7 +347,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 4 : DÉPENSES RÉCURRENTES */}
                   <tr className="group bg-slate-100/60 hover:bg-slate-100/80 transition-colors border-t-2 border-slate-400">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-slate-700 font-medium text-[11px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-slate-700 font-medium text-[11px] w-full">
                         <CalendarClock size={10} /> Dép. Récurrentes
                       </span>
                     </td>
@@ -370,7 +370,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 5A : DÉPENSES VARIABLES STANDARD */}
                   <tr className="group bg-indigo-50/40 hover:bg-indigo-50/60 transition-colors border-t border-slate-300">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-indigo-600 font-bold text-[11px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-indigo-600 font-bold text-[11px] w-full">
                         <ShoppingBag size={10} /> Dép. Var. Standard
                       </span>
                     </td>
@@ -396,7 +396,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 5B : DÉPENSES VARIABLES EXTRA */}
                   <tr className="group bg-amber-50/40 hover:bg-amber-50/60 transition-colors">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-amber-700 font-bold text-[11px] w-full">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-amber-700 font-bold text-[11px] w-full">
                         <ShoppingBag size={10} /> Dép. Var. Extra
                       </span>
                     </td>
@@ -420,9 +420,9 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   </tr>
 
                   {/* LIGNE 5C : TOTAL DÉPENSES VARIABLES */}
-                  <tr className="group bg-indigo-100/50 hover:bg-indigo-100/70 transition-colors border-t-1 border-b-1 border-indigo-300">
+                  <tr className="group bg-indigo-100/50 hover:bg-indigo-100/70 transition-colors">
                     <td className="px-3 py-1.5 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-indigo-700 font-bold text-[11px] w-full uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-indigo-700 font-bold text-[11px] w-full uppercase tracking-wide">
                         <ShoppingBag size={10} /> Total Variables
                       </span>
                     </td>
@@ -445,7 +445,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                   {/* LIGNE 6 : TOTAL DÉPENSES */}
                   <tr className="group bg-rose-100/50 hover:bg-rose-100/70 transition-colors border-t-2 border-b-2 border-rose-300">
                     <td className="px-3 py-2 border-r border-slate-50">
-                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-rose-700 font-bold text-[11px] w-full uppercase tracking-wide">
+                      <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-rose-700 font-bold text-[11px] w-full uppercase tracking-wide">
                         <ArrowDownLeft size={10} /> Total Dépenses
                       </span>
                     </td>

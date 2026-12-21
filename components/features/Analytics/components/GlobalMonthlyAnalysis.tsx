@@ -106,7 +106,7 @@ export const GlobalMonthlyAnalysis: React.FC<GlobalMonthlyAnalysisProps> = ({ da
                   <td className="px-3 py-3 text-right">
                     {m.savingsRate !== 0 ? (
                       <span
-                        className={`px-2 py-1 rounded text-[11px] font-bold ${m.savingsRate > 0 ? "bg-indigo-100 text-indigo-700" : "bg-rose-100 text-rose-700"}`}
+                        className={`px-2 py-1 rounded-sm text-[11px] font-bold ${m.savingsRate > 0 ? "bg-indigo-100 text-indigo-700" : "bg-rose-100 text-rose-700"}`}
                       >
                         {m.savingsRate.toFixed(0)}%
                       </span>

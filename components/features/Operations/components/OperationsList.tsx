@@ -82,7 +82,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
           onClick={onImport}
           aria-label="Importer un relevé CSV"
           title="Importer un relevé CSV"
-          className="flex items-center gap-2 bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-sm"
+          className="flex items-center gap-2 bg-white border border-slate-200 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-slate-50 hover:text-indigo-600 transition-colors shadow-xs"
         >
           <FileUp size={14} aria-hidden="true" />
           <span className="hidden sm:inline">Import CSV</span>
@@ -171,23 +171,25 @@ export const OperationsList: React.FC<OperationsListProps> = ({
         badge={
           <div className="flex flex-wrap gap-1 items-center">
             {isVariable ? (
-              <span className="text-[11px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+              <span className="text-[11px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded-sm font-bold uppercase flex items-center gap-1">
                 <ShoppingBag size={10} /> Variable
               </span>
             ) : (
-              <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+              <span className="text-[11px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded-sm font-bold uppercase flex items-center gap-1">
                 <CalendarClock size={10} /> Récurrent
               </span>
             )}
-            {isRecurringNotPaid(item) && <span className="text-[11px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-bold uppercase">Non payée</span>}
+            {isRecurringNotPaid(item) && (
+              <span className="text-[11px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded-sm font-bold uppercase">Non payée</span>
+            )}
             {item.isSalary && (
-              <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1">
+              <span className="text-[11px] bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded-sm font-bold uppercase flex items-center gap-1">
                 <Briefcase size={10} /> Salaire
               </span>
             )}
             {item.projectId && (
               <span
-                className="text-[11px] bg-fuchsia-600 text-white px-1.5 py-0.5 rounded font-bold uppercase flex items-center gap-1 max-w-[160px]"
+                className="text-[11px] bg-fuchsia-600 text-white px-1.5 py-0.5 rounded-sm font-bold uppercase flex items-center gap-1 max-w-[160px]"
                 title={`Projet : ${projectName}`}
               >
                 <FolderOpen size={10} aria-hidden="true" />
@@ -205,7 +207,7 @@ export const OperationsList: React.FC<OperationsListProps> = ({
                   Temp {progress.text}
                 </span>
               ) : (
-                <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-bold uppercase">EXTRA</span>
+                <span className="text-[11px] bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded-sm font-bold uppercase">EXTRA</span>
               ))}
           </div>
         }

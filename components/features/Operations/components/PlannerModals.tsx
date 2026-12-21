@@ -132,7 +132,10 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
             if (e.target === e.currentTarget) closeConfirm();
           }}
         >
-          <div {...confirmDialogProps} className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] focus:outline-none">
+          <div
+            {...confirmDialogProps}
+            className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden flex flex-col max-h-[90vh] focus:outline-hidden"
+          >
             <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <h3 id={confirmTitleId} className="font-semibold text-slate-900">
                 {confirmModal.item?.type === "INCOME" ? "Confirmer la réception" : "Confirmer le paiement"}
@@ -147,7 +150,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                   type="text"
                   value={confirmModal.label}
                   onChange={(e) => setConfirmModal({ ...confirmModal, label: e.target.value })}
-                  className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 font-medium"
+                  className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-900 font-medium"
                 />
               </FormField>
               <div className="grid grid-cols-2 gap-2.5">
@@ -157,7 +160,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                     step="0.01"
                     value={confirmModal.amount}
                     onChange={(e) => setConfirmModal({ ...confirmModal, amount: parseFloat(e.target.value) || 0 })}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 font-bold"
+                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-900 font-bold"
                   />
                 </FormField>
                 <FormField label="Date effective">
@@ -165,7 +168,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                     type="date"
                     value={confirmModal.paymentDate}
                     onChange={(e) => setConfirmModal({ ...confirmModal, paymentDate: e.target.value })}
-                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900"
+                    className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-900"
                   />
                 </FormField>
               </div>
@@ -173,7 +176,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                 <select
                   value={confirmModal.accountId}
                   onChange={(e) => setConfirmModal({ ...confirmModal, accountId: e.target.value })}
-                  className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full p-2 border border-slate-300 rounded-lg bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-hidden"
                 >
                   {accounts.map((acc) => (
                     <option key={acc.id} value={acc.id}>
@@ -221,7 +224,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                       placeholder="Note optionnelle..."
                       value={confirmModal.comments}
                       onChange={(e) => setConfirmModal({ ...confirmModal, comments: e.target.value })}
-                      className="w-full p-2 pl-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 text-sm"
+                      className="w-full p-2 pl-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-900 text-sm"
                     />
                   </div>
                 </FormField>
@@ -230,7 +233,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
               <button
                 onClick={() => void submitConfirm(confirmModal.amount)}
                 disabled={!canSubmit}
-                className={`w-full py-3 rounded-lg text-white font-medium shadow-sm flex items-center justify-center gap-2 ${
+                className={`w-full py-3 rounded-lg text-white font-medium shadow-xs flex items-center justify-center gap-2 ${
                   isNotPaid
                     ? "bg-slate-600 hover:opacity-90"
                     : confirmModal.item?.type === "INCOME"

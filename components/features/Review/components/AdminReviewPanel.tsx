@@ -41,7 +41,7 @@ interface AdminReviewPanelProps {
 }
 
 const CARD = "bg-white rounded-2xl border border-slate-200";
-const INPUT = "h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500";
+const INPUT = "h-11 rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900 outline-hidden focus:ring-2 focus:ring-indigo-500";
 const ICON_BUTTON = "h-10 w-10 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 disabled:opacity-50 shrink-0";
 
 /** Premier et dernier jour d'un mois `YYYY-MM` */

@@ -292,7 +292,7 @@ export const OperationsView: React.FC<OperationsViewProps> = ({
         <SearchBar value={ui.searchQuery} onChange={ui.setSearchQuery} />
       </PeriodNavigationBar>
 
-      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
         <FilterBar
           filters={filters}
           onFilterChange={setFilters}

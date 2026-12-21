@@ -120,7 +120,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
               value={displayOrder ?? ""}
               onChange={(e) => setDisplayOrder(e.target.value ? parseInt(e.target.value) : undefined)}
               placeholder="Ordre (optionnel)"
-              className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900"
+              className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-900"
             />
             <p className="text-xs text-slate-500 mt-1">
               Les bénéficiaires seront triés par cet ordre (plus petit = affiché en premier). Si non défini, tri alphabétique.
@@ -133,7 +133,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
                 type="checkbox"
                 checked={isChild}
                 onChange={(e) => setIsChild(e.target.checked)}
-                className="h-5 w-5 text-indigo-600 rounded bg-white border-slate-300 focus:ring-indigo-500"
+                className="h-5 w-5 text-indigo-600 rounded-sm bg-white border-slate-300 focus:ring-indigo-500"
               />
               <div className="flex flex-col">
                 <span className="text-sm font-bold text-slate-700 flex items-center gap-2">
@@ -181,7 +181,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
             label={p.name}
             category={p.isChild ? "Enfant" : "Adulte / Payeur"}
             onClick={() => handleEditClick(p)}
-            badge={p.isChild ? <span className="text-[11px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded font-bold uppercase">Enfant</span> : null}
+            badge={p.isChild ? <span className="text-[11px] bg-indigo-50 text-indigo-600 px-1.5 py-0.5 rounded-sm font-bold uppercase">Enfant</span> : null}
           />
         ))}
       </DataList>

@@ -68,7 +68,7 @@ export const TabBar = <T extends string>({ tabs, activeTab, onTabChange, ariaLab
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all border ${
               isActive
                 ? "bg-indigo-600 border-indigo-600 text-white shadow-md"
-                : "bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 shadow-sm"
+                : "bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600 shadow-xs"
             }`}
           >
             {tab.icon}

@@ -193,10 +193,10 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                       src={getSafeAvatarUrl(user.avatarUrl) ?? undefined}
                       alt={user.name || user.email}
                       referrerPolicy="no-referrer"
-                      className="w-10 h-10 rounded-full border-2 border-slate-200 flex-shrink-0"
+                      className="w-10 h-10 rounded-full border-2 border-slate-200 shrink-0"
                     />
                   ) : (
-                    <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 flex-shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                       <Users size={18} />
                     </div>
                   )}
@@ -256,7 +256,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                       </div>
                     ) : user.notes ? (
                       <div className="mt-2 flex items-start gap-2">
-                        <MessageSquare size={12} className="text-slate-500 mt-0.5 flex-shrink-0" />
+                        <MessageSquare size={12} className="text-slate-500 mt-0.5 shrink-0" />
                         <p className="text-xs text-slate-600 italic">{user.notes}</p>
                       </div>
                     ) : null}
@@ -273,7 +273,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     aria-label={`Modifier les notes de ${user.email}`}
                     onClick={() => handleStartEditNotes(user)}

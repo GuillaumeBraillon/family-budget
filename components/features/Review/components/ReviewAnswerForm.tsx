@@ -87,7 +87,7 @@ export const ReviewAnswerForm: React.FC<ReviewAnswerFormProps> = ({
           required
           autoFocus
           placeholder="Ex : courses pour la maison"
-          className="w-full rounded-xl border border-slate-300 bg-white p-3 text-base text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+          className="w-full rounded-xl border border-slate-300 bg-white p-3 text-base text-slate-900 outline-hidden focus:ring-2 focus:ring-indigo-500 resize-none"
         />
       </div>
       <fieldset disabled={!hasComment || !!saving}>

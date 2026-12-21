@@ -83,9 +83,9 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
       aria-label={`Modifier : ${item.label}`}
       onClick={() => onEdit(item.source === "TRANSFER" ? item.transferData : item.directOpData)}
       onKeyDown={onActivationKey(() => onEdit(item.source === "TRANSFER" ? item.transferData : item.directOpData))}
-      className="p-4 flex items-center gap-4 group transition-all cursor-pointer hover:bg-slate-50 bg-white rounded-xl border border-slate-100 shadow-sm"
+      className="p-4 flex items-center gap-4 group transition-all cursor-pointer hover:bg-slate-50 bg-white rounded-xl border border-slate-100 shadow-xs"
     >
-      <div className="flex-shrink-0 w-12 text-center flex flex-col items-center justify-center rounded-lg py-1 border bg-slate-50 border-slate-100">
+      <div className="shrink-0 w-12 text-center flex flex-col items-center justify-center rounded-lg py-1 border bg-slate-50 border-slate-100">
         <span className="text-sm font-bold block text-slate-700 leading-none">{parseLocalDate(item.date).getDate()}</span>
         <span className="text-[11px] text-slate-500 uppercase font-black tracking-wider leading-none mt-0.5">
           {parseLocalDate(item.date).toLocaleDateString("fr-FR", { month: "short" })}
@@ -97,9 +97,9 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
         <div className="flex items-center gap-2 text-xs">
           {item.source === "TRANSFER" ? (
             <>
-              <span className="px-2 py-0.5 rounded bg-red-50 text-red-600 border border-red-100 font-medium">{getAccountName(item.sourceAccountId)}</span>
+              <span className="px-2 py-0.5 rounded-sm bg-red-50 text-red-600 border border-red-100 font-medium">{getAccountName(item.sourceAccountId)}</span>
               <ArrowRight size={12} className="text-slate-500" />
-              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-600 border border-emerald-100 font-medium">
+              <span className="px-2 py-0.5 rounded-sm bg-emerald-50 text-emerald-600 border border-emerald-100 font-medium">
                 {getAccountName(item.destinationAccountId)}
               </span>
             </>
@@ -244,7 +244,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
       </PeriodNavigationBar>
 
       {/* FILTRES COMPACTS */}
-      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-sm">
+      <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2">
             {/* Type de compte */}
@@ -254,7 +254,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
                 filters.setAccountTypeFilter(e.target.value as "ALL" | "CHECKING" | "SAVINGS");
                 filters.setSpecificAccountId(null);
               }}
-              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+              className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-white"
             >
               <option value="ALL">Tous les comptes</option>
               <option value="CHECKING">Comptes Courants</option>
@@ -266,7 +266,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
               <select
                 value={filters.specificAccountId || ""}
                 onChange={(e) => filters.setSpecificAccountId(e.target.value || null)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-white"
               >
                 <option value="">Tous les {filters.accountTypeFilter === "CHECKING" ? "courants" : "d'épargne"}</option>
                 {accounts
@@ -284,7 +284,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
               <select
                 value={filters.selectedMotif || ""}
                 onChange={(e) => filters.setSelectedMotif(e.target.value || null)}
-                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+                className="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-indigo-500 bg-white"
               >
                 <option value="">Tous les motifs</option>
                 {motifs.map((motif) => (
@@ -335,7 +335,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
 
       {/* Solde évolutif (si compte spécifique) */}
       {filters.specificAccountId && historyWithBalances.length > 0 && (
-        <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700">Solde actuel</span>
             <span className={`text-lg font-black ${(historyWithBalances.at(-1)?.balanceAfter ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>

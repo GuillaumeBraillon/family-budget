@@ -114,7 +114,7 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
                     step="0.01"
                     value={beneficiaryAmount.amount}
                     onChange={(e) => handleAmountChange(beneficiaryAmount.beneficiaryId, parseFloat(e.target.value) || 0)}
-                    className="w-[6.5rem] pl-2.5 pr-7 py-1.5 text-sm font-bold border border-slate-200 rounded-lg bg-slate-50 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none"
+                    className="w-26 pl-2.5 pr-7 py-1.5 text-sm font-bold border border-slate-200 rounded-lg bg-slate-50 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-hidden"
                   />
                   <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-slate-500">€</span>
                 </div>
@@ -152,7 +152,7 @@ export const BeneficiaryAmountSelector: React.FC<BeneficiaryAmountSelectorProps>
 
       {hasError && (
         <div className="mt-2.5 bg-rose-50 border border-rose-200 rounded-lg p-2 flex items-start gap-2">
-          <AlertCircle size={16} className="text-rose-600 mt-0.5 flex-shrink-0" />
+          <AlertCircle size={16} className="text-rose-600 mt-0.5 shrink-0" />
           <p className="text-xs text-rose-700">La somme ventilée dépasse le montant total de l'opération.</p>
         </div>
       )}

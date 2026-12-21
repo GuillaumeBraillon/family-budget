@@ -45,7 +45,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placehold
             ref={inputRef}
             type="text"
             placeholder={placeholder}
-            className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 outline-none transition-all shadow-sm"
+            className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-sm focus:ring-2 focus:ring-indigo-500 outline-hidden transition-all shadow-xs"
             value={value}
             onChange={(e) => onChange(e.target.value)}
           />
@@ -71,7 +71,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({ value, onChange, placehold
     <button
       aria-label="Rechercher"
       onClick={() => setIsOpen(true)}
-      className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-indigo-300 transition-all shadow-sm flex items-center justify-center shrink-0"
+      className="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-indigo-300 transition-all shadow-xs flex items-center justify-center shrink-0"
       title="Rechercher"
     >
       <Search size={18} className="text-slate-500" />
