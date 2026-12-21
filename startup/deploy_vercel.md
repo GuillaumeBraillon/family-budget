@@ -128,7 +128,7 @@ git push
 # Vercel détecte le push et redéploie automatiquement
 ```
 
-Le déploiement Vercel n'attend pas le résultat de la CI GitHub Actions. Vérifiez localement avant de pousser :
+Faites attendre la CI GitHub Actions par Vercel : dans le projet Vercel, Settings → Deployment Checks, ajoutez le check « Format, types, lint, tests, build ». Le déploiement est construit dès le push, mais ne passe en production qu'une fois la CI réussie. Vérifiez quand même localement avant de pousser, pour ne pas attendre une CI rouge :
 
 ```bash
 npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build
