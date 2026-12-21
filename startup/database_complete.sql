@@ -1380,10 +1380,13 @@ DÉPLOIEMENT :
 MIGRATIONS FUTURES :
 
 Ce schéma reproduit la production au 2026-12-08 (export du schéma public) et intègre
-toutes les migrations de supabase/migrations/ jusqu'à 20261220150000_operation_review_answers.sql.
-Il a été testé sur PostgreSQL 17 (installation neuve, puis rejoué une seconde fois).
-Hors de ce script : les triggers éventuels sur auth.users (schéma géré par Supabase) et la
-configuration Auth (provider Google seul, provider Email désactivé).
+toutes les migrations jusqu'à 20261220150000_operation_review_answers.sql (archivées dans
+supabase/archive/migrations/ depuis 2.27.1). Il a été testé sur PostgreSQL 17 (installation
+neuve, puis rejoué une seconde fois). La migration de référence
+supabase/migrations/20261221120000_baseline.sql crée le même schéma public, plus le trigger
+on_auth_user_login sur auth.users et sa fonction sync_user_on_login(), que ce script ne crée pas.
+Hors de ce script : ce trigger et la configuration Auth (provider Google seul, provider Email
+désactivé).
 
 Pour les futures modifications, créer une migration horodatée dans
 supabase/migrations/, la reporter dans ce fichier et la documenter dans CHANGELOG.md.

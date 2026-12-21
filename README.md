@@ -397,14 +397,12 @@ L'URL Supabase est construite automatiquement à partir du Project ID. Sur Verce
 
 Le script crée :
 
-- ✅ 13 tables : `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`
+- ✅ 14 tables : `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`, `operation_reviews`
 - ✅ Les index de performance
 - ✅ Les politiques Row Level Security (lecture : utilisateurs approuvés, écriture : administrateurs)
 - ✅ Contraintes, colonnes de tri manuel (`operations_sorting` / `accounts_sorting`) et fonction RPC transactionnelle des opérations (`upsert_paid_item_atomic`)
 
-> ⚠️ **État au 2026-12-08** : `database_complete.sql` n'est plus synchronisé avec le code. Il utilise le type `transaction_type` sans le créer et il manque plusieurs colonnes (`people.display_order`, `transfers.is_interest`, `saved_labels.is_extra` / `is_refund`) ainsi que la fonction `suggest_category_from_label`. Une installation neuve échoue tant qu'il n'est pas corrigé (voir l'audit, point P1-4).
-
-Les évolutions de schéma sont versionnées dans [supabase/migrations/](./supabase/migrations/) (migrations horodatées) et reportées dans `database_complete.sql`.
+Les évolutions de schéma sont versionnées dans [supabase/migrations/](./supabase/migrations/) (migrations horodatées) et reportées dans `database_complete.sql`. Depuis 2.27.1, ce dossier commence par une migration de référence, [20261221120000_baseline.sql](./supabase/migrations/20261221120000_baseline.sql) : le schéma de production complet, qui permet de reconstruire la base avec les seules migrations (`supabase db reset` en local). Les migrations antérieures, citées ci-dessous, sont archivées dans [supabase/archive/migrations/](./supabase/archive/migrations/).
 
 L'application est **mono-foyer** : toutes les données d'un projet Supabase appartiennent à un seul foyer, et les réglages sont stockés dans une ligne unique `app_settings` (`id = 'global'`).
 
@@ -421,20 +419,20 @@ Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appli
 | Utilisateur approuvé (`is_allowed`)                 | ✅                                       | ❌                               |
 | Administrateur approuvé (`is_allowed` + `is_admin`) | ✅                                       | ✅ (et gestion des utilisateurs) |
 
-- Migration : [supabase/migrations/20261208173704_secure_rls_whitelist.sql](./supabase/migrations/20261208173704_secure_rls_whitelist.sql), également intégrée à `database_complete.sql`.
+- Migration : [supabase/archive/migrations/20261208173704_secure_rls_whitelist.sql](./supabase/archive/migrations/20261208173704_secure_rls_whitelist.sql), également intégrée à `database_complete.sql`.
 - **Avant d'appliquer la migration** sur une base existante, vérifiez qu'au moins un compte a `is_allowed = true` et `is_admin = true` : sans administrateur, plus personne ne peut modifier les données.
 - Le rôle administrateur se donne en SQL : `UPDATE authorized_users SET is_admin = true WHERE email = '...';`
 - Désactivez le provider Email dans Supabase si vous ne l'utilisez pas.
 
-**Soldes des comptes (2.16.0)** : les soldes sont ajustés par la base elle-même (triggers sur `paid_items` et `transfers`), dans la même transaction que l'opération. Le navigateur n'écrit jamais un solde ; une régularisation manuelle passe par la fonction `set_account_balance`, réservée aux administrateurs. Migration : [supabase/migrations/20261208180207_atomic_account_balances.sql](./supabase/migrations/20261208180207_atomic_account_balances.sql), à appliquer avant de déployer la 2.16.0.
+**Soldes des comptes (2.16.0)** : les soldes sont ajustés par la base elle-même (triggers sur `paid_items` et `transfers`), dans la même transaction que l'opération. Le navigateur n'écrit jamais un solde ; une régularisation manuelle passe par la fonction `set_account_balance`, réservée aux administrateurs. Migration : [supabase/archive/migrations/20261208180207_atomic_account_balances.sql](./supabase/archive/migrations/20261208180207_atomic_account_balances.sql), à appliquer avant de déployer la 2.16.0.
 
-**Saisies et accès (2.17.0)** : montants, dates et libellés sont validés dans les formulaires et bornés en base (montant ≤ 1 000 000 €, libellé non vide de 500 caractères au plus) ; la règle pivot de l'épargne (tout virement depuis ou vers l'épargne passe par le compte joint) est aussi appliquée par un trigger. La connexion Google utilise le flux PKCE et l'autorisation est revérifiée au retour sur l'onglet (au plus toutes les 5 minutes). Migration : [supabase/migrations/20261208211040_input_constraints.sql](./supabase/migrations/20261208211040_input_constraints.sql).
+**Saisies et accès (2.17.0)** : montants, dates et libellés sont validés dans les formulaires et bornés en base (montant ≤ 1 000 000 €, libellé non vide de 500 caractères au plus) ; la règle pivot de l'épargne (tout virement depuis ou vers l'épargne passe par le compte joint) est aussi appliquée par un trigger. La connexion Google utilise le flux PKCE et l'autorisation est revérifiée au retour sur l'onglet (au plus toutes les 5 minutes). Migration : [supabase/archive/migrations/20261208211040_input_constraints.sql](./supabase/archive/migrations/20261208211040_input_constraints.sql).
 
-**Intégrité (2.18.0)** : les données ne sont chargées qu'après l'autorisation ; un compte ou une personne encore utilisé par une opération, un virement, une ventilation ou une règle ne peut plus être supprimé (l'historique n'est jamais effacé en cascade) ; catégories et sous-catégories sont enregistrées en une seule transaction ; les montants sont arrondis au centime avant écriture. Migration : [supabase/migrations/20261208213138_data_integrity.sql](./supabase/migrations/20261208213138_data_integrity.sql), à appliquer avant de déployer la 2.18.0. Le script `startup/database_complete.sql` reproduit désormais le schéma de production.
+**Intégrité (2.18.0)** : les données ne sont chargées qu'après l'autorisation ; un compte ou une personne encore utilisé par une opération, un virement, une ventilation ou une règle ne peut plus être supprimé (l'historique n'est jamais effacé en cascade) ; catégories et sous-catégories sont enregistrées en une seule transaction ; les montants sont arrondis au centime avant écriture. Migration : [supabase/archive/migrations/20261208213138_data_integrity.sql](./supabase/archive/migrations/20261208213138_data_integrity.sql), à appliquer avant de déployer la 2.18.0. Le script `startup/database_complete.sql` reproduit désormais le schéma de production.
 
-**Montants et en-têtes (2.19.0)** : toutes les colonnes de montants sont en `numeric(12,2)` (au centime) ; migration [supabase/migrations/20261208230000_money_two_decimals.sql](./supabase/migrations/20261208230000_money_two_decimals.sql), qui s'arrête sans rien modifier si une valeur a plus de deux décimales. Le fichier [vercel.json](./vercel.json) ajoute une Content Security Policy et des en-têtes de sécurité (anti-iframe, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) ; l'export CSV neutralise les cellules qui commencent par `=`, `+`, `-` ou `@` (injection de formules dans un tableur) ; les vues réservées aux administrateurs ne sont plus accessibles par balayage à un non-administrateur.
+**Montants et en-têtes (2.19.0)** : toutes les colonnes de montants sont en `numeric(12,2)` (au centime) ; migration [supabase/archive/migrations/20261208230000_money_two_decimals.sql](./supabase/archive/migrations/20261208230000_money_two_decimals.sql), qui s'arrête sans rien modifier si une valeur a plus de deux décimales. Le fichier [vercel.json](./vercel.json) ajoute une Content Security Policy et des en-têtes de sécurité (anti-iframe, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) ; l'export CSV neutralise les cellules qui commencent par `=`, `+`, `-` ou `@` (injection de formules dans un tableur) ; les vues réservées aux administrateurs ne sont plus accessibles par balayage à un non-administrateur.
 
-Les points encore ouverts de l'audit du 2026-12-08 (protection de `main`, archivage, migration de base…) sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
+Les points encore ouverts de l'audit du 2026-12-08 (protection de `main`, archivage des comptes…) sont suivis dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
 
 ---
 

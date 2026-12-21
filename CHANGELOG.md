@@ -28,6 +28,12 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
   - Écarts restants, minimes : nouvelle palette de couleurs (oklch, teintes un peu plus vives), effets de survol réservés aux appareils qui ont une souris, ligne sous chaque catégorie du tableau d'épargne par catégorie un peu plus foncée. CSS : 52,6 → 72,5 kB (9,6 → 12,7 kB compressé), le thème étant exposé en variables CSS.
   - ⚠️ **Navigateurs requis : Safari 16.4+ (iOS 16.4+), Chrome 111+, Firefox 128+.** Sur un appareil plus ancien, la mise en page ne s'applique plus.
 
+### 🗄️ Base de données
+
+- **Migration de référence** (audit P1-4) : `supabase/migrations/20261221120000_baseline.sql` crée tout le schéma public de la production (14 tables, contraintes, index, 57 policies, 15 fonctions, triggers, droits, commentaires) et le trigger `on_auth_user_login` sur `auth.users`. C'est un `pg_dump` (structure seule) d'une base PostgreSQL 17 locale alignée sur la production, remis en ordre de dépendance (sans `SET` de session) et avec des droits posés explicitement. Comparé objet par objet à la production, corps des fonctions compris : identique. Testé sur une base neuve qui imite un projet Supabase (RLS, soldes ajustés par les triggers, trigger de connexion). Les migrations seules reconstruisent désormais la base (`supabase db reset`).
+- Les onze migrations précédentes, dont la première était vide, sont déplacées dans `supabase/archive/migrations/`, que la CLI ne lit pas ; le code et la documentation les citent toujours par leur nom.
+- ⚠️ **Cette migration ne doit pas être exécutée sur la production**, qui a déjà ce schéma : son historique est mis à jour une fois avec `supabase migration repair --remote` (`--status reverted` pour les onze anciennes versions, puis `--status applied` pour `20261221120000`), avant tout `npm run supabase:push`. Le déploiement n'en dépend pas. Poussée par erreur, la migration échouerait au premier `CREATE TYPE` sans rien avoir modifié.
+
 ### 🔧 Technique
 
 - **Actions de `useBudget` fournies par un contexte** (audit P3-4) : `App.tsx` les fournit une fois par `BudgetActionsProvider` (`contexts/BudgetActionsContext.tsx`), et `ConfigurationView` les lit avec `useBudgetActionsContext()`. Il passe de 35 à 12 props (données et onglet courant) ; ses écrans (personnes, comptes, catégories, règles, libellés, utilisateurs…) ne changent pas. Les actions étant stables, le contexte ne provoque aucun rendu supplémentaire. Aucun changement visible.
@@ -36,7 +42,7 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 ### 📚 Documentation
 
 - `AUDIT_2026-12-08.md` allégé : il ne garde que les points à faire, en veille ou acceptés, et finit par un court historique qui indique où retrouver les points corrigés (P0-1 à P3-17, cités dans le code) dans l'historique git. Les vulnérabilités de l'outillage, la sauvegarde des données et le prop drilling de `ConfigurationView` en sortent ; la liste des mises à jour majeures disponibles est complétée. `CLAUDE.md`, `README.md`, `.github/copilot-instructions.md` et `startup/README.md` suivent (prérequis Node, Tailwind 4 et règle : pas deux classes qui règlent la même propriété sur un élément). `PLAN_AUDIT.md` (plan de travail de l'audit, antérieur à la 2.15.0) est supprimé. `CLAUDE.md` : version de `typescript-eslint` corrigée.
-- Aucune migration.
+- Migration de référence : `README.md` (liens vers les migrations archivées ; 14 tables, et non 13 ; avertissement périmé du 2026-12-08 sur `database_complete.sql` retiré), `CLAUDE.md`, notes de fin de `startup/database_complete.sql` et `supabase/archive/migrations/README.md`. Le point « Migration de base vide » sort de l'audit.
 
 ## [2.27.0] - 2026-12-20
 
