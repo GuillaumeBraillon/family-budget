@@ -13,15 +13,17 @@ import { ValidationErrorBlock } from "../../../../ui/atoms/ValidationErrorBlock"
 import { useValidationScroll } from "../../../../../hooks/useValidationScroll";
 import { AdvancedOptionsAccordion } from "../../../../ui/molecules/AdvancedOptionsAccordion";
 import { getDefaultAccountId } from "../../../../../hooks/accounts/getDefaultAccountId";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
+import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
 interface ExpenseRulesEditorProps {
   configs: ExpenseConfig[];
   categories: CategoryDef[];
   people: Person[];
   accounts: Account[];
-  onAddConfig: (c: ExpenseConfig) => void;
-  onUpdateConfig: (c: ExpenseConfig) => void;
-  onDeleteConfig: (id: string) => void;
+  onAddConfig: (c: ExpenseConfig) => Promise<ActionResult<unknown>>;
+  onUpdateConfig: (c: ExpenseConfig) => Promise<ActionResult<unknown>>;
+  onDeleteConfig: (id: string) => Promise<ActionResult<unknown>>;
   sortKey: string;
   sortOrder: SortOrder;
 }
@@ -38,6 +40,7 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
   sortOrder,
 }) => {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -143,7 +146,8 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
     setIsFormOpen(true);
   };
 
-  const handleFormSubmit = () => {
+  // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
+  const handleFormSubmit = async () => {
     const errors: string[] = [];
     const amountVal = typeof formData.amount === "string" ? parseFloat(formData.amount.replace(",", ".")) : formData.amount;
 
@@ -173,18 +177,13 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
       endMonth: formData.endMonth,
       isExtra: formData.isExtra,
     };
-    if (editingId) {
-      onUpdateConfig(finalConfig);
-    } else {
-      onAddConfig(finalConfig);
-    }
-    clearForm();
+    if (await run(() => (editingId ? onUpdateConfig(finalConfig) : onAddConfig(finalConfig)))) clearForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (editingId) {
-      onDeleteConfig(editingId);
-      clearForm();
+      if (await run(() => onDeleteConfig(editingId))) clearForm();
+      else setShowDeleteConfirm(false);
     }
   };
 
@@ -296,7 +295,8 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
                   checked={formData.isExtra}
                   onChange={(e) => {
                     const val = e.target.checked;
-                    setFormData((prev) => ({ ...prev, isExtra: val }));
+                    // Dates de fin masquées une fois décoché : on les vide pour qu'elles n'agissent pas en secret
+                    setFormData((prev) => ({ ...prev, isExtra: val, ...(val ? {} : { endMonth: "" }) }));
                   }}
                   className="h-4 w-4 text-indigo-600 rounded-sm bg-white"
                 />
@@ -373,7 +373,8 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
             )}
             <button
               onClick={handleFormSubmit}
-              className="flex-1 bg-slate-900 text-white py-2 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2"
+              disabled={isPending}
+              className="flex-1 bg-slate-900 text-white py-2 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save size={18} /> {editingId ? "Mettre à jour" : "Créer la règle"}
             </button>

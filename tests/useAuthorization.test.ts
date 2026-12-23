@@ -137,6 +137,23 @@ describe("useAuthorization - whitelist et RLS", () => {
     expect(singleMock).toHaveBeenCalledTimes(2);
   });
 
+  it("erreur réseau au premier contrôle : ni autorisé ni refusé, puis accès après un nouvel essai", async () => {
+    singleMock.mockResolvedValueOnce({ data: null, error: { code: "", message: "TypeError: Failed to fetch" } });
+    rpcMock.mockResolvedValue({ data: null, error: null });
+    const session = buildSession("membre@test.fr");
+
+    const { result } = renderHook(() => useAuthorization(session));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.isAuthorized).toBeNull();
+    expect(result.current.error).toContain("Failed to fetch");
+    expect(insertMock).not.toHaveBeenCalled();
+
+    singleMock.mockResolvedValueOnce({ data: { email: "membre@test.fr", is_allowed: true }, error: null });
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.isAuthorized).toBe(true));
+    expect(result.current.error).toBeNull();
+  });
+
   describe("revérification au retour sur l'application", () => {
     const backToApp = async () => {
       await act(async () => {

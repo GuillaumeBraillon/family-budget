@@ -6,11 +6,13 @@ interface ConfirmModalProps {
   isOpen: boolean;
   title: string;
   message: React.ReactNode;
+  /** Texte du bouton de confirmation (« Supprimer » par défaut) */
+  confirmLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, message, onConfirm, onCancel }) => {
+export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, message, confirmLabel = "Supprimer", onConfirm, onCancel }) => {
   // Échap = Annuler ; le focus va d'abord sur « Annuler » (premier bouton), pas sur « Supprimer »
   const { titleId, dialogProps } = useDialog(isOpen, onCancel, "alertdialog");
   if (!isOpen) return null;
@@ -34,7 +36,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ isOpen, title, messa
               Annuler
             </button>
             <button onClick={onConfirm} className="px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 shadow-xs text-sm">
-              Supprimer
+              {confirmLabel}
             </button>
           </div>
         </div>

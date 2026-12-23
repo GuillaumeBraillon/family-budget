@@ -6,15 +6,18 @@ import { DataList } from "../../../../ui/molecules/DataList";
 import { DataListRow } from "../../../../ui/molecules/DataListRow";
 import { Modal } from "../../../../ui/Modal";
 import { TextInput } from "../../../../ui/molecules/FormInputs";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
+import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
 interface ProjectManagerProps {
   projects: Project[];
-  onUpsertProject: (p: Project) => void;
-  onDeleteProject: (id: string) => void;
+  onUpsertProject: (p: Project) => Promise<ActionResult<unknown>>;
+  onDeleteProject: (id: string) => Promise<ActionResult<unknown>>;
 }
 
 export const ProjectManager: React.FC<ProjectManagerProps> = ({ projects, onUpsertProject, onDeleteProject }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
 
@@ -51,21 +54,21 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({ projects, onUpse
     setIsModalOpen(true);
   };
 
-  const handleFormSubmit = () => {
+  // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
+  const handleFormSubmit = async () => {
     if (!name.trim()) return;
     const project: Project = {
       id: editingProject ? editingProject.id : `proj_${Date.now()}`,
       name: name.trim(),
       isArchived,
     };
-    onUpsertProject(project);
-    resetForm();
+    if (await run(() => onUpsertProject(project))) resetForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteConfirm) {
-      onDeleteProject(deleteConfirm.id);
-      resetForm();
+      if (await run(() => onDeleteProject(deleteConfirm.id))) resetForm();
+      else setDeleteConfirm(null);
     }
   };
 
@@ -128,7 +131,8 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({ projects, onUpse
             )}
             <button
               onClick={handleFormSubmit}
-              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2"
+              disabled={isPending}
+              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save size={18} /> {editingProject ? "Enregistrer" : "Ajouter"}
             </button>

@@ -97,8 +97,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
   }, [accounts, checkingAccountIds]);
 
   // Échéances récurrentes enregistrées, rattachées au mois de leur date de paiement
-  const incomePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(incomeConfigs, paidItems), [incomeConfigs, paidItems]);
-  const expensePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(configs, paidItems), [configs, paidItems]);
+  const recurringByMonth = useMemo(() => groupRecurringPaymentsByMonth(configs, incomeConfigs, paidItems), [configs, incomeConfigs, paidItems]);
 
   const activeMonthsFlags = useMemo(() => {
     const flags = new Array(12).fill(false);
@@ -109,11 +108,10 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
     });
     for (let m = 0; m < 12; m++) {
       const monthKey = `${year}-${String(m + 1).padStart(2, "0")}`;
-      const payments = [...(incomePaymentsByMonth.get(monthKey) ?? []), ...(expensePaymentsByMonth.get(monthKey) ?? [])];
-      if (payments.some(({ config, paid }) => checkingAccountIds.includes(config.accountId) && !paid.isWaiting)) flags[m] = true;
+      if (recurringByMonth.get(monthKey)?.some(({ accountId }) => checkingAccountIds.includes(accountId))) flags[m] = true;
     }
     return flags;
-  }, [variableTransactions, incomePaymentsByMonth, expensePaymentsByMonth, checkingAccountIds, year]);
+  }, [variableTransactions, recurringByMonth, checkingAccountIds, year]);
 
   const { filteredRows, categoryOptions, beneficiaryOptions } = useMemo(() => {
     const categoryByName = new Map(categories.map((c) => [c.name, c]));
@@ -190,35 +188,16 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
     for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
       const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
 
-      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: incomeConfig, paid }) => {
-        if (!checkingAccountIds.includes(incomeConfig.accountId)) return;
-        if (paid.isWaiting) return;
+      (recurringByMonth.get(monthKey) ?? []).forEach(({ paid, type, accountId, category, subCategory, beneficiaryId }) => {
+        if (!checkingAccountIds.includes(accountId)) return;
 
-        const categoryName = paid.category || incomeConfig.category;
-        const category = categoryByName.get(categoryName);
-        const subCategory = paid.subCategory || incomeConfig.subCategory;
-
-        const paidBeneficiaryId = paid.beneficiaryAmounts?.[0]?.beneficiaryId;
-        const bId = paidBeneficiaryId || incomeConfig.beneficiaryId;
-
-        if (paid.type === "EXPENSE" || category?.type === "EXPENSE" || paid.isRefund) {
-          addValues(monthIndex, categoryName, subCategory, "EXPENSE", -paid.amount, incomeConfig.accountId, bId);
+        if (type === "EXPENSE") {
+          addValues(monthIndex, category, subCategory, "EXPENSE", paid.amount, accountId, beneficiaryId);
+        } else if (categoryByName.get(category)?.type === "EXPENSE" || paid.isRefund) {
+          addValues(monthIndex, category, subCategory, "EXPENSE", -paid.amount, accountId, beneficiaryId);
         } else {
-          addValues(monthIndex, categoryName, subCategory, "INCOME", paid.amount, incomeConfig.accountId, bId);
+          addValues(monthIndex, category, subCategory, "INCOME", paid.amount, accountId, beneficiaryId);
         }
-      });
-
-      (expensePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: expenseConfig, paid }) => {
-        if (!checkingAccountIds.includes(expenseConfig.accountId)) return;
-        if (paid.isWaiting) return;
-
-        const categoryName = paid.category || expenseConfig.category;
-        const subCategory = paid.subCategory || expenseConfig.subCategory;
-
-        const paidBeneficiaryId = paid.beneficiaryAmounts?.[0]?.beneficiaryId;
-        const bId = paidBeneficiaryId || expenseConfig.beneficiaryId;
-
-        addValues(monthIndex, categoryName, subCategory, "EXPENSE", paid.amount, expenseConfig.accountId, bId);
       });
     }
 
@@ -275,8 +254,7 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
   }, [
     categories,
     checkingAccountIds,
-    incomePaymentsByMonth,
-    expensePaymentsByMonth,
+    recurringByMonth,
     variableTransactions,
     year,
     sortKey,

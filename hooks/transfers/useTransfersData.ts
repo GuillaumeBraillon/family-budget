@@ -13,19 +13,19 @@
  *
  * **Responsabilités :**
  * - Calcul des positions de tri manuel (hash-based scoring)
- * - Calcul des soldes effectifs des comptes épargne
  * - Filtrage multi-critères (type, compte, motif, recherche)
  * - Tri dynamique (manuel, date, montant, libellé)
  * - Calculs statistiques (vers épargne, depuis épargne, virements internes)
- * - Historique des soldes évolutifs (compte spécifique)
+ * - Solde après chaque mouvement (compte spécifique)
  *
  * @dependencies
  * - React : useMemo pour optimisation
  * - types : Transfer, VariableTransaction, Account, AccountType
  */
 import { useMemo } from "react";
-import { Transfer, VariableTransaction, Account, AccountType, WeeklyBudget } from "../../types";
+import { Transfer, VariableTransaction, Account, AccountType, PaidItemDetails, WeeklyBudget } from "../../types";
 import { parseLocalDate } from "../../services/dateUtils";
+import { getAccountRunningBalances } from "../accounts/getAccountRunningBalances";
 
 /**
  * Type guard pour différencier Transfer et VariableTransaction.
@@ -61,8 +61,6 @@ export type CombinedOperation = {
     }
 );
 
-export type TransfersHistoryEntry = CombinedOperation & { balanceAfter: number };
-
 /**
  * Interface des statistiques calculées.
  */
@@ -88,7 +86,7 @@ export interface TransfersStats {
  * 6. Unification des flux (Transfers + VariableTransactions)
  * 7. Tri selon la clé choisie
  * 8. Calcul des statistiques
- * 9. Génération de l'historique des soldes
+ * 9. Solde après chaque mouvement, si un compte est choisi
  *
  * **Optimisation :**
  * Utilise useMemo avec dépendances précises pour éviter les recalculs inutiles.
@@ -96,6 +94,7 @@ export interface TransfersStats {
  * @param {Object} params - Paramètres du hook
  * @param {Transfer[]} params.transfers - Liste des virements
  * @param {VariableTransaction[]} params.variableTransactions - Liste des transactions variables
+ * @param {Record<string, PaidItemDetails>} params.paidItems - Opérations enregistrées (soldes)
  * @param {Account[]} params.accounts - Liste des comptes
  * @param {Date} params.currentDate - Mois actuellement affiché
  * @param {string} params.searchQuery - Requête de recherche
@@ -105,17 +104,15 @@ export interface TransfersStats {
  * @param {string} params.interestFilter - Filtre des opérations directes ("ALL" | "EXCLUDE" | "ONLY")
  *
  * @returns {Object} Données calculées
- * @returns {Account[]} accountsWithBalances - Comptes avec soldes calculés
  * @returns {CombinedOperation[]} unsortedItems - Items filtrés non triés
  * @returns {string[]} motifs - Liste des libellés uniques (pour filtrage)
- * @returns {any[]} historyWithBalances - Historique avec soldes évolutifs (si compte spécifique)
+ * @returns {Map<string, number>} balanceAfterById - Solde après chaque mouvement (si compte spécifique)
  * @returns {TransfersStats} stats - Statistiques des mouvements
  * @returns {Function} getEffectivePosition - Fonction de calcul de position manuelle
  *
  * @example
  * ```tsx
  * const {
- *   accountsWithBalances,
  *   currentItems,
  *   motifs,
  *   stats,
@@ -136,6 +133,7 @@ export interface TransfersStats {
 export const useTransfersData = ({
   transfers,
   variableTransactions,
+  paidItems,
   accounts,
   currentDate,
   scope,
@@ -149,6 +147,7 @@ export const useTransfersData = ({
 }: {
   transfers: Transfer[];
   variableTransactions: VariableTransaction[];
+  paidItems: Record<string, PaidItemDetails>;
   accounts: Account[];
   currentDate: Date;
   scope: "MONTH" | "PERIOD";
@@ -179,30 +178,6 @@ export const useTransfersData = ({
   // Fonctions de position supprimées (Option A : tri par date/montant uniquement)
 
   /**
-   * Calcul des soldes effectifs des comptes d'épargne.
-   *
-   * @description
-   * Pour chaque compte épargne, calcule le solde réel en sommant tous les virements :
-   * - Entrées (destinationAccountId) : +montant
-   * - Sorties (sourceAccountId) : -montant
-   *
-   * Les comptes courants conservent leur solde de base.
-   */
-  const accountsWithBalances = useMemo(() => {
-    return accounts.map((acc) => {
-      if (acc.type === AccountType.SAVINGS) {
-        const balance = transfers.reduce((sum, t) => {
-          if (t.destinationAccountId === acc.id) return sum + t.amount;
-          if (t.sourceAccountId === acc.id) return sum - t.amount;
-          return sum;
-        }, 0);
-        return { ...acc, currentBalance: balance };
-      }
-      return acc;
-    });
-  }, [accounts, transfers]);
-
-  /**
    * Filtrage, tri et enrichissement des données.
    *
    * @description
@@ -216,14 +191,12 @@ export const useTransfersData = ({
    * 7. Unification des flux en CombinedOperation[]
    * 8. Préparation des items (tri appliqué dans un hook dédié)
    * 9. Extraction des motifs uniques
-   * 10. Calcul de l'historique des soldes (si compte spécifique)
    *
    * @returns {Object} Données calculées
    * - unsortedItems : Items filtrés
    * - motifs : Libellés uniques pour filtrage
-   * - historyWithBalances : Historique avec soldes évolutifs
    */
-  const { unsortedItems, motifs, historyWithBalances } = useMemo(() => {
+  const { unsortedItems, motifs } = useMemo(() => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
     const foundMotifs = new Set<string>();
@@ -329,28 +302,9 @@ export const useTransfersData = ({
       foundMotifs.add(item.label);
     });
 
-    // 10. Calcul du solde évolutif (si compte spécifique sélectionné)
-    let history: TransfersHistoryEntry[] = [];
-    if (specificAccountId) {
-      const chronological = [...combinedOps].sort((a, b) => {
-        const timeDiff = parseLocalDate(a.date).getTime() - parseLocalDate(b.date).getTime();
-        if (timeDiff !== 0) return timeDiff;
-        return (a.createdAt || "").localeCompare(b.createdAt || "");
-      });
-
-      let runningBalance = 0;
-      history = chronological.map((item): TransfersHistoryEntry => {
-        const deltaForAccount = "transferData" in item ? (item.destinationAccountId === specificAccountId ? item.amount : -item.amount) : item.amount;
-
-        runningBalance += deltaForAccount;
-        return { ...item, balanceAfter: runningBalance };
-      });
-    }
-
     return {
       unsortedItems: finalOps,
       motifs: Array.from(foundMotifs).sort(),
-      historyWithBalances: history,
     };
   }, [
     transfers,
@@ -366,6 +320,12 @@ export const useTransfersData = ({
     interestFilter,
     accounts,
   ]);
+
+  // Solde après chaque mouvement du compte choisi, calculé depuis le solde enregistré
+  const balanceAfterById = useMemo(() => {
+    const account = accounts.find((a) => a.id === specificAccountId);
+    return account ? getAccountRunningBalances(account, paidItems, transfers) : new Map<string, number>();
+  }, [accounts, specificAccountId, paidItems, transfers]);
 
   /**
    * Calcul des statistiques de mouvements.
@@ -408,10 +368,9 @@ export const useTransfersData = ({
   }, [unsortedItems, accounts]);
 
   return {
-    accountsWithBalances,
     unsortedItems,
     motifs,
-    historyWithBalances,
+    balanceAfterById,
     stats,
   };
 };

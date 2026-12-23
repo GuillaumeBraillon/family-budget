@@ -18,6 +18,7 @@ import { DashboardView } from "./components/features/Dashboard/DashboardView";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { LoginView } from "./components/features/Auth/LoginView";
 import { UnauthorizedView } from "./components/features/Auth/UnauthorizedView";
+import { AuthorizationErrorView } from "./components/features/Auth/AuthorizationErrorView";
 import { WelcomeEmptyState } from "./components/features/Dashboard/components/WelcomeEmptyState";
 import { isSupabaseConfigured } from "./services/supabase";
 import { NAV_ITEMS, getAllowedViews, type ViewState } from "./constants/navigation";
@@ -46,7 +47,7 @@ const AppContent: React.FC = () => {
   const { session, loading: authLoading, signInWithGoogle, signOut, error: authError } = useAuth();
 
   // 2. Autorisation (whitelist)
-  const { isAuthorized, loading: authzLoading } = useAuthorization(session);
+  const { isAuthorized, loading: authzLoading, error: authzError, retry: retryAuthorization } = useAuthorization(session);
 
   // --- RENDU CONDITIONNEL ---
 
@@ -96,7 +97,12 @@ const AppContent: React.FC = () => {
     return <UnauthorizedView userEmail={session.user.email} onLogout={signOut} />;
   }
 
-  // 5 bis. Autorisation pas encore établie (état transitoire)
+  // 5 bis. Vérification impossible (réseau, serveur) : ce n'est pas un refus, mais l'accès reste fermé
+  if (isAuthorized !== true && authzError) {
+    return <AuthorizationErrorView onRetry={retryAuthorization} onLogout={signOut} />;
+  }
+
+  // 5 ter. Autorisation pas encore établie (état transitoire)
   if (isAuthorized !== true) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 text-slate-500 gap-4">
@@ -335,6 +341,7 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                   <TransfersView
                     transfers={transfers}
                     variableTransactions={variableTransactions}
+                    paidItems={paidItems}
                     accounts={accounts}
                     people={people}
                     settings={settings}

@@ -7,6 +7,32 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.4] - 2026-12-23
+
+Suite de l'audit du 2026-12-23 : I5 à I11, I13, I14 et M1. Aucune migration à appliquer.
+
+### 🐛 Corrections
+
+- **Virements en double** : un double clic, ou un nouvel essai après une coupure réseau, ne crée plus un second virement. Le bouton est désactivé pendant l'enregistrement.
+- **Dates des revenus** : un revenu récurrent n'apparaît plus avant son mois de début ni après son mois de fin. Une dépense qui a seulement un mois de fin s'arrête aussi. Décocher « Temporaire » efface les dates, qui restaient enregistrées sans être visibles.
+- **Compte et catégorie d'une échéance pointée** : Opérations, les totaux par compte, l'export CSV et les analyses utilisent ceux enregistrés au pointage, et non ceux de la règle.
+- **Soldes de la vue Virements** : « Solde actuel », le solde après chaque mouvement et les soldes du formulaire partent du solde enregistré du compte. Ils ne dépendent plus du mois, du tri ni des filtres.
+- **Coupure réseau à l'ouverture** : l'application affiche « Vérification impossible » avec un bouton « Réessayer », au lieu de « Accès Refusé ».
+- **Réglages** : seul le réglage modifié est enregistré. Un onglet resté ouvert ne rétablit plus un ancien budget, une ancienne période ou un ancien tri.
+- **Formulaires de réglages** : si l'enregistrement échoue, le formulaire reste ouvert avec la saisie.
+- **Analyses annuelles** : supprimer une règle ne retire plus ses paiements passés. Les virements internes récurrents ne sont plus comptés.
+- **Budget personnel à 0 €** : il est conservé, au lieu de redevenir 350 €.
+
+### 🔒 Sécurité
+
+- **Utilisateurs** : révoquer un accès ou supprimer un utilisateur demande une confirmation. On ne peut plus le faire sur son propre compte, ce qui évite de perdre le dernier administrateur.
+
+### 🔧 Technique
+
+- `usePendingAction` (envoi unique, fermeture après succès), `getAccountRunningBalances` (solde après chaque mouvement), `isConfigActiveInMonth` partagé.
+- `apiUpdateSettings` reçoit seulement les réglages modifiés et fait un `UPDATE` ; la ligne n'est créée que si elle manque.
+- 19 tests ajoutés, dont les premiers sur des formulaires.
+
 ## [2.27.3] - 2026-12-23
 
 Corrige quatre erreurs trouvées par l'audit du 2026-12-23 (I1 à I4). Aucune migration à appliquer.

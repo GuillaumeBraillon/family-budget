@@ -276,4 +276,20 @@ describe("usePlanner - échéances de fin de mois et date de paiement", () => {
     expect(january.map((item) => [item.instanceId, item.day, item.amount])).toEqual([["cfg-loyer-2026-01", 31, 0]]);
     expect(getItems("2026-02", paidItems, [loyer(31)]).map((item) => item.instanceId)).toEqual(["cfg-loyer-2026-02"]);
   });
+
+  it("n'affiche un revenu qu'entre son mois de début et son mois de fin", () => {
+    const prime = { ...salaire(10), startMonth: "2026-03", endMonth: "2026-04" };
+    expect(["2026-02", "2026-03", "2026-04", "2026-09"].map((month) => getItems(month, {}, [], [prime]).length)).toEqual([0, 1, 1, 0]);
+  });
+
+  it("arrête une dépense qui a un mois de fin sans mois de début", () => {
+    const rule = { ...loyer(5), endMonth: "2026-04" };
+    expect(["2026-04", "2026-05"].map((month) => getItems(month, {}, [rule]).length)).toEqual([1, 0]);
+  });
+
+  it("montre le compte et la catégorie enregistrés au pointage, pas ceux de la règle", () => {
+    const paidItems = paid("cfg-loyer-2026-01", "2026-01-05", { accountId: "acc-2", category: "Divers", subCategory: "Autre" });
+    expect(getItems("2026-01", paidItems, [loyer(5)])).toMatchObject([{ accountId: "acc-2", category: "Divers", subCategory: "Autre" }]);
+    expect(getItems("2026-02", paidItems, [loyer(5)])).toMatchObject([{ accountId: "acc-1", category: "Logement" }]);
+  });
 });

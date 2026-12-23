@@ -21,6 +21,7 @@
 import { supabase } from "./supabase";
 import { logger } from "./logger";
 import { roundMoney } from "./financeUtils";
+import { createDefaultAppSettings } from "../constants/settings";
 import {
   Person,
   Account,
@@ -419,16 +420,31 @@ export const apiImportVirLabels = () => importLabelsFromHistory("INCOME");
 /**
  * Opérations sur les Paramètres (Settings)
  */
-export const apiUpdateSettings = async (settings: AppSettings) =>
-  supabase.from("app_settings").upsert({
-    id: "global",
-    personal_budget_amount: roundMoney(Number(settings.personal_budget_amount || 350)),
-    family_variable_budget: roundMoney(Number(settings.family_variable_budget || 0)),
-    period_type: settings.period_type,
-    period_value: Math.floor(Number(settings.period_value)),
-    operations_sorting: settings.operations_sorting || [],
-    accounts_sorting: settings.accounts_sorting || [],
-  });
+const toSettingsRow = (settings: Partial<AppSettings>) => ({
+  personal_budget_amount: settings.personal_budget_amount === undefined ? undefined : roundMoney(Number(settings.personal_budget_amount)),
+  family_variable_budget: settings.family_variable_budget === undefined ? undefined : roundMoney(Number(settings.family_variable_budget)),
+  period_type: settings.period_type,
+  period_value: settings.period_value === undefined ? undefined : Math.floor(Number(settings.period_value)),
+  operations_sorting: settings.operations_sorting,
+  accounts_sorting: settings.accounts_sorting,
+});
+
+/**
+ * Enregistre seulement les réglages passés (les clés `undefined` ne sont pas envoyées) : un onglet
+ * resté ouvert ne réécrit pas les autres réglages avec ses anciennes valeurs.
+ */
+export const apiUpdateSettings = async (changes: Partial<AppSettings>) => {
+  // UPDATE et non upsert : `period_type` est obligatoire, un upsert partiel serait refusé
+  const updated = await supabase.from("app_settings").update(toSettingsRow(changes)).eq("id", "global").select("id");
+  if (updated.error || (updated.data && updated.data.length > 0)) return updated;
+
+  // Aucune ligne : premiers réglages de l'installation
+  const defaults = createDefaultAppSettings();
+  return supabase
+    .from("app_settings")
+    .insert({ id: "global", ...toSettingsRow({ ...defaults, ...changes }), period_type: changes.period_type ?? defaults.period_type })
+    .select("id");
+};
 
 /**
  * Opérations sur les Modèles de Dépenses (ExpenseConfigs)

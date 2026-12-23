@@ -27,6 +27,7 @@ vi.mock("../services/logger", () => ({
 
 import {
   apiSetPaidStatus,
+  apiUpdateSettings,
   apiUpsertCategory,
   apiUpsertConfig,
   apiUpsertIncome,
@@ -514,5 +515,44 @@ describe("apiCrud - champs facultatifs vidés", () => {
     upsertMock.mockClear();
     await apiUpsertPerson({ id: "p1", name: "Alex", displayOrder: 0 });
     expect(sentPayload()).toMatchObject({ display_order: 0 });
+  });
+});
+
+describe("apiCrud - réglages", () => {
+  const updateMock = vi.fn();
+  const insertMock = vi.fn();
+  const sent = (mock: typeof updateMock) => JSON.parse(JSON.stringify(mock.mock.calls[0]?.[0])) as Record<string, unknown>;
+  const givenUpdatedRows = (rows: { id: string }[], error: unknown = null) =>
+    updateMock.mockReturnValue({ eq: () => ({ select: () => Promise.resolve({ data: error ? null : rows, error }) }) });
+
+  beforeEach(() => {
+    updateMock.mockReset();
+    insertMock.mockReset().mockReturnValue({ select: () => Promise.resolve({ data: [{ id: "global" }], error: null }) });
+    fromMock.mockReset().mockReturnValue({ update: updateMock, insert: insertMock });
+  });
+
+  it("n'envoie que les réglages modifiés", async () => {
+    givenUpdatedRows([{ id: "global" }]);
+    await apiUpdateSettings({ operations_sorting: ["a"] });
+    expect(sent(updateMock)).toEqual({ operations_sorting: ["a"] });
+    expect(insertMock).not.toHaveBeenCalled();
+  });
+
+  it("accepte un budget personnel de 0 €", async () => {
+    givenUpdatedRows([{ id: "global" }]);
+    await apiUpdateSettings({ personal_budget_amount: 0 });
+    expect(sent(updateMock)).toEqual({ personal_budget_amount: 0 });
+  });
+
+  it("crée la ligne, complétée par les valeurs par défaut, si elle n'existe pas", async () => {
+    givenUpdatedRows([]);
+    await apiUpdateSettings({ family_variable_budget: 100 });
+    expect(sent(insertMock)).toMatchObject({ id: "global", family_variable_budget: 100, period_type: "FIXED_DAYS", period_value: 7 });
+  });
+
+  it("renvoie l'erreur de la base sans tenter de création", async () => {
+    givenUpdatedRows([], { message: "refusé" });
+    expect((await apiUpdateSettings({ period_value: 7 })).error).toEqual({ message: "refusé" });
+    expect(insertMock).not.toHaveBeenCalled();
   });
 });

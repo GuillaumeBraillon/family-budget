@@ -2,7 +2,7 @@ import { renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { useBeneficiaryData } from "../hooks/dashboard/useBeneficiaryData";
 import { useDashboardData } from "../hooks/dashboard/useDashboardData";
-import { getPaidItemMonthKey, groupRecurringPaymentsByMonth, parseInstanceId } from "../services/recurringInstances";
+import { getPaidItemMonthKey, groupRecurringPaymentsByMonth, isConfigActiveInMonth, parseInstanceId } from "../services/recurringInstances";
 import { AccountType, type Account, type AppSettings, type ExpenseConfig, type IncomeConfig, type PaidItemDetails } from "../types";
 
 const accounts: Account[] = [{ id: "acc-1", name: "Compte", type: AccountType.CHECKING, ownerId: "p1", currentBalance: 0 }];
@@ -42,18 +42,47 @@ describe("recurringInstances", () => {
     expect(getPaidItemMonthKey(makePaid("cfg-loyer-2026-01", "2026-02-02", 0))).toBe("2026-01");
   });
 
-  it("ignore les opérations variables et les règles inconnues", () => {
-    const byMonth = groupRecurringPaymentsByMonth([loyer], {
+  it("ignore les opérations variables, en attente, non payées et les virements internes", () => {
+    const byMonth = groupRecurringPaymentsByMonth([loyer], [], {
       ...paidItems,
-      "autre-2026-02": makePaid("autre-2026-02", "2026-02-01", 5),
       variable: { ...makePaid("cfg-loyer-2026-03", "2026-02-01", 5), isVariable: true },
+      attente: { ...makePaid("cfg-loyer-2026-04", "2026-02-01", 5), isWaiting: true },
+      zero: makePaid("cfg-loyer-2026-05", "2026-05-01", 0),
+      interne: { ...makePaid("cfg-virement-2026-02", "2026-02-01", 5), category: "Virement Interne" },
     });
-    expect(byMonth.get("2026-01")?.map((p) => p.paid.instanceId)).toEqual(["cfg-loyer-2025-12"]);
     expect(byMonth.get("2026-02")?.map((p) => p.paid.instanceId)).toEqual(["cfg-loyer-2026-01", "cfg-loyer-2026-02"]);
+    expect(byMonth.has("2026-05")).toBe(false);
+  });
+
+  it("garde le compte et la catégorie du paiement, complétés par la règle s'ils manquent", () => {
+    const [payment] =
+      groupRecurringPaymentsByMonth([loyer], [], {
+        a: { ...makePaid("cfg-loyer-2026-02", "2026-02-05", 850), accountId: "acc-2", category: "", beneficiaryAmounts: [] },
+      }).get("2026-02") ?? [];
+    expect(payment).toMatchObject({ accountId: "acc-2", category: "Logement", beneficiaryId: "p1" });
+  });
+
+  it("applique les dates de début et de fin d'une règle, chacune facultative", () => {
+    expect(isConfigActiveInMonth({}, "2026-05")).toBe(true);
+    expect(isConfigActiveInMonth({ startMonth: "2026-03", endMonth: "2026-04" }, "2026-02")).toBe(false);
+    expect(isConfigActiveInMonth({ startMonth: "2026-03", endMonth: "2026-04" }, "2026-04")).toBe(true);
+    expect(isConfigActiveInMonth({ endMonth: "2026-04" }, "2026-05")).toBe(false);
   });
 });
 
 describe("analyses annuelles : mois de la date de paiement", () => {
+  it("gardent l'historique d'une règle supprimée", () => {
+    const base = { accounts, configs: [], incomeConfigs: [], variableTransactions: [], categories: [], selectedYear: 2026 };
+    const items = { ...paidItems, "cfg-salaire-2026-02": { ...makePaid("cfg-salaire-2026-02", "2026-01-30", 2000, "INCOME"), isSalary: true } };
+    const dashboard = renderHook(() => useDashboardData({ ...base, paidItems: items, settings })).result.current;
+    expect(dashboard.globalMonthlyData.find((m) => m.monthIndex === 0)).toMatchObject({ salaries: 2000, expenses: 850 });
+    expect(dashboard.annualData.find((m) => m.monthIndex === 1)?.totals.expenses).toBe(1650);
+
+    const people = [{ id: "p1", name: "Alex" }];
+    const beneficiaries = renderHook(() => useBeneficiaryData({ ...base, people, paidItems: items })).result.current;
+    expect(beneficiaries.find((m) => m.monthIndex === 0)?.totals).toMatchObject({ income: 2000, expenses: 850 });
+  });
+
   it("tableau de bord : totaux mensuels et détail par période", () => {
     const { result } = renderHook(() =>
       useDashboardData({

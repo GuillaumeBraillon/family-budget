@@ -87,7 +87,7 @@ describe("useBudget - import d'un relevé bancaire", () => {
     expect(outcome).toEqual({ ok: true, data: { imported: 2, failed: 1 } });
     expect(setPaidStatusMock).toHaveBeenCalledWith(recurring, "cfg-2026-12");
     expect(updateSettingsMock).toHaveBeenCalledTimes(1);
-    expect(updateSettingsMock.mock.calls[0]?.[0].operations_sorting).toEqual(["cfg-2026-12", "imp_a", "old"]);
+    expect(updateSettingsMock).toHaveBeenCalledWith({ operations_sorting: ["cfg-2026-12", "imp_a", "old"] });
     expect(reportError).toHaveBeenCalledTimes(1);
     expect(reportError.mock.calls[0]?.[0].message).toContain("B : refusé");
     // Chargement initial + un seul rechargement

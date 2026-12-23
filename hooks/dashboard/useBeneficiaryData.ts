@@ -138,8 +138,7 @@ export const useBeneficiaryData = ({
     };
 
     // Échéances récurrentes enregistrées, rattachées au mois de leur date de paiement
-    const incomePaymentsByMonth = groupRecurringPaymentsByMonth(incomeConfigs, paidItems);
-    const expensePaymentsByMonth = groupRecurringPaymentsByMonth(configs, paidItems);
+    const recurringByMonth = groupRecurringPaymentsByMonth(configs, incomeConfigs, paidItems);
 
     const result: BeneficiaryMonthData[] = [];
 
@@ -164,13 +163,10 @@ export const useBeneficiaryData = ({
       });
 
       // ÉTAPE 1 : REVENUS RÉCURRENTS (AVEC SALAIRES)
-      (incomePaymentsByMonth.get(monthKey) ?? [])
-        .filter(({ config }) => checkingAccountIds.includes(config.accountId))
-        .forEach(({ config: inc, paid }) => {
-          if (paid.isWaiting) return;
-          if (isBudgetExcluded(paid)) return;
-
-          const isSalary = inc.isSalary || false;
+      const recurringPayments = (recurringByMonth.get(monthKey) ?? []).filter(({ accountId }) => checkingAccountIds.includes(accountId));
+      recurringPayments
+        .filter(({ type }) => type === "INCOME")
+        .forEach(({ paid, isSalary }) => {
           resolveBeneficiaryAmounts(paid).forEach((ba) => {
             const b = beneficiariesMap[ba.beneficiaryId];
             if (!b) return;
@@ -217,12 +213,9 @@ export const useBeneficiaryData = ({
         });
 
       // ÉTAPE 3 : DÉPENSES RÉCURRENTES
-      (expensePaymentsByMonth.get(monthKey) ?? [])
-        .filter(({ config }) => checkingAccountIds.includes(config.accountId))
+      recurringPayments
+        .filter(({ type }) => type === "EXPENSE")
         .forEach(({ paid }) => {
-          if (paid.isWaiting) return;
-          if (isBudgetExcluded(paid)) return;
-
           resolveBeneficiaryAmounts(paid).forEach((ba) => {
             const b = beneficiariesMap[ba.beneficiaryId];
             if (!b) return;

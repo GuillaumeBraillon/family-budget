@@ -34,8 +34,8 @@ import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrate
 import { usePlanner } from "../../../hooks/usePlanner";
 import { usePeriodNav } from "../../../contexts/PeriodNavigationContext";
 import { useError } from "../../../contexts/ErrorContext";
-import { useTransfersFilters, useTransfersData, useTransfersSorting, isTransfer, type TransfersHistoryEntry } from "../../../hooks/transfers";
-import { Account, Person, Transfer, AppSettings, SavedLabel, VariableTransaction, CategoryDef, AccountType } from "../../../types";
+import { useTransfersFilters, useTransfersData, useTransfersSorting, isTransfer } from "../../../hooks/transfers";
+import { Account, Person, Transfer, AppSettings, SavedLabel, VariableTransaction, CategoryDef, AccountType, PaidItemDetails } from "../../../types";
 import { ArrowRight, TrendingUp } from "lucide-react";
 
 // Imports UI Atomic
@@ -56,6 +56,7 @@ import { onActivationKey } from "../../ui/keyboard";
 interface TransfersViewProps {
   transfers: Transfer[];
   variableTransactions: VariableTransaction[];
+  paidItems: Record<string, PaidItemDetails>;
   accounts: Account[];
   people: Person[];
   settings: AppSettings;
@@ -135,6 +136,7 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
 export const TransfersView: React.FC<TransfersViewProps> = ({
   transfers,
   variableTransactions,
+  paidItems,
   accounts,
   people: _people,
   settings,
@@ -162,9 +164,10 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   const { sortKey, sortOrder, setSorting, sortItems, isManualSort, canToggleOrder, sortOptions } = useTransfersSorting(settings.accounts_sorting || []);
 
   // Calculs et transformations de données (454L extraites → useTransfersData)
-  const { accountsWithBalances, unsortedItems, motifs, historyWithBalances, stats } = useTransfersData({
+  const { unsortedItems, motifs, balanceAfterById, stats } = useTransfersData({
     transfers,
     variableTransactions,
+    paidItems,
     accounts,
     currentDate,
     scope,
@@ -182,11 +185,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingTransfer, setEditingTransfer] = useState<Transfer | null>(null);
-  const historyById = React.useMemo(() => {
-    const m = new Map<string, TransfersHistoryEntry>();
-    (historyWithBalances || []).forEach((h) => m.set(h.id, h));
-    return m;
-  }, [historyWithBalances]);
+  const specificAccount = accounts.find((a) => a.id === filters.specificAccountId);
 
   // --- HANDLERS ---
 
@@ -333,13 +332,13 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
         </div>
       </div>
 
-      {/* Solde évolutif (si compte spécifique) */}
-      {filters.specificAccountId && historyWithBalances.length > 0 && (
+      {/* Solde enregistré du compte choisi */}
+      {specificAccount && (
         <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold text-slate-700">Solde actuel</span>
-            <span className={`text-lg font-black ${(historyWithBalances.at(-1)?.balanceAfter ?? 0) >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
-              {formatCurrency(historyWithBalances.at(-1)?.balanceAfter ?? 0)}
+            <span className={`text-lg font-black ${specificAccount.currentBalance >= 0 ? "text-emerald-600" : "text-rose-600"}`}>
+              {formatCurrency(specificAccount.currentBalance)}
             </span>
           </div>
         </div>
@@ -348,7 +347,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
       {/* KPIs */}
       <TransfersKPIs stats={stats} />
       <DataList
-        title={filters.specificAccountId ? `Historique ${accounts.find((a) => a.id === filters.specificAccountId)?.name || ""}` : "Tous les Mouvements"}
+        title={specificAccount ? `Historique ${specificAccount.name}` : "Tous les Mouvements"}
         count={currentItems.length}
         onAdd={() => {
           setEditingTransfer(null);
@@ -367,7 +366,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
                   isManualSort={isManualSort}
                   getAccountName={getAccountName}
                   onEdit={handleEdit}
-                  balanceAfter={filters.specificAccountId ? historyById.get(item.id)?.balanceAfter : undefined}
+                  balanceAfter={balanceAfterById.get(item.id)}
                 />
               ))}
             </div>
@@ -378,7 +377,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
       <TransferForm
         isOpen={isFormOpen}
         onClose={() => setIsFormOpen(false)}
-        accounts={accountsWithBalances}
+        accounts={accounts}
         savedLabels={savedLabels}
         editingTransfer={editingTransfer}
         defaultDate={defaultDate}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { Session } from "@supabase/supabase-js";
 import { supabase } from "../services/supabase";
 import { logger } from "../services/logger";
@@ -18,7 +18,10 @@ export const AUTHORIZATION_REVALIDATE_INTERVAL_MS = 5 * 60 * 1000;
 export const useAuthorization = (session: Session | null) => {
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
+  // Vérification impossible (réseau, serveur) : à distinguer d'un refus (`isAuthorized === false`)
   const [error, setError] = useState<string | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const retry = useCallback(() => setRetryCount((count) => count + 1), []);
   // Email déjà vérifié (évite de revérifier à chaque rafraîchissement du jeton) et date de la vérification
   const checkedEmailRef = useRef<string | null>(null);
   const lastCheckRef = useRef(0);
@@ -44,6 +47,7 @@ export const useAuthorization = (session: Session | null) => {
       const userEmail = session.user.email;
       try {
         setLoading(true);
+        setError(null);
         const userName = session.user.user_metadata?.full_name || session.user.user_metadata?.name;
         const avatarUrl = session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture;
 
@@ -102,15 +106,16 @@ export const useAuthorization = (session: Session | null) => {
       } catch (err) {
         const error = err as Error;
         logger.error("Authorization check error:", error);
-        setError(error.message || "Érreur lors de la vérification");
-        setIsAuthorized(false);
+        // L'accès reste fermé (null), sans marquer l'email comme vérifié : `retry` ou un
+        // rafraîchissement de la session relance la vérification.
+        setError(error.message || "Erreur lors de la vérification");
+        setIsAuthorized(null);
         setLoading(false);
-        markChecked(userEmail);
       }
     };
 
     checkAuthorization();
-  }, [session]);
+  }, [session, retryCount]);
 
   // Revérification au retour sur l'application (onglet de nouveau visible ou fenêtre active)
   const sessionEmail = session?.user?.email;
@@ -141,5 +146,5 @@ export const useAuthorization = (session: Session | null) => {
     };
   }, [sessionEmail]);
 
-  return { isAuthorized, loading, error };
+  return { isAuthorized, loading, error, retry };
 };

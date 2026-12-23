@@ -7,6 +7,7 @@ import { ExpenseConfig, IncomeConfig, CategoryDef, Person, Account } from "../..
 import { SortOrder } from "../../../../../types";
 import { InfoBox } from "@/components/ui/InfoBox";
 import { CalendarRange } from "lucide-react";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 
 interface OperationsManagerProps {
   configs: ExpenseConfig[];
@@ -14,12 +15,12 @@ interface OperationsManagerProps {
   categories: CategoryDef[];
   people: Person[];
   accounts: Account[];
-  onAddConfig: (c: ExpenseConfig) => void;
-  onUpdateConfig: (c: ExpenseConfig) => void;
-  onDeleteConfig: (id: string) => void;
-  onAddIncome: (i: IncomeConfig) => void;
-  onUpdateIncome: (i: IncomeConfig) => void;
-  onDeleteIncome: (id: string) => void;
+  onAddConfig: (c: ExpenseConfig) => Promise<ActionResult<unknown>>;
+  onUpdateConfig: (c: ExpenseConfig) => Promise<ActionResult<unknown>>;
+  onDeleteConfig: (id: string) => Promise<ActionResult<unknown>>;
+  onAddIncome: (i: IncomeConfig) => Promise<ActionResult<unknown>>;
+  onUpdateIncome: (i: IncomeConfig) => Promise<ActionResult<unknown>>;
+  onDeleteIncome: (id: string) => Promise<ActionResult<unknown>>;
 }
 
 export const OperationsManager: React.FC<OperationsManagerProps> = ({

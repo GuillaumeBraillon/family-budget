@@ -12,12 +12,13 @@
  */
 import { Account, AppSettings, ExpenseConfig, IncomeConfig, PaidItemDetails, Person } from "../types";
 import { getBeneficiaryStandardShare, isBudgetExcluded, resolveBeneficiaryAmounts } from "./financeUtils";
+import { isConfigActiveInMonth } from "./recurringInstances";
 
 /** Allocation mensuelle par défaut quand `personal_budget_amount` n'est pas renseigné. */
 export const DEFAULT_PERSONAL_BUDGET_AMOUNT = 350;
 
 export const getAllowancePerBeneficiary = (settings: Pick<AppSettings, "personal_budget_amount">): number =>
-  Number(settings.personal_budget_amount || DEFAULT_PERSONAL_BUDGET_AMOUNT);
+  Number(settings.personal_budget_amount ?? DEFAULT_PERSONAL_BUDGET_AMOUNT);
 
 /** Bénéficiaires du budget personnel : propriétaires (non enfants) d'un compte courant non joint. */
 export const getPersonalBeneficiaryIds = (accounts: Account[], people: Person[]): string[] => {
@@ -43,12 +44,6 @@ export const generateMonthRange = (start: string, end: string): string[] => {
     }
   }
   return result;
-};
-
-const isConfigActiveInMonth = (conf: { startMonth?: string; endMonth?: string }, monthKey: string): boolean => {
-  if (conf.startMonth && monthKey < conf.startMonth) return false;
-  if (conf.endMonth && monthKey > conf.endMonth) return false;
-  return true;
 };
 
 export interface PersonalBudgetEntry {

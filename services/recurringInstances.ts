@@ -1,4 +1,5 @@
-import type { PaidItemDetails } from "../types";
+import type { ExpenseConfig, IncomeConfig, PaidItemDetails } from "../types";
+import { isBudgetExcluded } from "./financeUtils";
 
 /**
  * @file Rattachement des échéances récurrentes à un mois
@@ -27,28 +28,59 @@ export const getPaidItemMonthKey = (paid: PaidItemDetails): string => {
 /** Jour d'une échéance dans un mois donné : le 31 devient le dernier jour des mois plus courts */
 export const clampDayToMonth = (day: number, daysInMonth: number): number => Math.min(day, daysInMonth);
 
-export interface RecurringPayment<C> {
-  config: C;
+/** Vrai si une règle récurrente s'applique au mois donné (YYYY-MM) : début et fin inclus, chacun facultatif */
+export const isConfigActiveInMonth = (config: { startMonth?: string; endMonth?: string }, monthKey: string): boolean => {
+  if (config.startMonth && monthKey < config.startMonth) return false;
+  if (config.endMonth && monthKey > config.endMonth) return false;
+  return true;
+};
+
+/** Échéance récurrente réellement enregistrée ; les champs vides sont complétés par la règle si elle existe encore */
+export interface RecurringPayment {
   paid: PaidItemDetails;
+  type: "EXPENSE" | "INCOME";
+  accountId: string;
+  category: string;
+  subCategory?: string;
+  beneficiaryId: string;
+  isSalary: boolean;
 }
 
-/** Échéances enregistrées des règles données, regroupées par mois de rattachement (YYYY-MM) */
-export const groupRecurringPaymentsByMonth = <C extends { id: string }>(
-  configs: C[],
+/**
+ * Échéances récurrentes pointées, regroupées par mois de rattachement (YYYY-MM), pour les analyses.
+ *
+ * Part des paiements et non des règles : l'historique reste complet quand une règle est supprimée ou
+ * que ses dates changent. Sont exclus : les opérations variables, en attente ou marquées non payées
+ * (0 €), les virements internes et les intérêts (`isBudgetExcluded`).
+ */
+export const groupRecurringPaymentsByMonth = (
+  configs: ExpenseConfig[],
+  incomeConfigs: IncomeConfig[],
   paidItems: Record<string, PaidItemDetails>
-): Map<string, RecurringPayment<C>[]> => {
-  const configById = new Map(configs.map((config) => [config.id, config]));
-  const byMonth = new Map<string, RecurringPayment<C>[]>();
+): Map<string, RecurringPayment[]> => {
+  const configById = new Map<string, ExpenseConfig | IncomeConfig>([...configs, ...incomeConfigs].map((config) => [config.id, config]));
+  const byMonth = new Map<string, RecurringPayment[]>();
 
   Object.values(paidItems).forEach((paid) => {
-    if (paid.isVariable) return;
-    const config = configById.get(parseInstanceId(paid.instanceId)?.configId ?? "");
-    if (!config) return;
+    if (paid.isVariable || paid.isWaiting || paid.amount === 0) return;
+    const config: Partial<IncomeConfig> | undefined = configById.get(parseInstanceId(paid.instanceId)?.configId ?? "");
+    const category = paid.category || config?.category || "";
+    const subCategory = paid.category ? paid.subCategory : config?.subCategory;
+    if (isBudgetExcluded({ category, subCategory })) return;
 
+    const payment: RecurringPayment = {
+      paid,
+      type: paid.type,
+      accountId: paid.accountId,
+      category,
+      subCategory,
+      beneficiaryId: paid.beneficiaryAmounts?.[0]?.beneficiaryId || config?.beneficiaryId || "",
+      isSalary: !!(config ? config.isSalary : paid.isSalary),
+    };
     const monthKey = getPaidItemMonthKey(paid);
     const payments = byMonth.get(monthKey);
-    if (payments) payments.push({ config, paid });
-    else byMonth.set(monthKey, [{ config, paid }]);
+    if (payments) payments.push(payment);
+    else byMonth.set(monthKey, [payment]);
   });
 
   return byMonth;

@@ -12,18 +12,21 @@ import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { SortableRow } from "../../../../ui/molecules/SortableRow";
 import { ListSorter } from "../../../../ui/molecules/ListSorter";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
+import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
 interface AccountManagerProps {
   accounts: Account[];
   people: Person[];
-  onUpsertAccount: (a: Account) => void;
-  onDeleteAccount: (id: string) => void;
+  onUpsertAccount: (a: Account) => Promise<ActionResult<unknown>>;
+  onDeleteAccount: (id: string) => Promise<ActionResult<unknown>>;
   settings: AppSettings; // Ajouté pour récupérer accounts_sorting
   onUpdateAccountsSorting: (newSorting: string[]) => void; // Nouvelle prop pour persister l'ordre
 }
 
 export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people, onUpsertAccount, onDeleteAccount, settings, onUpdateAccountsSorting }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
 
@@ -77,7 +80,8 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
     setIsModalOpen(true);
   };
 
-  const handleFormSubmit = () => {
+  // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
+  const handleFormSubmit = async () => {
     if (!name) return;
 
     const account: Account = {
@@ -90,14 +94,13 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
       currentBalance: editingAccount ? editingAccount.currentBalance : 0,
     };
 
-    onUpsertAccount(account);
-    clearForm();
+    if (await run(() => onUpsertAccount(account))) clearForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteConfirm) {
-      onDeleteAccount(deleteConfirm.id);
-      clearForm();
+      if (await run(() => onDeleteAccount(deleteConfirm.id))) clearForm();
+      else setDeleteConfirm(null);
     }
   };
 
@@ -182,7 +185,8 @@ export const AccountManager: React.FC<AccountManagerProps> = ({ accounts, people
             )}
             <button
               onClick={handleFormSubmit}
-              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2"
+              disabled={isPending}
+              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save size={18} /> {editingAccount ? "Enregistrer" : "Créer le compte"}
             </button>

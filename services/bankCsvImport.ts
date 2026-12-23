@@ -19,6 +19,7 @@
  * Chaque opération, virement ou échéance existante ne sert qu'à une seule ligne.
  */
 import { roundMoney } from "./financeUtils";
+import { isConfigActiveInMonth } from "./recurringInstances";
 import { isValidDateKey, MAX_LABEL_LENGTH, MAX_OPERATION_AMOUNT } from "./validation";
 import {
   AccountType,
@@ -397,12 +398,6 @@ export const labelsShareWord = (configLabel: string, bankLabels: string[]): bool
 
 /** Libellé retenu pour l'opération : libellé simplifié, sinon libellé complet, tronqué à la limite de saisie */
 export const getImportLabel = (row: BankCsvRow): string => (row.shortLabel || row.label).slice(0, MAX_LABEL_LENGTH).trim();
-
-const isConfigActiveInMonth = (config: ExpenseConfig | IncomeConfig, monthKey: string) => {
-  if (config.startMonth && monthKey < config.startMonth) return false;
-  if (config.endMonth && monthKey > config.endMonth) return false;
-  return true;
-};
 
 /** Vrai si la catégorie (par son nom) est une catégorie de dépense : un crédit dans cette catégorie est un remboursement */
 export const isExpenseCategoryName = (categories: CategoryDef[], categoryName: string): boolean =>

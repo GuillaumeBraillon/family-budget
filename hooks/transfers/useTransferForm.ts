@@ -127,6 +127,9 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
   const [label, setLabel] = useState("");
   const [amount, setAmount] = useState<string>("");
   const [isInterest, setIsInterest] = useState<boolean>(false);
+  // Identifiant d'un nouveau virement, fixé à l'ouverture du formulaire : un nouvel essai après une
+  // réponse perdue met à jour le même virement au lieu d'en créer un second.
+  const [draftId, setDraftId] = useState("");
 
   // Déterminer le compte par défaut : priorité au compte joint, sinon premier compte
   // (filterChecking=false car pour les virements, tous les types de comptes sont acceptés)
@@ -171,6 +174,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
    * Utilisé lors de la fermeture ou lors du switch vers création.
    */
   const resetForm = useCallback(() => {
+    setDraftId(`tr_${Date.now()}`);
     setDate(defaultDate);
     setLabel("");
     setAmount("");
@@ -274,7 +278,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
 
     // Construction de l'objet Transfer
     const transfer: Transfer = {
-      id: editingTransfer?.id || `tr_${Date.now()}`,
+      id: editingTransfer?.id || draftId || `tr_${Date.now()}`,
       date,
       label,
       amount: parsedAmount,

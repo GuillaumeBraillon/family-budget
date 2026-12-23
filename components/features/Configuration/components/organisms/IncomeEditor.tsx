@@ -13,15 +13,17 @@ import { ValidationErrorBlock } from "../../../../ui/atoms/ValidationErrorBlock"
 import { useValidationScroll } from "../../../../../hooks/useValidationScroll";
 import { AdvancedOptionsAccordion } from "../../../../ui/molecules/AdvancedOptionsAccordion";
 import { getDefaultAccountId } from "../../../../../hooks/accounts/getDefaultAccountId";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
+import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
 interface IncomeEditorProps {
   incomeConfigs: IncomeConfig[];
   people: Person[];
   categories: CategoryDef[];
   accounts: Account[];
-  onAddIncome: (i: IncomeConfig) => void;
-  onUpdateIncome: (i: IncomeConfig) => void;
-  onDeleteIncome: (id: string) => void;
+  onAddIncome: (i: IncomeConfig) => Promise<ActionResult<unknown>>;
+  onUpdateIncome: (i: IncomeConfig) => Promise<ActionResult<unknown>>;
+  onDeleteIncome: (id: string) => Promise<ActionResult<unknown>>;
   sortKey: string;
   sortOrder: SortOrder;
 }
@@ -38,6 +40,7 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
   sortOrder,
 }) => {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -141,7 +144,8 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
     setIsFormOpen(true);
   };
 
-  const handleFormSubmit = () => {
+  // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
+  const handleFormSubmit = async () => {
     const errors: string[] = [];
     const amountVal = typeof formData.amount === "string" ? parseFloat(formData.amount.replace(",", ".")) : formData.amount;
 
@@ -172,18 +176,13 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
       startMonth: formData.startMonth,
       endMonth: formData.endMonth,
     };
-    if (editingId) {
-      onUpdateIncome(final);
-    } else {
-      onAddIncome(final);
-    }
-    clearForm();
+    if (await run(() => (editingId ? onUpdateIncome(final) : onAddIncome(final)))) clearForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (editingId) {
-      onDeleteIncome(editingId);
-      clearForm();
+      if (await run(() => onDeleteIncome(editingId))) clearForm();
+      else setShowDeleteConfirm(false);
     }
   };
 
@@ -308,7 +307,8 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
                   checked={formData.isExtra}
                   onChange={(e) => {
                     const val = e.target.checked;
-                    setFormData((prev) => ({ ...prev, isExtra: val }));
+                    // Dates masquées une fois décoché : on les vide pour qu'elles n'agissent pas en secret
+                    setFormData((prev) => ({ ...prev, isExtra: val, ...(val ? {} : { startMonth: "", endMonth: "" }) }));
                   }}
                   className="h-5 w-5 text-emerald-600 rounded-sm bg-white border-slate-300 focus:ring-emerald-500"
                 />
@@ -399,7 +399,8 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
             )}
             <button
               onClick={handleFormSubmit}
-              className="flex-1 bg-slate-900 text-white py-2 rounded-lg font-medium hover:bg-slate-800 flex items-center justify-center gap-2"
+              disabled={isPending}
+              className="flex-1 bg-slate-900 text-white py-2 rounded-lg font-medium hover:bg-slate-800 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save size={18} /> Sauvegarder
             </button>

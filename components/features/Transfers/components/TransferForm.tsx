@@ -27,6 +27,7 @@ import { Modal } from "../../../ui/Modal";
 import { ValidationErrorBlock } from "../../../ui/atoms/ValidationErrorBlock";
 import { useValidationScroll } from "../../../../hooks/useValidationScroll";
 import { useTransferForm } from "../../../../hooks/transfers/useTransferForm";
+import { usePendingAction } from "../../../../hooks/ui/usePendingAction";
 import { AdvancedOptionsAccordion } from "../../../ui/molecules/AdvancedOptionsAccordion";
 import type { ActionResult } from "../../../../hooks/budget/actionResult";
 
@@ -96,6 +97,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const { isPending, run } = usePendingAction();
   const errorBlockRef = useRef<HTMLDivElement>(null);
 
   // Scroll automatique vers les erreurs de validation
@@ -108,15 +110,14 @@ export const TransferForm: React.FC<TransferFormProps> = ({
   const handleFormSubmit = async () => {
     const transfer = form.handleSubmit(() => undefined);
     if (!transfer) return;
-    const saved = await onUpsertTransfer(transfer);
-    if (saved.ok) onClose();
+    if (await run(() => onUpsertTransfer(transfer))) onClose();
   };
 
   const handleDelete = async () => {
     if (!editingTransfer || !onDeleteTransfer) return;
-    const deleted = await onDeleteTransfer(editingTransfer.id);
+    const deleted = await run(() => onDeleteTransfer(editingTransfer.id));
     setShowDeleteConfirm(false);
-    if (deleted.ok) onClose();
+    if (deleted) onClose();
   };
 
   // --- MODALE DE CONFIRMATION SUPPRESSION ---
@@ -232,9 +233,10 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
           <button
             onClick={handleFormSubmit}
-            className="flex-1 text-white py-2 rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700"
+            disabled={isPending}
+            className="flex-1 text-white py-2 rounded-xl font-bold shadow-xs transition-colors flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <Save size={18} /> {editingTransfer ? "Mettre à jour" : "Exécuter le virement"}
+            <Save size={18} /> {isPending ? "Enregistrement…" : editingTransfer ? "Mettre à jour" : "Exécuter le virement"}
           </button>
         </div>
       </div>

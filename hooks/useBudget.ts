@@ -282,17 +282,17 @@ export const useBudget = (reportError: ReportError) => {
   // l'état courant est lu via `budgetDataRef`.
 
   /**
-   * Enregistre des paramètres après une mise à jour optimiste ; en cas d'échec, recharge les
+   * Enregistre les paramètres modifiés (et eux seuls) après une mise à jour optimiste ; en cas d'échec, recharge les
    * données (retour à l'état de la base) et signale l'erreur.
    */
   const persistSettingsOptimistically = useCallback(
-    (newSettings: AppSettings, context: string): Promise<ActionResult> => {
-      setBudgetData((prev) => ({ ...prev, settings: newSettings }));
+    (changes: Partial<AppSettings>, context: string): Promise<ActionResult> => {
+      setBudgetData((prev) => ({ ...prev, settings: { ...prev.settings, ...changes } }));
       return runAction(
         context,
         report,
         async () => {
-          throwIfApiError(await apiUpdateSettings(newSettings));
+          throwIfApiError(await apiUpdateSettings(changes));
         },
         () => void loadData(true)
       );
@@ -302,24 +302,19 @@ export const useBudget = (reportError: ReportError) => {
 
   /** Met à jour le tri manuel des opérations (ordre complet des instance_ids). */
   const updateOperationsSorting = useCallback(
-    (newSorting: string[]) =>
-      persistSettingsOptimistically(
-        { ...budgetDataRef.current.settings, operations_sorting: sanitizeOperationsSorting(newSorting) },
-        "Mise à jour du tri des opérations"
-      ),
+    (newSorting: string[]) => persistSettingsOptimistically({ operations_sorting: sanitizeOperationsSorting(newSorting) }, "Mise à jour du tri des opérations"),
     [persistSettingsOptimistically, sanitizeOperationsSorting]
   );
 
   /** Met à jour le tri manuel des comptes (Configuration > Comptes). */
   const updateAccountsSorting = useCallback(
-    (newSorting: string[]) =>
-      persistSettingsOptimistically({ ...budgetDataRef.current.settings, accounts_sorting: newSorting }, "Mise à jour du tri des comptes"),
+    (newSorting: string[]) => persistSettingsOptimistically({ accounts_sorting: newSorting }, "Mise à jour du tri des comptes"),
     [persistSettingsOptimistically]
   );
 
-  /** Enregistre les paramètres globaux (budgets, période…). */
+  /** Enregistre des paramètres globaux (budgets, période…) : ne passer que ceux qui changent. */
   const updateSettings = useCallback(
-    (settings: AppSettings) => persistSettingsOptimistically(settings, "Mise à jour des paramètres"),
+    (changes: Partial<AppSettings>) => persistSettingsOptimistically(changes, "Mise à jour des paramètres"),
     [persistSettingsOptimistically]
   );
 
@@ -372,7 +367,7 @@ export const useBudget = (reportError: ReportError) => {
         async () => {
           throwIfApiError(await apiSetPaidStatus(details, instanceId));
           if (newSorting.join() !== previousSorting.join()) {
-            throwIfApiError(await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: newSorting }));
+            throwIfApiError(await apiUpdateSettings({ operations_sorting: newSorting }));
           }
         },
         () => void loadData(true)
@@ -467,7 +462,7 @@ export const useBudget = (reportError: ReportError) => {
         if (isNew) {
           const normalizedSorting = sanitizeOperationsSorting(budgetDataRef.current.settings.operations_sorting || []);
           if (!normalizedSorting.includes(tx.id)) {
-            throwIfApiError(await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: [tx.id, ...normalizedSorting] }));
+            throwIfApiError(await apiUpdateSettings({ operations_sorting: [tx.id, ...normalizedSorting] }));
           }
         }
 
@@ -548,7 +543,7 @@ export const useBudget = (reportError: ReportError) => {
           const previousSorting = sanitizeOperationsSorting(budgetDataRef.current.settings.operations_sorting || []);
           const newIds = tasks.map((task) => task.id).filter((id) => importedIds.has(id) && !previousSorting.includes(id));
           if (newIds.length > 0) {
-            throwIfApiError(await apiUpdateSettings({ ...budgetDataRef.current.settings, operations_sorting: [...newIds, ...previousSorting] }));
+            throwIfApiError(await apiUpdateSettings({ operations_sorting: [...newIds, ...previousSorting] }));
           }
         } catch (err) {
           // Les opérations sont enregistrées : un tri non mis à jour n'est pas bloquant

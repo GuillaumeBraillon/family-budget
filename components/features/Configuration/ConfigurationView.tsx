@@ -161,6 +161,7 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
               onToggleAuthorization={actions.toggleUserAuthorization}
               onUpdateNotes={actions.updateUserNotes}
               onDeleteUser={actions.deleteAuthorizedUser}
+              currentUserEmail={session?.user.email}
               people={people}
               onUpdateReviewSettings={actions.updateUserReviewSettings}
             />

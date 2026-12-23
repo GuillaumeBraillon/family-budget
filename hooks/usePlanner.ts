@@ -36,7 +36,7 @@ import {
   BeneficiaryAmount,
 } from "../types";
 import { parseLocalDate } from "../services/dateUtils";
-import { clampDayToMonth, getPaidItemMonthKey, parseInstanceId } from "../services/recurringInstances";
+import { clampDayToMonth, getPaidItemMonthKey, isConfigActiveInMonth, parseInstanceId } from "../services/recurringInstances";
 
 const getValidBeneficiaryAmounts = (
   beneficiaryAmounts: BeneficiaryAmount[] | undefined,
@@ -211,12 +211,7 @@ export const usePlanner = (
       paid?.paymentDate.startsWith(currentMonthKey) ? getDayFromDateStr(paid.paymentDate, dayOfMonth) : clampDayToMonth(dayOfMonth, daysInMonth);
 
     configs
-      .filter((conf) => {
-        if (!conf.startMonth) return true;
-        if (currentMonthKey < conf.startMonth) return false;
-        if (conf.endMonth && currentMonthKey > conf.endMonth) return false;
-        return true;
-      })
+      .filter((conf) => isConfigActiveInMonth(conf, currentMonthKey))
       .forEach((conf) => {
         const instanceId = `${conf.id}-${currentMonthKey}`;
         const paid = paidItems[instanceId];
@@ -226,6 +221,8 @@ export const usePlanner = (
         const day = getRecurringDay(paid, conf.dayOfMonth);
         assignedInstanceIds.add(instanceId);
 
+        // Pointée : catégorie et compte enregistrés avec le paiement, pas ceux de la règle
+        const { category, subCategory } = paid?.category ? paid : conf;
         const baseIsExtra = !!(paid?.isExtra ?? conf.isExtra);
         const beneficiaryAmounts = getValidBeneficiaryAmounts(paid?.beneficiaryAmounts, conf.beneficiaryId, paid ? paid.amount : conf.amount);
 
@@ -238,13 +235,13 @@ export const usePlanner = (
           label: paid ? paid.label : conf.label,
           amount: paid ? paid.amount : conf.amount,
           originalAmount: conf.amount,
-          category: conf.category,
-          categoryId: categoryNameToId.get(conf.category),
-          subCategory: conf.subCategory,
-          subCategoryId: conf.subCategory ? subCategoryNameToId.get(conf.subCategory) : undefined,
+          category,
+          categoryId: categoryNameToId.get(category),
+          subCategory,
+          subCategoryId: subCategory ? subCategoryNameToId.get(subCategory) : undefined,
           beneficiaryId: conf.beneficiaryId,
           beneficiaryAmounts,
-          accountId: conf.accountId,
+          accountId: paid?.accountId || conf.accountId,
           isExtra: baseIsExtra,
           isExtraGlobal: baseIsExtra, // Toggle brut
           isPaid: isActuallyPaid,
@@ -255,44 +252,48 @@ export const usePlanner = (
         });
       });
 
-    incomeConfigs.forEach((inc) => {
-      const instanceId = `${inc.id}-${currentMonthKey}`;
-      const paid = paidItems[instanceId];
-      if (paid && getPaidItemMonthKey(paid) !== currentMonthKey) return;
-      const isActuallyPaid = paid ? !paid.isWaiting : false;
-      const day = getRecurringDay(paid, inc.dayOfMonth);
-      assignedInstanceIds.add(instanceId);
+    incomeConfigs
+      .filter((inc) => isConfigActiveInMonth(inc, currentMonthKey))
+      .forEach((inc) => {
+        const instanceId = `${inc.id}-${currentMonthKey}`;
+        const paid = paidItems[instanceId];
+        if (paid && getPaidItemMonthKey(paid) !== currentMonthKey) return;
+        const isActuallyPaid = paid ? !paid.isWaiting : false;
+        const day = getRecurringDay(paid, inc.dayOfMonth);
+        assignedInstanceIds.add(instanceId);
 
-      const baseIsExtra = !!(paid?.isExtra ?? inc.isExtra);
-      const beneficiaryAmounts = getValidBeneficiaryAmounts(paid?.beneficiaryAmounts, inc.beneficiaryId, paid ? paid.amount : inc.amount);
+        // Pointée : catégorie et compte enregistrés avec le paiement, pas ceux de la règle
+        const { category, subCategory } = paid?.category ? paid : inc;
+        const baseIsExtra = !!(paid?.isExtra ?? inc.isExtra);
+        const beneficiaryAmounts = getValidBeneficiaryAmounts(paid?.beneficiaryAmounts, inc.beneficiaryId, paid ? paid.amount : inc.amount);
 
-      assignToPeriod({
-        type: "INCOME",
-        source: "RECURRING",
-        configId: inc.id,
-        instanceId,
-        day,
-        label: paid ? paid.label : inc.label,
-        amount: paid ? paid.amount : inc.amount,
-        originalAmount: inc.amount,
-        category: inc.category,
-        categoryId: categoryNameToId.get(inc.category),
-        subCategory: inc.subCategory,
-        subCategoryId: inc.subCategory ? subCategoryNameToId.get(inc.subCategory) : undefined,
-        beneficiaryId: inc.beneficiaryId,
-        beneficiaryAmounts,
-        accountId: inc.accountId,
-        isPaid: isActuallyPaid,
-        isWaiting: !isActuallyPaid,
-        paidDetails: paid,
-        isRefund: !!paid?.isRefund,
-        isExtra: baseIsExtra,
-        isExtraGlobal: baseIsExtra, // Toggle brut
-        isSalary: !!inc.isSalary,
-        comments: paid?.comments || "",
-        projectId: paid?.projectId,
+        assignToPeriod({
+          type: "INCOME",
+          source: "RECURRING",
+          configId: inc.id,
+          instanceId,
+          day,
+          label: paid ? paid.label : inc.label,
+          amount: paid ? paid.amount : inc.amount,
+          originalAmount: inc.amount,
+          category,
+          categoryId: categoryNameToId.get(category),
+          subCategory,
+          subCategoryId: subCategory ? subCategoryNameToId.get(subCategory) : undefined,
+          beneficiaryId: inc.beneficiaryId,
+          beneficiaryAmounts,
+          accountId: paid?.accountId || inc.accountId,
+          isPaid: isActuallyPaid,
+          isWaiting: !isActuallyPaid,
+          paidDetails: paid,
+          isRefund: !!paid?.isRefund,
+          isExtra: baseIsExtra,
+          isExtraGlobal: baseIsExtra, // Toggle brut
+          isSalary: !!inc.isSalary,
+          comments: paid?.comments || "",
+          projectId: paid?.projectId,
+        });
       });
-    });
 
     variableTransactions
       .filter((vt) => {

@@ -3,13 +3,17 @@ import { Users, Check, X, Trash2, Edit2, UserCheck, UserX, Calendar, Mail, Messa
 import { AuthorizedUser, Person } from "../../../../../types";
 import { UserReviewSettings } from "../molecules/UserReviewSettings";
 import { getSafeAvatarUrl } from "../../../../../services/avatarUtils";
+import { ConfirmModal } from "../../../../ui/atoms/ConfirmModal";
+import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 
 interface UsersManagerProps {
   users: AuthorizedUser[];
   onToggleAuthorization: (email: string, isAllowed: boolean) => Promise<ActionResult<unknown>>;
-  onUpdateNotes: (email: string, notes: string) => void;
-  onDeleteUser: (email: string) => void;
+  onUpdateNotes: (email: string, notes: string) => Promise<ActionResult<unknown>>;
+  onDeleteUser: (email: string) => Promise<ActionResult<unknown>>;
+  /** Compte connecté : il ne peut ni se révoquer ni se supprimer (il resterait sans accès, voire sans administrateur) */
+  currentUserEmail?: string;
   people?: Person[];
   /** Relie un compte à une personne (validation des opérations) */
   onUpdateReviewSettings?: (email: string, personId: string | null, reviewSince: string | null) => Promise<ActionResult<unknown>>;
@@ -24,12 +28,18 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   onToggleAuthorization,
   onUpdateNotes,
   onDeleteUser,
+  currentUserEmail,
   people = [],
   onUpdateReviewSettings,
 }) => {
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [notesValue, setNotesValue] = useState("");
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+
+  const [confirmation, setConfirmation] = useState<{ action: "revoke" | "delete"; email: string } | null>(null);
+  const { isPending, run } = usePendingAction();
+
+  const isCurrentUser = (email: string) => email.toLowerCase() === currentUserEmail?.toLowerCase();
 
   const pendingUsers = users.filter((u) => !u.isAllowed);
   const authorizedUsers = users.filter((u) => u.isAllowed);
@@ -40,9 +50,8 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     setNotesValue(user.notes || "");
   };
 
-  const handleSaveNotes = (email: string) => {
-    onUpdateNotes(email, notesValue);
-    setEditingNotes(null);
+  const handleSaveNotes = async (email: string) => {
+    if (await run(() => onUpdateNotes(email, notesValue))) setEditingNotes(null);
   };
 
   const handleCancelEditNotes = () => {
@@ -63,10 +72,14 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
     else showFeedback("error", "Erreur lors de l'autorisation");
   };
 
-  const handleRevoke = async (email: string) => {
-    const result = await onToggleAuthorization(email, false);
-    if (result.ok) showFeedback("success", "Accès révoqué");
-    else showFeedback("error", "Erreur lors de la révocation");
+  const handleConfirm = async () => {
+    if (isPending || !confirmation || isCurrentUser(confirmation.email)) return;
+    const { action, email } = confirmation;
+    const isDelete = action === "delete";
+    const done = await run(() => (isDelete ? onDeleteUser(email) : onToggleAuthorization(email, false)));
+    setConfirmation(null);
+    if (done) showFeedback("success", isDelete ? "Utilisateur supprimé" : "Accès révoqué");
+    else showFeedback("error", isDelete ? "Erreur lors de la suppression" : "Erreur lors de la révocation");
   };
 
   const formatDate = (dateStr?: string) => {
@@ -90,6 +103,25 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
 
   return (
     <div className="space-y-6">
+      <ConfirmModal
+        isOpen={!!confirmation}
+        title={confirmation?.action === "revoke" ? "Révoquer l'accès ?" : "Supprimer l'utilisateur ?"}
+        confirmLabel={confirmation?.action === "revoke" ? "Révoquer" : "Supprimer"}
+        message={
+          confirmation?.action === "revoke" ? (
+            <span>
+              <strong>{confirmation.email}</strong> n'aura plus accès à l'application. Vous pourrez l'autoriser de nouveau.
+            </span>
+          ) : (
+            <span>
+              Voulez-vous vraiment supprimer <strong>{confirmation?.email}</strong> ? Ses notes et ses réglages de validation seront perdus.
+            </span>
+          )
+        }
+        onConfirm={handleConfirm}
+        onCancel={() => setConfirmation(null)}
+      />
+
       {/* Feedback Toast */}
       {feedback && (
         <div
@@ -159,9 +191,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
 
                   <button
                     aria-label={`Supprimer définitivement ${user.email}`}
-                    onClick={() => {
-                      onDeleteUser(user.email);
-                    }}
+                    onClick={() => setConfirmation({ action: "delete", email: user.email })}
                     className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                     title="Supprimer définitivement"
                   >
@@ -283,25 +313,27 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
                     <Edit2 size={16} />
                   </button>
 
-                  <button
-                    aria-label={`Révoquer l'accès de ${user.email}`}
-                    onClick={() => handleRevoke(user.email)}
-                    className="p-2 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
-                    title="Révoquer l'accès"
-                  >
-                    <X size={16} />
-                  </button>
+                  {!isCurrentUser(user.email) && (
+                    <>
+                      <button
+                        aria-label={`Révoquer l'accès de ${user.email}`}
+                        onClick={() => setConfirmation({ action: "revoke", email: user.email })}
+                        className="p-2 text-slate-500 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition-colors"
+                        title="Révoquer l'accès"
+                      >
+                        <X size={16} />
+                      </button>
 
-                  <button
-                    aria-label={`Supprimer définitivement ${user.email}`}
-                    onClick={() => {
-                      onDeleteUser(user.email);
-                    }}
-                    className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                    title="Supprimer définitivement"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                      <button
+                        aria-label={`Supprimer définitivement ${user.email}`}
+                        onClick={() => setConfirmation({ action: "delete", email: user.email })}
+                        className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        title="Supprimer définitivement"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>

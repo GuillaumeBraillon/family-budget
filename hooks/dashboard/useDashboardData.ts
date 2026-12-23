@@ -44,6 +44,7 @@ import {
   OperationFilters,
 } from "../../types";
 import { getExtraAmount, getStandardAmount } from "../../services/financeUtils";
+import { parseLocalDate } from "../../services/dateUtils";
 import { groupRecurringPaymentsByMonth } from "../../services/recurringInstances";
 
 /**
@@ -329,8 +330,12 @@ export const useDashboardData = ({
   );
 
   // Échéances récurrentes enregistrées, rattachées au mois de leur date de paiement
-  const incomePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(incomeConfigs, paidItems), [incomeConfigs, paidItems]);
-  const expensePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(configs, paidItems), [configs, paidItems]);
+  // (comptes courants seulement, comme les transactions variables)
+  const recurringByMonth = useMemo(() => groupRecurringPaymentsByMonth(configs, incomeConfigs, paidItems), [configs, incomeConfigs, paidItems]);
+  const getRecurringPayments = useCallback(
+    (monthKey: string) => (recurringByMonth.get(monthKey) ?? []).filter((payment) => checkingAccountIds.includes(payment.accountId)),
+    [recurringByMonth, checkingAccountIds]
+  );
 
   // --- CALCUL 1 : TABLEAU MACRO (Salaires inclus) ---
 
@@ -365,25 +370,17 @@ export const useDashboardData = ({
       let otherIncomeTotal = 0;
       let expenseTotal = 0;
 
-      // 1. Salaires et Revenus Récurrents
-      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: inc, paid }) => {
-        // Si payé, on prend le montant réel, sinon 0 (car on est sur du "Réel")
-        if (!paid.isWaiting) {
-          // Vérification si c'est un remboursement récurrent (rare mais possible)
-          if (isRefundCategory(inc.category)) {
-            expenseTotal -= paid.amount;
-          } else if (inc.isSalary) {
-            salaryTotal += paid.amount;
-          } else {
-            otherIncomeTotal += paid.amount;
-          }
-        }
-      });
-
-      // 2. Dépenses Récurrentes (Réel)
-      (expensePaymentsByMonth.get(monthKey) ?? []).forEach(({ paid }) => {
-        if (!paid.isWaiting) {
+      // 1 et 2. Échéances récurrentes pointées (Réel)
+      getRecurringPayments(monthKey).forEach(({ paid, type, category, isSalary }) => {
+        if (type === "EXPENSE") {
           expenseTotal += paid.amount;
+        } else if (isRefundCategory(category)) {
+          // Remboursement récurrent (rare mais possible)
+          expenseTotal -= paid.amount;
+        } else if (isSalary) {
+          salaryTotal += paid.amount;
+        } else {
+          otherIncomeTotal += paid.amount;
         }
       });
 
@@ -427,7 +424,7 @@ export const useDashboardData = ({
     }
 
     return data.reverse();
-  }, [selectedYear, incomePaymentsByMonth, expensePaymentsByMonth, variableTransactions, checkingAccountIds, isRefundCategory]);
+  }, [selectedYear, getRecurringPayments, variableTransactions, checkingAccountIds, isRefundCategory]);
 
   // --- CALCUL 2 : TABLEAU DÉTAILLÉ PAR PÉRIODE (Salaires EXCLUS) ---
 
@@ -552,52 +549,20 @@ export const useDashboardData = ({
         }
       };
 
-      // --- ÉTAPE 3A : AGRÉGATION SALAIRES (Réel uniquement) ---
+      // --- ÉTAPES 3 ET 4 : AGRÉGATION DES ÉCHÉANCES RÉCURRENTES (Réel uniquement) ---
 
-      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: inc, paid }) => {
-        if (!inc.isSalary) return; // UNIQUEMENT les salaires
+      getRecurringPayments(monthKey).forEach(({ paid, type, category, isSalary }) => {
+        const day = parseLocalDate(paid.paymentDate).getDate();
 
-        if (!paid.isWaiting) {
-          let day = inc.dayOfMonth;
-          if (paid.paymentDate) {
-            const parts = paid.paymentDate.split("-").map(Number);
-            if (parts.length === 3) day = parts[2] ?? day;
-          }
-          addToPeriod(day, paid.amount, "income_salary");
-        }
-      });
-
-      // --- ÉTAPE 3B : AGRÉGATION REVENUS RÉCURRENTS (Réel uniquement, HORS SALAIRES) ---
-
-      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: inc, paid }) => {
-        if (inc.isSalary) return; // EXCLUSION des salaires
-
-        if (!paid.isWaiting) {
-          let day = inc.dayOfMonth;
-          if (paid.paymentDate) {
-            const parts = paid.paymentDate.split("-").map(Number);
-            if (parts.length === 3) day = parts[2] ?? day;
-          }
-
-          if (isRefundCategory(inc.category)) {
-            // Remboursement récurrent -> Réduit les dépenses récurrentes
-            addToPeriod(day, -paid.amount, "expense_recurring");
-          } else {
-            addToPeriod(day, paid.amount, "income_recurring");
-          }
-        }
-      });
-
-      // --- ÉTAPE 4 : AGRÉGATION DÉPENSES RÉCURRENTES (Réel uniquement) ---
-
-      (expensePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: conf, paid }) => {
-        if (!paid.isWaiting) {
-          let day = conf.dayOfMonth;
-          if (paid.paymentDate) {
-            const parts = paid.paymentDate.split("-").map(Number);
-            if (parts.length === 3) day = parts[2] ?? day;
-          }
+        if (type === "EXPENSE") {
           addToPeriod(day, paid.amount, "expense_recurring");
+        } else if (isSalary) {
+          addToPeriod(day, paid.amount, "income_salary");
+        } else if (isRefundCategory(category)) {
+          // Remboursement récurrent -> Réduit les dépenses récurrentes
+          addToPeriod(day, -paid.amount, "expense_recurring");
+        } else {
+          addToPeriod(day, paid.amount, "income_recurring");
         }
       });
 
@@ -654,7 +619,7 @@ export const useDashboardData = ({
     }
 
     return monthsData.reverse();
-  }, [selectedYear, incomePaymentsByMonth, expensePaymentsByMonth, variableTransactions, settings, checkingAccountIds, isRefundCategory]);
+  }, [selectedYear, getRecurringPayments, variableTransactions, settings, checkingAccountIds, isRefundCategory]);
 
   return {
     checkingAccountIds,

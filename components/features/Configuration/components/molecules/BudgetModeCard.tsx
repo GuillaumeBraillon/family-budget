@@ -16,7 +16,7 @@ interface BudgetModeCardProps {
  * Le report entre mois est automatiquement calculé.
  */
 export const BudgetModeCard: React.FC<BudgetModeCardProps> = ({ settings, onUpdateAllowanceAmount }) => {
-  const allowanceAmount = settings.personal_budget_amount || 350;
+  const allowanceAmount = settings.personal_budget_amount ?? 350;
 
   return (
     <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs hover:shadow-md transition-all">

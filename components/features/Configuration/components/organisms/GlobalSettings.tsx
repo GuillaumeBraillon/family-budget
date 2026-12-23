@@ -7,7 +7,7 @@ import { FamilyVariableBudgetCard } from "../molecules/FamilyVariableBudgetCard"
 
 interface GlobalSettingsProps {
   settings: AppSettings;
-  onUpdate: (s: AppSettings) => void;
+  onUpdate: (changes: Partial<AppSettings>) => void;
   session?: Session | null;
 }
 
@@ -26,15 +26,15 @@ interface GlobalSettingsProps {
  */
 export const GlobalSettings: React.FC<GlobalSettingsProps> = ({ settings, onUpdate, session: _session }) => {
   const updatePeriod = (type: PeriodType, value: number) => {
-    onUpdate({ ...settings, period_type: type, period_value: value });
+    onUpdate({ period_type: type, period_value: value });
   };
 
   const updateAllowanceAmount = (allowanceAmount: number) => {
-    onUpdate({ ...settings, personal_budget_amount: allowanceAmount });
+    onUpdate({ personal_budget_amount: allowanceAmount });
   };
 
   const updateFamilyVariableBudget = (familyVariableBudget: number) => {
-    onUpdate({ ...settings, family_variable_budget: familyVariableBudget });
+    onUpdate({ family_variable_budget: familyVariableBudget });
   };
 
   return (

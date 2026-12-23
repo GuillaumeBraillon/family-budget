@@ -27,14 +27,15 @@ import { AccountSelector, BeneficiarySelector } from "../../../../ui/molecules/S
 import { AdvancedOptionsAccordion } from "../../../../ui/molecules/AdvancedOptionsAccordion";
 import { InfoBox } from "../../../../ui/InfoBox";
 import type { ActionResult } from "../../../../../hooks/budget/actionResult";
+import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
 interface AccountLabelManagerProps {
   labels: SavedLabel[];
   categories: CategoryDef[];
   accounts: Account[];
   people: Person[];
-  onUpsertLabel: (l: SavedLabel) => void;
-  onDeleteLabel: (id: string) => void;
+  onUpsertLabel: (l: SavedLabel) => Promise<ActionResult<unknown>>;
+  onDeleteLabel: (id: string) => Promise<ActionResult<unknown>>;
   onImportLabels?: () => Promise<ActionResult<{ count?: number }>>;
   onImportVirLabels?: () => Promise<ActionResult<{ count?: number }>>;
 }
@@ -56,6 +57,7 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
   const [isExpenseMode, setIsExpenseMode] = useState(true); // Utilisé uniquement pour l'onglet CHECKING
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [editingLabel, setEditingLabel] = useState<SavedLabel | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
   const [name, setName] = useState("");
@@ -145,7 +147,8 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
     setIsModalOpen(true);
   };
 
-  const handleFormSubmit = () => {
+  // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
+  const handleFormSubmit = async () => {
     if (!name.trim()) return;
 
     let newId = `lbl_${Date.now()}`;
@@ -186,14 +189,13 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
       isExtra,
       isRefund: targetIsExpense ? isRefund : false,
     };
-    onUpsertLabel(label);
-    resetForm();
+    if (await run(() => onUpsertLabel(label))) resetForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteConfirm) {
-      onDeleteLabel(deleteConfirm.id);
-      resetForm();
+      if (await run(() => onDeleteLabel(deleteConfirm.id))) resetForm();
+      else setDeleteConfirm(null);
     }
   };
 
@@ -331,7 +333,8 @@ export const AccountLabelManager: React.FC<AccountLabelManagerProps> = ({
             )}
             <button
               onClick={handleFormSubmit}
-              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2"
+              disabled={isPending}
+              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save size={18} /> {editingLabel ? "Enregistrer" : "Ajouter"}
             </button>

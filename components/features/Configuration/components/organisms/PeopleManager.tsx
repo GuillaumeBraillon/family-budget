@@ -6,15 +6,18 @@ import { DataList } from "../../../../ui/molecules/DataList";
 import { DataListRow } from "../../../../ui/molecules/DataListRow";
 import { Modal } from "../../../../ui/Modal";
 import { TextInput } from "../../../../ui/molecules/FormInputs";
+import type { ActionResult } from "../../../../../hooks/budget/actionResult";
+import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
 interface PeopleManagerProps {
   people: Person[];
-  onUpsertPerson: (p: Person) => void;
-  onDeletePerson: (id: string) => void;
+  onUpsertPerson: (p: Person) => Promise<ActionResult<unknown>>;
+  onDeletePerson: (id: string) => Promise<ActionResult<unknown>>;
 }
 
 export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPerson, onDeletePerson }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const { isPending, run } = usePendingAction();
   const [editingPerson, setEditingPerson] = useState<Person | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
 
@@ -62,7 +65,8 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
     setIsModalOpen(true);
   };
 
-  const handleFormSubmit = () => {
+  // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
+  const handleFormSubmit = async () => {
     if (!name) return;
     const person: Person = {
       id: editingPerson ? editingPerson.id : `p_${Date.now()}`,
@@ -70,14 +74,13 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
       name,
       isChild,
     };
-    onUpsertPerson(person);
-    resetForm();
+    if (await run(() => onUpsertPerson(person))) resetForm();
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (deleteConfirm) {
-      onDeletePerson(deleteConfirm.id);
-      resetForm();
+      if (await run(() => onDeletePerson(deleteConfirm.id))) resetForm();
+      else setDeleteConfirm(null);
     }
   };
 
@@ -159,7 +162,8 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({ people, onUpsertPe
             )}
             <button
               onClick={handleFormSubmit}
-              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2"
+              disabled={isPending}
+              className="flex-1 bg-slate-900 text-white py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save size={18} /> {editingPerson ? "Enregistrer" : "Ajouter"}
             </button>
