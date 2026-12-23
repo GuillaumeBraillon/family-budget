@@ -4,6 +4,7 @@ import { AuthorizedUser, Person } from "../../../../../types";
 import { UserReviewSettings } from "../molecules/UserReviewSettings";
 import { getSafeAvatarUrl } from "../../../../../services/avatarUtils";
 import { ConfirmModal } from "../../../../ui/atoms/ConfirmModal";
+import { Toast } from "../../../../ui/Toast";
 import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 
@@ -63,7 +64,6 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
   // Le détail de l'erreur est affiché par l'action (modale) ; ce retour visuel indique le résultat.
   const showFeedback = (type: "success" | "error", message: string) => {
     setFeedback({ type, message });
-    setTimeout(() => setFeedback(null), 3000);
   };
 
   const handleAuthorize = async (email: string) => {
@@ -122,19 +122,7 @@ export const UsersManager: React.FC<UsersManagerProps> = ({
         onCancel={() => setConfirmation(null)}
       />
 
-      {/* Feedback Toast */}
-      {feedback && (
-        <div
-          className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg animate-in fade-in slide-in-from-top-2 ${
-            feedback.type === "success" ? "bg-emerald-600 text-white" : "bg-rose-600 text-white"
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {feedback.type === "success" ? <Check size={18} /> : <X size={18} />}
-            <span className="font-medium">{feedback.message}</span>
-          </div>
-        </div>
-      )}
+      {feedback && <Toast type={feedback.type} message={feedback.message} onClose={() => setFeedback(null)} />}
 
       {/* Demandes en attente */}
       {pendingUsers.length > 0 && (

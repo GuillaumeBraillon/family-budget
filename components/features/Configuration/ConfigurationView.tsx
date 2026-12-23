@@ -142,7 +142,7 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
           <>
             <InfoBox
               title="Budget & Périodes"
-              description="Configurez votre enveloppe mensuelle, le découpage des périodes (semaines/jours fixes/parts égales), et la stratégie de gestion des dépassements budgétaires."
+              description="Réglez le budget personnel mensuel, le budget variable famille et le découpage du mois en périodes (jours fixes, semaines calendaires ou parts égales)."
               icon={<Sliders size={18} />}
             />
             <GlobalSettings settings={settings} onUpdate={actions.updateSettings} session={session} />

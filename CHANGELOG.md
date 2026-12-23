@@ -7,6 +7,27 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.8] - 2026-12-24
+
+Suite de l'audit du 2026-12-23 : M8, M9 et M11. Aucune migration à appliquer.
+
+### 🎨 Interface
+
+- **Un seul nom** : « Budget Familial » remplace les quatre variantes (onglet du navigateur, en-tête, carte de version).
+- **Navigation en français** : « Dashboard » devient « Accueil » et « Analytics » devient « Analyses ».
+- **Réglages du budget** : les textes ne parlent plus de l'enveloppe mensuelle ni de la stratégie de dépassement, qui n'existent plus. Une semaine incomplète garde le budget d'une période entière : le texte annonçait à tort un budget réduit.
+- **Nouveautés de la version** : les anciennes notes de migration sont retirées. Un caractère illisible est aussi retiré du découpage des périodes.
+
+### ♿ Accessibilité
+
+- **Champs de formulaire** : chaque libellé est relié à son champ. Un clic sur le libellé place le curseur dans le champ, et les lecteurs d'écran l'annoncent.
+- **Sous-catégories** : les boutons « Modifier » et « Supprimer » sont toujours visibles. Ils n'apparaissaient qu'au survol de la souris, donc pas sur mobile.
+- **Utilisateurs** : les messages de confirmation sont transmis aux lecteurs d'écran.
+
+### 📝 Documentation
+
+- README, guides de déploiement, instructions Copilot et gestion de version remis à jour : 14 tables, attente de la CI par Vercel, usage de `useBudget()`, commandes de test.
+
 ## [2.27.7] - 2026-12-24
 
 Suite de l'audit du 2026-12-23 : M3 et M6. Aucune migration à appliquer.

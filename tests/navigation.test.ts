@@ -9,7 +9,7 @@ describe("vues accessibles (P2-7)", () => {
     expect(getAllowedViews(true)).toEqual(VIEW_ORDER);
   });
 
-  it("un non-admin ne voit ni Comptes, ni Analytics, ni Réglages", () => {
+  it("un non-admin ne voit ni Comptes, ni Analyses, ni Réglages", () => {
     const views = getAllowedViews(false);
     expect(views).toEqual(["dashboard", "planner", "balances", "review"]);
     for (const view of ADMIN_ONLY_VIEWS) expect(isViewAllowed(view, false)).toBe(false);

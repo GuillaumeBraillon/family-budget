@@ -34,7 +34,7 @@ export const Header: React.FC<HeaderProps> = ({ currentView, onViewChange, onLog
               <WalletCards className="text-white h-5 w-5" />
             </div>
             <h1 className="text-lg font-bold text-slate-900 hidden sm:block">
-              Budget <span className="text-indigo-600">Famille</span>
+              Budget <span className="text-indigo-600">Familial</span>
             </h1>
           </div>
 

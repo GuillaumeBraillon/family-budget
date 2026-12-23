@@ -44,13 +44,14 @@ Guide complet pour configurer et déployer la base de données PostgreSQL avec S
 
 4. **Vérification**
    - Allez dans "Table Editor"
-   - Vous devriez voir 13 tables :
+   - Vous devriez voir 14 tables :
      - `accounts`
      - `app_settings`
      - `authorized_users`
      - `categories`
      - `expense_configs`
      - `income_configs`
+     - `operation_reviews`
      - `paid_items`
      - `paid_item_beneficiaries`
      - `people`

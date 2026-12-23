@@ -102,7 +102,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
           <p className="text-xs text-slate-500">Organisez vos périodes budgétaires</p>
         </div>
         <MobileTooltip
-          text="Choisissez comment découper le mois : par blocs de jours fixes, par semaines civiles, ou en parts égales. Votre enveloppe mensuelle sera automatiquement répartie entre ces périodes."
+          text="Choisissez comment découper le mois : par blocs de jours fixes, par semaines civiles, ou en parts égales. Le budget variable famille est réparti à parts égales entre ces périodes."
           icon={<Info size={16} className="text-slate-600 hover:text-slate-800" />}
           widthClass="w-72"
         />
@@ -145,7 +145,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
                 </p>
               </div>
               <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
-                <p className="text-xs font-bold text-emerald-900 mb-1">� Répartition</p>
+                <p className="text-xs font-bold text-emerald-900 mb-1">Répartition</p>
                 <p className="text-sm font-black text-emerald-700">{budgetExample.example}</p>
                 <p className="text-[11px] text-emerald-600 mt-1">{budgetExample.detail}</p>
               </div>
@@ -175,15 +175,15 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
                 </p>
               </div>
               <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
-                <p className="text-xs font-bold text-emerald-900 mb-1">� Répartition</p>
+                <p className="text-xs font-bold text-emerald-900 mb-1">Répartition</p>
                 <p className="text-sm font-black text-emerald-700">{budgetExample.example}</p>
                 <p className="text-[11px] text-emerald-600 mt-1">{budgetExample.detail}</p>
               </div>
               <div className="flex items-start gap-2 bg-amber-50 p-2 rounded-lg border border-amber-100 text-amber-800">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" />
                 <p className="text-[11px] leading-tight">
-                  <strong>Attention :</strong> La première et la dernière période du mois peuvent être incomplètes (ex: 2 jours si le mois commence un samedi),
-                  ce qui réduira proportionnellement leur budget alloué.
+                  <strong>Attention :</strong> La première et la dernière période du mois peuvent être incomplètes (ex: 2 jours si le mois commence un samedi).
+                  Leur budget reste celui d'une période complète.
                 </p>
               </div>
             </div>
@@ -200,7 +200,7 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
                 </p>
               </div>
               <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-200">
-                <p className="text-xs font-bold text-emerald-900 mb-1">� Répartition</p>
+                <p className="text-xs font-bold text-emerald-900 mb-1">Répartition</p>
                 <p className="text-sm font-black text-emerald-700">{budgetExample.example}</p>
                 <p className="text-[11px] text-emerald-600 mt-1">{budgetExample.detail}</p>
               </div>

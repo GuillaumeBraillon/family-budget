@@ -147,7 +147,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
               <div className="p-3 bg-white border-t border-slate-100 animate-in slide-in-from-top-1 duration-200">
                 <div className="space-y-1">
                   {cat.subCategories.map((sub) => (
-                    <div key={sub.id} className="flex items-center justify-between text-sm pl-8 pr-2 py-1.5 hover:bg-slate-50 rounded-sm group">
+                    <div key={sub.id} className="flex items-center justify-between text-sm pl-8 pr-2 py-1.5 hover:bg-slate-50 rounded-sm">
                       {editingSubCat?.catId === cat.id && editingSubCat?.subCatId === sub.id ? (
                         <div className="flex items-center gap-2 flex-1 animate-in fade-in duration-200">
                           <input
@@ -167,20 +167,20 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
                       ) : (
                         <>
                           <span className="text-slate-600">{sub.name}</span>
-                          <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex gap-1">
                             <button
                               onClick={() => {
                                 setEditingSubCat({ catId: cat.id, subCatId: sub.id });
                                 setTempSubName(sub.name);
                               }}
-                              className="text-slate-500 hover:text-indigo-500"
+                              className="p-1 text-slate-500 hover:text-indigo-500"
                               aria-label={`Modifier la sous-catégorie ${sub.name}`}
                             >
                               <Pencil size={14} />
                             </button>
                             <button
                               onClick={() => removeSubCat(cat.id, sub.id)}
-                              className="text-slate-500 hover:text-red-500"
+                              className="p-1 text-slate-500 hover:text-red-500"
                               aria-label={`Supprimer la sous-catégorie ${sub.name}`}
                             >
                               <X size={14} />

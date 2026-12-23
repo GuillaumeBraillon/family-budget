@@ -1,4 +1,4 @@
-# Guide de Déploiement - Family Budget
+# Guide de Déploiement - Budget Familial
 
 Documentation complète pour déployer l'application de A à Z.
 
@@ -52,7 +52,7 @@ Supabase Storage n'est pas utilisé.
 
 **Résultat attendu** :
 
-- ✅ 13 tables créées, RLS activée
+- ✅ 14 tables créées, RLS activée
 - ✅ Authentification Google activée
 - ✅ Un compte administrateur dans `authorized_users`
 - ✅ Identifiants notés
@@ -134,7 +134,7 @@ Les mêmes variables, configurées dans l'interface Vercel. Ce sont des valeurs 
 
 - [ ] Projet créé
 - [ ] Script SQL exécuté sans erreur
-- [ ] 13 tables visibles dans Table Editor
+- [ ] 14 tables visibles dans Table Editor
 - [ ] Auth Google activée, provider Email désactivé
 - [ ] Site URL et Redirect URLs configurées
 - [ ] Project ID noté
@@ -188,13 +188,13 @@ https://family-budget.vercel.app
 
 ### Déploiement automatique
 
-Chaque push sur `main` déclenche un redéploiement Vercel. La CI GitHub Actions (`ci.yml`) vérifie formatage, types, lint, tests et build en parallèle, mais Vercel n'attend pas son résultat. Quand la version du `CHANGELOG.md` change et que la CI a réussi, `release.yml` crée le tag et la release GitHub.
+Chaque push sur `main` déclenche un build Vercel et la CI GitHub Actions (`ci.yml` : formatage, types, lint, tests et build). Si les Deployment Checks sont activés dans le projet Vercel, avec le contrôle GitHub `Format, types, lint, tests, build`, la mise en production attend que la CI réussisse. Sur un nouveau projet Vercel, ce réglage est à activer : sans lui, Vercel n'attend pas la CI. Quand la version du `CHANGELOG.md` change et que la CI a réussi, `release.yml` crée le tag et la release GitHub.
 
 ```bash
 git add .
 git commit -m "feat: nouvelle fonctionnalité"
 git push
-# ⏳ Vercel déploie automatiquement
+# ⏳ Vercel déploie automatiquement (après la CI si les Deployment Checks sont activés)
 ```
 
 ### Mise à jour du schéma SQL
@@ -218,7 +218,7 @@ Si vous modifiez la structure de la base :
 
 ### Row Level Security
 
-- ✅ RLS activée sur les 13 tables
+- ✅ RLS activée sur les 14 tables
 - ✅ Lecture réservée aux utilisateurs approuvés (`authorized_users.is_allowed`)
 - ✅ Écriture réservée aux administrateurs approuvés (`is_admin`)
 - ✅ Aucun accès pour les visiteurs non connectés (rôle `anon`)

@@ -58,7 +58,7 @@ export const VersionInfoCard: React.FC = () => {
             <div className="text-4xl font-black text-indigo-600">v{packageJson.version}</div>
             <div className="flex flex-col">
               <span className="text-xs font-bold text-slate-600">Version actuelle</span>
-              <span className="text-[11px] text-slate-500">Family Budget</span>
+              <span className="text-[11px] text-slate-500">Budget Familial</span>
             </div>
           </div>
 
@@ -89,7 +89,7 @@ export const VersionInfoCard: React.FC = () => {
         <div className="prose prose-sm max-w-none">
           <div className="bg-linear-to-br from-indigo-50 to-purple-50 border border-indigo-100 rounded-lg p-4 mb-4">
             <p className="text-sm text-indigo-900 font-medium mb-0">
-              🎉 Merci d'utiliser <strong>Family Budget</strong> ! Découvrez les dernières améliorations de cette version.
+              🎉 Merci d'utiliser <strong>Budget Familial</strong> ! Découvrez les dernières améliorations de cette version.
             </p>
           </div>
 
@@ -132,15 +132,6 @@ export const VersionInfoCard: React.FC = () => {
                 </p>
               );
             })}
-          </div>
-
-          <div className="mt-6 p-4 bg-amber-50 border border-amber-200 rounded-lg">
-            <p className="text-xs text-amber-900 mb-2 font-bold">📝 Notes importantes</p>
-            <ul className="text-xs text-amber-800 space-y-1 list-disc list-inside">
-              <li>Cette version nécessite TypeScript strict mode</li>
-              <li>Base de données : Migration 003 (carryover_strategy) et 002 (is_interest) appliquées automatiquement</li>
-              <li>Consultez le changelog complet pour tous les détails techniques</li>
-            </ul>
           </div>
         </div>
 

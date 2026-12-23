@@ -23,7 +23,7 @@ Application web complète de gestion financière pour couples et familles, déve
 
 ## 🎯 Présentation
 
-**Family Budget** est une application de gestion budgétaire pensée pour les couples et familles souhaitant :
+**Budget Familial** est une application de gestion budgétaire pensée pour les couples et familles souhaitant :
 
 - 📊 Suivre leurs **revenus et dépenses** en temps réel
 - 💳 Gérer **plusieurs comptes bancaires** (courants, épargne)
@@ -36,12 +36,12 @@ Application web complète de gestion financière pour couples et familles, déve
 
 ## ✨ Fonctionnalités complètes
 
-### 🏠 Dashboard
+### 🏠 Vue Accueil
 
 **Vue d'ensemble financière instantanée**
 
 - 💰 **Synthèse patrimoniale** : Total des actifs (comptes courants + épargne), soldes reconstitués à une date donnée
-- 🏠 **Budget famille** : Suivi de l'enveloppe variable du foyer et synthèse simplifiée par membre
+- 🏠 **Budget famille** : Suivi du budget variable du foyer et synthèse simplifiée par membre
 - ⏳ **Opérations en attente** : Liste des opérations non encore pointées
 - 🐷 **Épargne** : Synthèse, flux entre épargne et compte joint, répartition par catégorie
 - 🎯 **Navigation rapide** : Accès direct aux opérations par mois/période (barre de navigation de période partagée entre les vues)
@@ -155,7 +155,6 @@ L'application est entièrement responsive et conçue comme une PWA (Progressive 
 - **Dépenses fixes** : Payées / À payer / En retard
 - **Dépenses variables** : Réelles du mois
 - **Revenus** : Réels vs prévus
-- **Budget restant** : Enveloppe mensuelle - dépenses
 
 ---
 
@@ -195,7 +194,7 @@ Réorganisez l'ordre d'affichage des virements pour prioriser visuellement.
 
 ---
 
-### 📈 Vue Analytics
+### 📈 Vue Analyses
 
 **Analyses annuelles et par projet**
 
@@ -216,8 +215,8 @@ Les analyses sont des tableaux et visuels réalisés en composants Tailwind, san
 
 #### 🌐 Paramètres Globaux
 
-- **Enveloppe mensuelle** : Budget total à répartir
-- **Budget variable famille** : Enveloppe des dépenses variables communes du foyer
+- **Budget personnel mensuel** : Montant alloué à chaque bénéficiaire personnel, avec report d'un mois sur l'autre
+- **Budget variable famille** : Montant mensuel des dépenses variables communes, réparti à parts égales entre les périodes
 - **Type de période** :
   - Jours fixes (ex: semaines de 7 jours)
   - Semaines calendaires (lundi-dimanche)
@@ -276,7 +275,6 @@ Les analyses sont des tableaux et visuels réalisés en composants Tailwind, san
 
 - **Dépenses récurrentes** : Configuration complète des charges fixes
 - **Revenus récurrents** : Salaires, allocations, revenus réguliers
-- **Édition en masse** : Modification groupée possible
 
 #### 🛡️ Utilisateurs Autorisés
 
@@ -352,7 +350,7 @@ Suivez le guide de déploiement complet : **[startup/README.md](./startup/README
 1. [Configurer Supabase](./startup/deploy_supabase.md) (~15 min)
 2. [Déployer sur Vercel](./startup/deploy_vercel.md) (~10 min)
 
-> ⚠️ Le script `database_complete.sql` présente encore une limite connue (type `transaction_type` et colonnes manquantes) : voir la section [Base de données](#base-de-données) ci-dessous.
+> ℹ️ Le script `database_complete.sql` reproduit le schéma de production et peut être réexécuté sans erreur : voir la section [Base de données](#base-de-données) ci-dessous.
 
 ---
 
@@ -527,7 +525,7 @@ components/
 └── ErrorBoundary.tsx
 ```
 
-L'application n'a pas de routeur : `App.tsx` vérifie la configuration, l'authentification et l'autorisation, puis affiche la vue courante (navigation par onglets et par balayage sur mobile). Les vues Transferts, Analytics et Réglages sont réservées aux administrateurs (`ADMIN_ONLY_VIEWS` dans `constants/navigation.ts`) ; chaque vue est chargée à la demande et entourée de sa propre `ErrorBoundary`.
+L'application n'a pas de routeur : `App.tsx` vérifie la configuration, l'authentification et l'autorisation, puis affiche la vue courante (navigation par onglets et par balayage sur mobile). Les vues Comptes, Analyses et Réglages sont réservées aux administrateurs (`ADMIN_ONLY_VIEWS` dans `constants/navigation.ts`) ; chaque vue est chargée à la demande et entourée de sa propre `ErrorBoundary`.
 
 ### Hooks métier
 
@@ -537,7 +535,7 @@ hooks/
 ├── budget/             # useBudgetActions (CRUD + rechargement), useBudgetBalances (calcul des variations, affichage optimiste), actionResult (contrat ActionResult)
 ├── ui/                 # useDialog : rôle dialog, piège du focus, Échap, retour du focus (Modal, ConfirmModal, ErrorDisplay)
 ├── usePlanner.ts       # Génération des instances mensuelles
-├── usePlannerUI.ts     # État UI (navigation, recherche, tri)
+├── usePlannerUI.ts     # État UI des Opérations (recherche, modales de pointage)
 ├── useAuth.ts          # Authentification Supabase
 ├── useAuthorization.ts # Whitelist utilisateur
 ├── useAppNavigation.ts # Vue courante et navigation par balayage, limitées aux vues autorisées (constants/navigation.ts)
@@ -663,11 +661,14 @@ const name = account.ownerId;
 - **Mise à jour automatique** : Recharge après modification
 
 ```typescript
-// Les composants n'appellent JAMAIS Supabase directement
-const { accounts, actions } = useBudget();
+// Seul App.tsx appelle useBudget() : chaque appel recharge toutes les tables.
+// Les composants reçoivent les données par props et lisent les actions dans le contexte,
+// sans jamais appeler Supabase directement.
+const actions = useBudgetActionsContext();
 
-// Créer un compte
-await actions.upsertAccount(newAccount);
+// Créer un compte : l'action ne lève pas d'erreur, elle la signale et renvoie un résultat
+const result = await actions.upsertAccount(newAccount);
+if (result.ok) closeForm();
 // → useBudget recharge automatiquement les données
 ```
 

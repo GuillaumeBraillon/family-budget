@@ -1,12 +1,12 @@
 import { LayoutDashboard, CalendarCheck, Calculator, ArrowRightLeft, Settings, ClipboardCheck } from "lucide-react";
 
 export const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "dashboard", label: "Accueil", icon: LayoutDashboard },
   { id: "planner", label: "Opérations", icon: CalendarCheck },
   { id: "balances", label: "Soldes", icon: Calculator },
   { id: "review", label: "À valider", icon: ClipboardCheck },
   { id: "transfers", label: "Comptes", icon: ArrowRightLeft },
-  { id: "analytics", label: "Analytics", icon: Calculator },
+  { id: "analytics", label: "Analyses", icon: Calculator },
   { id: "config", label: "Réglages", icon: Settings },
 ] as const;
 

@@ -93,7 +93,7 @@ Le workflow combine un hook Git local et un workflow GitHub Actions.
 
    - `.github/workflows/release.yml` lit la version de `package.json`. Si le tag `vX.Y.Z` n'existe pas encore, il extrait la section correspondante du `CHANGELOG.md`, crée le tag, le pousse et publie la release GitHub.
    - `.github/workflows/ci.yml` vérifie formatage, types, lint, tests et build (Node 22). Depuis 2.16.1, `release.yml` se déclenche **après** la CI (`workflow_run`) et ne publie que si elle a réussi, sur le commit exact qu'elle a validé. Si la CI échoue, aucune release n'est créée : corrigez et poussez à nouveau, la release suivra.
-   - Vercel redéploie l'application en parallèle.
+   - Vercel lance le build en parallèle, mais ne met la version en production que si la CI réussit (Deployment Checks).
 
 4. **Ne pas créer les tags à la main** : si le tag `vX.Y.Z` existe déjà quand `release.yml` s'exécute, le workflow considère la version comme publiée et **ne crée pas la release**. N'utilisez donc pas `git push --tags` pour une nouvelle version.
 
@@ -169,7 +169,7 @@ Les points P1-1 et P3-15 de l'audit du 2026-12-08 (`git show c733190:AUDIT_2026-
 │                                              │
 │ ┌──────────────────────────────────────┐   │
 │ │  v2.15.0  Version actuelle           │   │
-│ │  Family Budget                       │   │
+│ │  Budget Familial                     │   │
 │ │                                       │   │
 │ │  [📄 Quoi de neuf ?]  [🔗 Changelog] │   │
 │ └──────────────────────────────────────┘   │

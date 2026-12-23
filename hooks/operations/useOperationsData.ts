@@ -137,7 +137,7 @@ interface QuickStats {
  * @param {VariableTransaction[]} params.variableTransactions - Transactions variables
  * @param {Date} params.currentDate - Mois affiché
  * @param {string} params.searchQuery - Requête de recherche textuelle
- * @param {AppSettings} params.settings - Paramètres globaux (enveloppe, périodes)
+ * @param {AppSettings} params.settings - Paramètres globaux (budgets, périodes)
  * @param {CategoryDef[]} params.categories - Définitions des catégories (pour remboursements)
  * @param {OperationFilters} params.filters - Filtres actifs
  * @param {"MONTH" | "PERIOD"} params.scope - Portée d'affichage

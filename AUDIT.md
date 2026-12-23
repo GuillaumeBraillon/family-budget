@@ -2,7 +2,7 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-23 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
@@ -45,7 +45,7 @@ Vérifications lancées pendant l'audit, avant les corrections (Node 22.23.2) :
 **Abandonné**
 
 - Tags et graphiques `recharts` : retirés proprement.
-- Mode « enveloppe » et stratégie de report : retirés de l'interface, mais les colonnes `monthly_envelope`, `carryover_strategy` et `budget_mode` existent encore (`supabase/migrations/20261221120000_baseline.sql:71`, `:74`, `:77`) et des textes en parlent toujours (M8).
+- Mode « enveloppe » et stratégie de report : retirés de l'interface, mais les colonnes `monthly_envelope`, `carryover_strategy` et `budget_mode` existent encore (`supabase/migrations/20261221120000_baseline.sql:71`, `:74`, `:77`).
 
 ## 3. Points forts
 
@@ -84,36 +84,11 @@ Aucun : I1 à I14 sont corrigés.
 - **Problème et conséquence** : `CHANGELOG.md` (257 kB) représente l'essentiel de `ConfigurationView`, et grossit à chaque version.
 - **Correction** : charger le journal par `import()` à l'ouverture de sa carte. **Effort** : S
 
-#### M8. Textes d'interface obsolètes ou incohérents
-
-- **Emplacement et problème** :
-  - caractère corrompu « � » : `PeriodSettingsCard.tsx:148`, `:178`, `:203` ;
-  - enveloppe et dépassements, qui n'existent plus : `ConfigurationView.tsx:145`, `PeriodSettingsCard.tsx:105` ;
-  - notes de migration anciennes montrées à l'utilisateur : `VersionInfoCard.tsx:139-142` ;
-  - quatre noms d'application, dont « Budget familiale » : `index.html:14` ;
-  - « Dashboard » et « Analytics » en anglais : `constants/navigation.ts:4`, `:9`.
-- **Conséquence** : impression de finition inégale, explications fausses. **Correction** : une passe de relecture. **Effort** : S
-
-#### M9. Documentation en retard
-
-- **Emplacement et problème** :
-  - `README.md:279` (édition en masse inexistante), `:158`, `:219` (enveloppe), `:355` (limite corrigée), `:667` (exemple `useBudget()` contraire à la règle) ;
-  - « 13 tables » au lieu de 14 : `startup/README.md:55`, `:137`, `:221`, `startup/deploy_supabase.md:47` ;
-  - `startup/README.md:191` : Vercel attend désormais la CI ;
-  - `.github/copilot-instructions.md:23-24`, `:82` ; `docs/VERSION_MANAGEMENT.md:96`.
-- **Conséquence** : une nouvelle installation, ou un assistant IA, part d'informations fausses. **Correction** : mettre à jour ces lignes. **Effort** : S
-
 #### M10. Masquage incomplet sur une capture publique
 
 - **Emplacement** : `public/screencapture-desktop-non-admin.png`, alors que `README.md:66` annonce des noms masqués.
 - **Problème et conséquence** : un nom complet, un autre prénom, des noms de banques et des montants partiels restent lisibles dans un dépôt public.
 - **Correction** : refaire la capture avec des données fictives. L'ancienne resterait dans l'historique git. **Effort** : S
-
-#### M11. Accessibilité
-
-- **Emplacement** : `components/ui/molecules/FormInputs.tsx:18`, `:70`, `:131`, `:158` ; `CategoryManager.tsx:170` ; `UsersManager.tsx:125`.
-- **Problème et conséquence** : les libellés de champs ne sont pas reliés aux champs ; les boutons des sous-catégories n'apparaissent qu'au survol, donc pas sur mobile ni au clavier ; les messages de confirmation ne sont pas annoncés.
-- **Correction** : `useId` avec `htmlFor`/`id`, boutons toujours visibles, `role="status"`. **Effort** : S
 
 #### M12. Parties critiques peu testées
 
@@ -165,8 +140,7 @@ Aucun : I1 à I14 sont corrigés.
 ## 6. Plan d'action
 
 1. **M10** : refaire la capture publique avec des données fictives.
-2. **M8, M9 et M11** : textes, documentation et accessibilité.
-3. **M7** : alléger l'écran Réglages.
+2. **M7** : alléger l'écran Réglages.
 
 Seuls M14 et M15 demandent une migration.
 

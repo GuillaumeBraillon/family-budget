@@ -1,4 +1,4 @@
-# Instructions Copilot - Family Budget
+# Instructions Copilot - Budget Familial
 
 Tu contribues à une application React/TypeScript de gestion budgétaire familiale.
 Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression sur les calculs financiers.
@@ -20,9 +20,9 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - `npm run lint` / `npm run lint:fix` : lint
 - `npm run tsc` : vérification TypeScript
 - `npm run format:check` : vérification Prettier
-- `npm run test` : tests Vitest en mode **watch** (exécution unique : `npx vitest run`)
-- `npm run "check commit"` : format + lint fix + tsc + tests (le dernier step est en mode watch)
-- Avant de considérer une modification terminée : `npm run format:check && npm run tsc && npm run lint && npx vitest run && npm run build`
+- `npm run test` : tous les tests Vitest, en une exécution (`npm run test:watch` pour le mode watch)
+- `npm run "check commit"` : format + lint fix + tsc + tests (une exécution)
+- Avant de considérer une modification terminée : `npm run format:check && npm run tsc && npm run lint && npm run test:coverage && npm run build`
 
 ## Source de vérité des données
 
@@ -67,7 +67,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Les actions sensibles (édition/réordonnancement) doivent rester réservées aux admins effectifs.
 - La base applique aussi ces règles (RLS, migration `20261208173704_secure_rls_whitelist.sql`) : lecture réservée aux utilisateurs approuvés (`is_allowed_user()`), écriture réservée aux admins (`is_admin_user()`). Un non-admin qui tente une écriture reçoit une erreur RLS : masquer l'action dans l'UI reste nécessaire.
 - `authorized_users` : un utilisateur ne lit que sa ligne et ne peut créer que sa demande d'accès ; la dernière connexion passe par la RPC `touch_authorized_user_login`. Ne jamais écrire directement dans cette table hors fonctions admin.
-- Vérifier l'impact UI dans Dashboard/Operations/Navigation.
+- Vérifier l'impact UI dans Accueil/Opérations/Navigation.
 
 ### 5) Virements épargne (règle pivot)
 
@@ -81,7 +81,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 
 - Operations: tri persistant via `operations_sorting`.
 - Comptes: tri persistant via `accounts_sorting`.
-- `sanitizeOperationsSorting` (`hooks/useBudget.ts`) garde ces tableaux synchronisés à la création d'éléments.
+- `sanitizeOperationsSorting` (`hooks/sorting/sanitizeOperationsSorting.ts`) garde ces tableaux synchronisés à la création d'éléments.
 - Les interactions DnD doivent respecter le mode de tri manuel et les permissions.
 
 ## Fichiers pivots à consulter avant modification
@@ -114,7 +114,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Suppression complète du système de tags (ne pas réintroduire de types ou logique tags).
 - RPC de référence pour pointage: `upsert_paid_item_atomic`. Régularisation manuelle d'un solde : RPC `set_account_balance` (admins).
 - `isSalary` existe aussi sur les transactions variables.
-- Projets : table `projects`, `paid_items.project_id`, gestion dans Réglages > Projets, coûts dans la vue Analytics (`ProjectsCostCard`). Un projet archivé reste visible dans l'historique.
+- Projets : table `projects`, `paid_items.project_id`, gestion dans Réglages > Projets, coûts dans la vue Analyses (`ProjectsCostCard`). Un projet archivé reste visible dans l'historique.
 - Libellés sauvegardés : `saved_labels.is_extra` / `is_refund` mémorisent les toggles Extra/Remboursement.
 - Catégorie facultative sur une opération (stockée vide) depuis 2.14.3.
 - Sécurité RLS (2.15.0) : toute nouvelle table doit activer RLS et recevoir les policies lecture `is_allowed_user()` / écriture `is_admin_user()`, dans la migration et dans `startup/database_complete.sql`.

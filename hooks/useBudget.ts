@@ -118,7 +118,7 @@ const DEFAULT_VARIABLE_LABELS = ["Courses Alimentaires", "Essence / Carburant", 
  * @returns {CategoryDef[]} categories - Définitions des catégories
  * @returns {Person[]} people - Liste des bénéficiaires/membres
  * @returns {Record<string, PaidItemDetails>} paidItems - Pointages mensuels
- * @returns {AppSettings} settings - Paramètres globaux (enveloppe, périodes)
+ * @returns {AppSettings} settings - Paramètres globaux (budgets, périodes)
  * @returns {Transfer[]} transfers - Virements internes
  * @returns {VariableTransaction[]} variableTransactions - Transactions variables
  * @returns {SavedLabel[]} savedLabels - Libellés sauvegardés

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useId } from "react";
 import { LucideIcon, Search, ChevronDown, X } from "lucide-react";
 
 interface BaseInputProps {
@@ -11,16 +11,19 @@ interface BaseInputProps {
 interface TextInputProps extends BaseInputProps, React.InputHTMLAttributes<HTMLInputElement> {}
 
 export const TextInput: React.FC<TextInputProps> = ({ label, icon: Icon, error, className = "", ...props }) => {
+  const generatedId = useId();
+  const inputId = props.id ?? generatedId;
   const value = props.value ?? "";
 
   return (
     <div className={className}>
-      <label className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
+      <label htmlFor={inputId} className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
         {Icon && <Icon size={12} />} {label}
       </label>
       <input
         className="w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-hidden text-sm transition-shadow disabled:bg-slate-100 disabled:text-slate-500"
         {...props}
+        id={inputId}
         value={value}
         autoComplete="off"
         autoCorrect="off"
@@ -38,6 +41,8 @@ interface SearchableTextInputProps extends TextInputProps {
 }
 
 export const SearchableTextInput: React.FC<SearchableTextInputProps> = ({ suggestions = [], onSelectSuggestion, onClear, ...props }) => {
+  const generatedId = useId();
+  const inputId = props.id ?? generatedId;
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [filtered, setFiltered] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -67,13 +72,14 @@ export const SearchableTextInput: React.FC<SearchableTextInputProps> = ({ sugges
 
   return (
     <div className={`relative ${props.className}`} ref={containerRef}>
-      <label className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
+      <label htmlFor={inputId} className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
         {props.icon && <props.icon size={12} />} {props.label}
       </label>
       <div className="relative">
         <input
           className="w-full p-2.5 pr-10 rounded-lg border border-slate-300 bg-slate-100 text-slate-900 focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-hidden text-sm transition-all"
           {...props}
+          id={inputId}
           onFocus={() => setShowSuggestions(true)}
           autoComplete="off"
         />
@@ -123,12 +129,14 @@ interface AmountInputProps extends BaseInputProps, Omit<React.InputHTMLAttribute
 }
 
 export const AmountInput: React.FC<AmountInputProps> = ({ label, icon: Icon, error: _error, color = "indigo", className = "", ...props }) => {
+  const generatedId = useId();
+  const inputId = props.id ?? generatedId;
   const focusRing = color === "emerald" ? "focus:ring-emerald-500" : "focus:ring-indigo-500";
   const value = props.value ?? "";
 
   return (
     <div className={className}>
-      <label className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
+      <label htmlFor={inputId} className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
         {Icon && <Icon size={12} />} {label}
       </label>
       <div className="relative">
@@ -138,6 +146,7 @@ export const AmountInput: React.FC<AmountInputProps> = ({ label, icon: Icon, err
           className={`w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-bold text-sm focus:ring-2 outline-hidden transition-shadow ${focusRing}`}
           placeholder="0.00"
           {...props}
+          id={inputId}
           value={value}
         />
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 font-medium text-sm">€</span>
@@ -151,16 +160,19 @@ interface SelectInputProps extends BaseInputProps, React.SelectHTMLAttributes<HT
 }
 
 export const SelectInput: React.FC<SelectInputProps> = ({ label, icon: Icon, children, color = "indigo", className = "", ...props }) => {
+  const generatedId = useId();
+  const inputId = props.id ?? generatedId;
   const focusRing = color === "emerald" ? "focus:ring-emerald-500" : "focus:ring-indigo-500";
 
   return (
     <div className={className}>
-      <label className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
+      <label htmlFor={inputId} className="text-xs font-medium text-slate-500 uppercase mb-1 flex items-center gap-1">
         {Icon && <Icon size={12} />} {label}
       </label>
       <select
         className={`w-full p-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:ring-2 outline-hidden text-sm transition-shadow ${focusRing}`}
         {...props}
+        id={inputId}
       >
         {children}
       </select>

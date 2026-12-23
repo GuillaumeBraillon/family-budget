@@ -90,7 +90,7 @@ const getValidBeneficiaryAmounts = (
  * @param {VariableTransaction[]} variableTransactions - Transactions hors modèles
  * @param {Date} currentDate - Mois affiché (seuls mois/année utilisés)
  * @param {string} searchQuery - Requête de recherche textuelle (filtre label/catégorie/montant)
- * @param {AppSettings} settings - Paramètres globaux (enveloppe, type de périodes)
+ * @param {AppSettings} settings - Paramètres globaux (budgets, type de périodes)
  * @param {CategoryDef[]} categories - Définitions des catégories (pour détecter remboursements)
  * @param {OperationFilters} [filters] - Filtres optionnels (flux, source, statut, etc.)
  *
@@ -390,7 +390,7 @@ export const usePlanner = (
    * - Dépenses/revenus variables
    * - Soldes par compte
    * - Répartition par bénéficiaire
-   * - Reste disponible dans l'enveloppe de la période
+   * - Reste disponible dans le budget de la période
    *
    * **Logique des retards :**
    * Les opérations non pointées des périodes précédentes sont comptabilisées

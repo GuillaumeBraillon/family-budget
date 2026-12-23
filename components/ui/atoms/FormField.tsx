@@ -6,7 +6,7 @@
  * @design
  * - Label uppercase, small, medium weight, slate-500
  * - Espacement vertical minimal (space-y-1)
- * - Support children pour flexibilité maximale
+ * - Le `<label>` entoure le champ, ce qui les relie : un seul champ de saisie par FormField
  *
  * @usage
  * ```tsx
@@ -34,7 +34,7 @@ interface FormFieldProps {
  * @description
  * Composant simple mais essentiel pour maintenir la cohérence visuelle
  * des formulaires. Fournit un label standardisé au-dessus de n'importe
- * quel type d'input (text, number, select, custom component).
+ * quel champ unique (text, number, select).
  *
  * **Pattern de réutilisation :**
  * - Actuellement défini localement dans PlannerModals
@@ -47,7 +47,7 @@ interface FormFieldProps {
  * - Support required indicator optionnel
  *
  * @param {string} label - Texte du label (sera uppercase)
- * @param {ReactNode} children - Input ou composant de champ
+ * @param {ReactNode} children - Un seul champ de saisie
  * @param {string} [className] - Classes CSS additionnelles pour le container
  * @param {boolean} [required] - Si true, affiche un astérisque rouge
  *
@@ -64,21 +64,16 @@ interface FormFieldProps {
  *     <option value="1">Compte courant</option>
  *   </select>
  * </FormField>
- *
- * // Composant custom
- * <FormField label="Catégorie">
- *   <CategorySelector ... />
- * </FormField>
  * ```
  */
 export const FormField: React.FC<FormFieldProps> = ({ label, children, className = "", required = false }) => {
   return (
-    <div className={`space-y-1 ${className}`}>
-      <label className="text-xs font-medium text-slate-500 uppercase block">
+    <label className={`block space-y-1 ${className}`}>
+      <span className="text-xs font-medium text-slate-500 uppercase block">
         {label}
         {required && <span className="text-rose-500 ml-0.5">*</span>}
-      </label>
+      </span>
       {children}
-    </div>
+    </label>
   );
 };

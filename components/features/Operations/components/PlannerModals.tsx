@@ -225,7 +225,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
 
               <AdvancedOptionsAccordion isOpen={showAdvanced} onToggle={setShowAdvanced}>
                 <FormField label="Note / Commentaire">
-                  <div className="relative">
+                  <span className="relative block">
                     <MessageSquare size={14} className="absolute left-3 top-3 text-slate-500" />
                     <input
                       type="text"
@@ -234,7 +234,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                       onChange={(e) => setConfirmModal({ ...confirmModal, comments: e.target.value })}
                       className="w-full p-2 pl-9 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-900 text-sm"
                     />
-                  </div>
+                  </span>
                 </FormField>
               </AdvancedOptionsAccordion>
 
