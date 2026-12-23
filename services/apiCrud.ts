@@ -177,11 +177,13 @@ export const apiUpdateUserNotes = async (email: string, notes: string) => supaba
 
 export const apiDeleteAuthorizedUser = async (email: string) => supabase.from("authorized_users").delete().eq("email", email);
 
+// Un champ facultatif vidé s'envoie à `null` : `undefined` disparaît du JSON et la base garde l'ancienne valeur.
+
 /**
  * Opérations sur les Membres (People)
  */
 export const apiUpsertPerson = async (person: Person) =>
-  supabase.from("people").upsert({ id: person.id, name: person.name, is_child: person.isChild, display_order: person.displayOrder });
+  supabase.from("people").upsert({ id: person.id, name: person.name, is_child: person.isChild, display_order: person.displayOrder ?? null });
 
 export const apiDeletePerson = async (id: string) => supabase.from("people").delete().eq("id", id);
 
@@ -270,10 +272,10 @@ export const apiUpsertLabel = async (label: SavedLabel) =>
     name: label.name,
     type: label.type,
     is_expense: label.isExpense,
-    category_id: label.categoryId,
-    sub_category_id: label.subCategoryId,
-    account_id: label.accountId,
-    beneficiary_id: label.beneficiaryId,
+    category_id: label.categoryId || null,
+    sub_category_id: label.subCategoryId || null,
+    account_id: label.accountId || null,
+    beneficiary_id: label.beneficiaryId || null,
     is_extra: !!label.isExtra,
     is_refund: !!label.isRefund,
   });
@@ -437,12 +439,12 @@ export const apiUpsertConfig = async (config: ExpenseConfig) =>
     label: config.label,
     amount: roundMoney(config.amount),
     category: config.category,
-    sub_category: config.subCategory,
+    sub_category: config.subCategory || null,
     beneficiary_id: config.beneficiaryId,
     account_id: config.accountId,
     day_of_month: config.dayOfMonth,
-    start_month: config.startMonth || undefined,
-    end_month: config.endMonth || undefined,
+    start_month: config.startMonth || null,
+    end_month: config.endMonth || null,
     is_extra: config.isExtra,
   });
 
@@ -460,11 +462,11 @@ export const apiUpsertIncome = async (income: IncomeConfig) =>
     beneficiary_id: income.beneficiaryId,
     day_of_month: income.dayOfMonth,
     category: income.category,
-    sub_category: income.subCategory,
+    sub_category: income.subCategory || null,
     is_extra: income.isExtra,
     is_salary: income.isSalary,
-    start_month: income.startMonth || undefined,
-    end_month: income.endMonth || undefined,
+    start_month: income.startMonth || null,
+    end_month: income.endMonth || null,
   });
 
 export const apiDeleteIncome = async (id: string) => supabase.from("income_configs").delete().eq("id", id);

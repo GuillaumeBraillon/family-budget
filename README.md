@@ -432,7 +432,7 @@ Depuis la version 2.15.0, la liste blanche et le rôle administrateur sont appli
 
 **Montants et en-têtes (2.19.0)** : toutes les colonnes de montants sont en `numeric(12,2)` (au centime) ; migration [supabase/archive/migrations/20261208230000_money_two_decimals.sql](./supabase/archive/migrations/20261208230000_money_two_decimals.sql), qui s'arrête sans rien modifier si une valeur a plus de deux décimales. Le fichier [vercel.json](./vercel.json) ajoute une Content Security Policy et des en-têtes de sécurité (anti-iframe, `nosniff`, `Referrer-Policy`, `Permissions-Policy`) ; l'export CSV neutralise les cellules qui commencent par `=`, `+`, `-` ou `@` (injection de formules dans un tableur) ; les vues réservées aux administrateurs ne sont plus accessibles par balayage à un non-administrateur.
 
-Le suivi de l'audit du 2026-12-08 (TypeScript 7 en attente, points en veille, risques acceptés) est dans [AUDIT_2026-12-08.md](./AUDIT_2026-12-08.md).
+Ce qu'il reste à faire (constats de l'audit du 2026-12-23, points en veille, risques acceptés) est dans [AUDIT.md](./AUDIT.md).
 
 ---
 

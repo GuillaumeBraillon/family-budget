@@ -44,6 +44,7 @@ import {
   OperationFilters,
 } from "../../types";
 import { getExtraAmount, getStandardAmount } from "../../services/financeUtils";
+import { groupRecurringPaymentsByMonth } from "../../services/recurringInstances";
 
 /**
  * Retourne les filtres standards pour le tableau "Analyse Complète (Réel)".
@@ -327,6 +328,10 @@ export const useDashboardData = ({
     [categories]
   );
 
+  // Échéances récurrentes enregistrées, rattachées au mois de leur date de paiement
+  const incomePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(incomeConfigs, paidItems), [incomeConfigs, paidItems]);
+  const expensePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(configs, paidItems), [configs, paidItems]);
+
   // --- CALCUL 1 : TABLEAU MACRO (Salaires inclus) ---
 
   /**
@@ -361,16 +366,9 @@ export const useDashboardData = ({
       let expenseTotal = 0;
 
       // 1. Salaires et Revenus Récurrents
-      incomeConfigs.forEach((inc) => {
-        // Vérifier plage de validité
-        if (inc.startMonth && monthKey < inc.startMonth) return;
-        if (inc.endMonth && monthKey > inc.endMonth) return;
-
-        const instanceId = `${inc.id}-${monthKey}`;
-        const paid = paidItems[instanceId];
-
+      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: inc, paid }) => {
         // Si payé, on prend le montant réel, sinon 0 (car on est sur du "Réel")
-        if (paid && !paid.isWaiting) {
+        if (!paid.isWaiting) {
           // Vérification si c'est un remboursement récurrent (rare mais possible)
           if (isRefundCategory(inc.category)) {
             expenseTotal -= paid.amount;
@@ -383,14 +381,8 @@ export const useDashboardData = ({
       });
 
       // 2. Dépenses Récurrentes (Réel)
-      configs.forEach((conf) => {
-        if (conf.startMonth && monthKey < conf.startMonth) return;
-        if (conf.endMonth && monthKey > conf.endMonth) return;
-
-        const instanceId = `${conf.id}-${monthKey}`;
-        const paid = paidItems[instanceId];
-
-        if (paid && !paid.isWaiting) {
+      (expensePaymentsByMonth.get(monthKey) ?? []).forEach(({ paid }) => {
+        if (!paid.isWaiting) {
           expenseTotal += paid.amount;
         }
       });
@@ -435,7 +427,7 @@ export const useDashboardData = ({
     }
 
     return data.reverse();
-  }, [selectedYear, configs, incomeConfigs, paidItems, variableTransactions, checkingAccountIds, isRefundCategory]);
+  }, [selectedYear, incomePaymentsByMonth, expensePaymentsByMonth, variableTransactions, checkingAccountIds, isRefundCategory]);
 
   // --- CALCUL 2 : TABLEAU DÉTAILLÉ PAR PÉRIODE (Salaires EXCLUS) ---
 
@@ -562,15 +554,10 @@ export const useDashboardData = ({
 
       // --- ÉTAPE 3A : AGRÉGATION SALAIRES (Réel uniquement) ---
 
-      incomeConfigs.forEach((inc) => {
+      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: inc, paid }) => {
         if (!inc.isSalary) return; // UNIQUEMENT les salaires
-        if (inc.startMonth && monthKey < inc.startMonth) return;
-        if (inc.endMonth && monthKey > inc.endMonth) return;
 
-        const instanceId = `${inc.id}-${monthKey}`;
-        const paid = paidItems[instanceId];
-
-        if (paid && !paid.isWaiting) {
+        if (!paid.isWaiting) {
           let day = inc.dayOfMonth;
           if (paid.paymentDate) {
             const parts = paid.paymentDate.split("-").map(Number);
@@ -582,15 +569,10 @@ export const useDashboardData = ({
 
       // --- ÉTAPE 3B : AGRÉGATION REVENUS RÉCURRENTS (Réel uniquement, HORS SALAIRES) ---
 
-      incomeConfigs.forEach((inc) => {
+      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: inc, paid }) => {
         if (inc.isSalary) return; // EXCLUSION des salaires
-        if (inc.startMonth && monthKey < inc.startMonth) return;
-        if (inc.endMonth && monthKey > inc.endMonth) return;
 
-        const instanceId = `${inc.id}-${monthKey}`;
-        const paid = paidItems[instanceId];
-
-        if (paid && !paid.isWaiting) {
+        if (!paid.isWaiting) {
           let day = inc.dayOfMonth;
           if (paid.paymentDate) {
             const parts = paid.paymentDate.split("-").map(Number);
@@ -608,14 +590,8 @@ export const useDashboardData = ({
 
       // --- ÉTAPE 4 : AGRÉGATION DÉPENSES RÉCURRENTES (Réel uniquement) ---
 
-      configs.forEach((conf) => {
-        if (conf.startMonth && monthKey < conf.startMonth) return;
-        if (conf.endMonth && monthKey > conf.endMonth) return;
-
-        const instanceId = `${conf.id}-${monthKey}`;
-        const paid = paidItems[instanceId];
-
-        if (paid && !paid.isWaiting) {
+      (expensePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: conf, paid }) => {
+        if (!paid.isWaiting) {
           let day = conf.dayOfMonth;
           if (paid.paymentDate) {
             const parts = paid.paymentDate.split("-").map(Number);
@@ -678,7 +654,7 @@ export const useDashboardData = ({
     }
 
     return monthsData.reverse();
-  }, [selectedYear, configs, incomeConfigs, paidItems, variableTransactions, settings, checkingAccountIds, isRefundCategory]);
+  }, [selectedYear, incomePaymentsByMonth, expensePaymentsByMonth, variableTransactions, settings, checkingAccountIds, isRefundCategory]);
 
   return {
     checkingAccountIds,

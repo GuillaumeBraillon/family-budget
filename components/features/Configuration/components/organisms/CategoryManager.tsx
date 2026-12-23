@@ -8,10 +8,11 @@ import { InfoBox } from "@/components/ui/InfoBox";
 
 interface CategoryManagerProps {
   categories: CategoryDef[];
-  onUpdateCategories: (cats: CategoryDef[]) => void;
+  onSaveCategory: (category: CategoryDef) => void;
+  onDeleteCategory: (id: string) => void;
 }
 
-export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, onUpdateCategories }) => {
+export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, onSaveCategory, onDeleteCategory }) => {
   const {
     mode,
     setMode,
@@ -36,7 +37,7 @@ export const CategoryManager: React.FC<CategoryManagerProps> = ({ categories, on
     addSubCat,
     removeSubCat,
     saveSubCat,
-  } = useCategoryManager(categories, onUpdateCategories);
+  } = useCategoryManager(categories, onSaveCategory, onDeleteCategory);
 
   const isIncome = mode === "INCOME";
 

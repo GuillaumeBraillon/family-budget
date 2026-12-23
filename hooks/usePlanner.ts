@@ -36,6 +36,7 @@ import {
   BeneficiaryAmount,
 } from "../types";
 import { parseLocalDate } from "../services/dateUtils";
+import { clampDayToMonth, getPaidItemMonthKey, parseInstanceId } from "../services/recurringInstances";
 
 const getValidBeneficiaryAmounts = (
   beneficiaryAmounts: BeneficiaryAmount[] | undefined,
@@ -72,7 +73,8 @@ const getValidBeneficiaryAmounts = (
  * 2. Création des instances mensuelles :
  *    - Vérification des dates de validité (startMonth/endMonth)
  *    - Application des pointages si existants (montant/date ajustés)
- * 3. Affectation aux périodes selon le jour du mois
+ *    - Une échéance enregistrée apparaît dans le mois de sa date de paiement (`getPaidItemMonthKey`)
+ * 3. Affectation aux périodes selon le jour du mois (le 31 devient le dernier jour des mois plus courts)
  * 4. Tri intelligent avec système de scores (position manuelle prioritaire)
  * 5. Application des filtres (flux, source, statut, etc.)
  *
@@ -204,6 +206,10 @@ export const usePlanner = (
       return new Date(dateStr).getDate();
     };
 
+    // Jour affiché : date de paiement si elle tombe dans le mois, sinon jour prévu par la règle
+    const getRecurringDay = (paid: PaidItemDetails | undefined, dayOfMonth: number) =>
+      paid?.paymentDate.startsWith(currentMonthKey) ? getDayFromDateStr(paid.paymentDate, dayOfMonth) : clampDayToMonth(dayOfMonth, daysInMonth);
+
     configs
       .filter((conf) => {
         if (!conf.startMonth) return true;
@@ -214,8 +220,10 @@ export const usePlanner = (
       .forEach((conf) => {
         const instanceId = `${conf.id}-${currentMonthKey}`;
         const paid = paidItems[instanceId];
+        // Payée un autre mois : elle est affichée dans le mois du paiement (voir plus bas)
+        if (paid && getPaidItemMonthKey(paid) !== currentMonthKey) return;
         const isActuallyPaid = paid ? !paid.isWaiting : false;
-        const day = paid ? getDayFromDateStr(paid.paymentDate, conf.dayOfMonth) : conf.dayOfMonth;
+        const day = getRecurringDay(paid, conf.dayOfMonth);
         assignedInstanceIds.add(instanceId);
 
         const baseIsExtra = !!(paid?.isExtra ?? conf.isExtra);
@@ -250,8 +258,9 @@ export const usePlanner = (
     incomeConfigs.forEach((inc) => {
       const instanceId = `${inc.id}-${currentMonthKey}`;
       const paid = paidItems[instanceId];
+      if (paid && getPaidItemMonthKey(paid) !== currentMonthKey) return;
       const isActuallyPaid = paid ? !paid.isWaiting : false;
-      const day = paid ? getDayFromDateStr(paid.paymentDate, inc.dayOfMonth) : inc.dayOfMonth;
+      const day = getRecurringDay(paid, inc.dayOfMonth);
       assignedInstanceIds.add(instanceId);
 
       const baseIsExtra = !!(paid?.isExtra ?? inc.isExtra);
@@ -325,17 +334,18 @@ export const usePlanner = (
         });
       });
 
-    // Préserve les opérations récurrentes déjà pointées même si leur config a été supprimée.
+    // Échéances enregistrées qui comptent dans ce mois sans venir des règles du mois : payées ce mois-ci
+    // pour un autre mois, ou dont la règle a été supprimée.
+    const incomeConfigById = new Map(incomeConfigs.map((inc) => [inc.id, inc]));
+    const plannedAmountByConfigId = new Map([...configs, ...incomeConfigs].map((conf) => [conf.id, conf.amount]));
     Object.values(paidItems)
       .filter((paid) => {
         if (paid.isVariable) return false;
         if (assignedInstanceIds.has(paid.instanceId)) return false;
-
-        const paidDate = parseLocalDate(paid.paymentDate);
-        return paidDate.getMonth() === currentDate.getMonth() && paidDate.getFullYear() === currentDate.getFullYear();
+        return getPaidItemMonthKey(paid) === currentMonthKey;
       })
       .forEach((paid) => {
-        const inferredConfigId = paid.instanceId.replace(/-\d{4}-\d{2}$/, "");
+        const inferredConfigId = parseInstanceId(paid.instanceId)?.configId ?? paid.instanceId;
         const fallbackBeneficiaryId = paid.beneficiaryAmounts?.[0]?.beneficiaryId || "";
 
         assignToPeriod({
@@ -343,10 +353,10 @@ export const usePlanner = (
           source: "RECURRING",
           configId: inferredConfigId,
           instanceId: paid.instanceId,
-          day: getDayFromDateStr(paid.paymentDate, 1),
+          day: getRecurringDay(paid, 1),
           label: paid.label,
           amount: paid.amount,
-          originalAmount: paid.amount,
+          originalAmount: plannedAmountByConfigId.get(inferredConfigId) ?? paid.amount,
           category: paid.category,
           categoryId: categoryNameToId.get(paid.category),
           subCategory: paid.subCategory,
@@ -358,7 +368,7 @@ export const usePlanner = (
           isWaiting: !!paid.isWaiting,
           paidDetails: paid,
           isRefund: !!paid.isRefund,
-          isSalary: !!paid.isSalary,
+          isSalary: !!(paid.isSalary || incomeConfigById.get(inferredConfigId)?.isSalary),
           isExtra: !!paid.isExtra,
           isExtraGlobal: !!paid.isExtra,
           comments: paid.comments || "",

@@ -7,6 +7,31 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.3] - 2026-12-23
+
+Corrige quatre erreurs trouvées par l'audit du 2026-12-23 (I1 à I4). Aucune migration à appliquer.
+
+### 🐛 Corrections
+
+- **Échéances du 29, 30 et 31** : elles disparaissaient des mois plus courts (Opérations, Comptes, tableau de bord, montant à virer). Elles tombent maintenant le dernier jour du mois.
+- **Échéance payée un autre mois** : elle apparaissait dans le mois de l'échéance et dans celui du paiement. Elle ne compte plus que dans le mois de sa date de paiement.
+- **Suppression d'une catégorie** : la catégorie revenait après le rechargement ; elle est maintenant supprimée. Modifier une catégorie n'enregistre plus toutes les autres.
+- **Champs facultatifs vidés** : retirer la date de début ou de fin et la sous-catégorie d'une règle, les options d'un libellé ou l'ordre d'affichage d'une personne est maintenant enregistré.
+
+### 🔄 Modifications
+
+- **Date de paiement partout** : les analyses annuelles classent les échéances récurrentes selon la date de paiement, comme les soldes et le budget personnel. Les totaux de certains mois passés, ou de deux années voisines, peuvent donc changer. Une échéance marquée « non payée » (0 €) reste dans son mois.
+- Un paiement enregistré hors des dates de validité de sa règle compte désormais dans les analyses annuelles.
+
+### 🔧 Technique
+
+- Nouveau `services/recurringInstances.ts` : rattachement d'une échéance à un mois, commun à toutes les vues.
+- 22 tests ajoutés : fins de mois, paiements décalés, analyses annuelles, catégories, champs vidés.
+
+### 📝 Documentation
+
+- `AUDIT.md` remplace `AUDIT_2026-12-08.md` et ne garde que ce qu'il reste à faire.
+
 ## [2.27.2] - 2026-12-21
 
 Complète la 2.27.1 : Tailwind 4 et la migration de référence sont arrivés sur `main` après la création de sa release, avec le même numéro de version, et n'avaient donc pas de release GitHub. S'y ajoutent la protection de `main` et le ménage des classes Tailwind sans effet.

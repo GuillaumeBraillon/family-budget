@@ -141,7 +141,7 @@ useEffect(() => {
 - Le hook `pre-commit` n'est pas versionné : il faut le recréer sur chaque nouveau clone.
 - Le hook `pre-commit` ne met à jour que `package.json` : la version racine de `package-lock.json` peut rester en retard. Sans conséquence pour `npm ci`, qui ne vérifie que les dépendances.
 
-Les points P1-1 et P3-15 de [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md) (release publiée malgré une CI rouge, extraction des notes fragile) sont corrigés depuis 2.16.1.
+Les points P1-1 et P3-15 de l'audit du 2026-12-08 (`git show c733190:AUDIT_2026-12-08.md`) (release publiée malgré une CI rouge, extraction des notes fragile) sont corrigés depuis 2.16.1.
 
 ### 8. **Références**
 

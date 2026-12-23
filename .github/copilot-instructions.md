@@ -45,6 +45,8 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Les règles récurrentes vivent dans `ExpenseConfig` / `IncomeConfig`.
 - Les instances de mois sont générées par `hooks/usePlanner.ts`.
 - Clé d'instance: `{configId}-YYYY-MM` pour le lien avec `paid_items`.
+- Une échéance enregistrée compte dans le mois de sa date de paiement, dans toutes les vues (`services/recurringInstances.ts`). Seule exception : une échéance non payée (0 €) reste dans son mois.
+- Jour 29 à 31 : dernier jour des mois plus courts (`clampDayToMonth`).
 
 ### 2) Filtres Operations
 
@@ -124,7 +126,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - Actions de `useBudget` (2.19.0) : aucune ne lève d'exception. En cas d'échec, l'action affiche elle-même l'erreur (modale, `showError`) et renvoie `{ ok: false, error }` ; sinon `{ ok: true, data }` (`hooks/budget/actionResult.ts`). Un composant teste `ok` seulement pour réagir (garder un formulaire ouvert), sans `try/catch` ni second message.
 - Vues réservées aux admins : `ADMIN_ONLY_VIEWS` / `getAllowedViews` (`constants/navigation.ts`), utilisées par le header, le balayage et `App.tsx`.
 - Fenêtres modales : `Modal` ou `useDialog` (`hooks/ui/useDialog.ts`) pour le rôle dialog, Échap et le focus. Boutons-icônes : `aria-label` en français obligatoire (lint jsx-a11y).
-- Audit de référence : `AUDIT_2026-12-08.md` (reste à faire, points en veille, risques acceptés, historique ; rapport complet : `git show c733190:AUDIT_2026-12-08.md`, points corrigés P0 à P3 avec leur version : `git show 3c05898:AUDIT_2026-12-08.md`).
+- Audit de référence : `AUDIT.md` (reste à faire, points en veille, risques acceptés ; rapport complet du 2026-12-08 : `git show c733190:AUDIT_2026-12-08.md`, points corrigés P0 à P3 avec leur version : `git show 3c05898:AUDIT_2026-12-08.md`).
 
 ## Modifications de base de données
 
@@ -139,7 +141,7 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 - README produit/architecture: [README.md](../README.md)
 - Versioning: [docs/VERSION_MANAGEMENT.md](../docs/VERSION_MANAGEMENT.md)
 - Setup DB: [startup/README.md](../startup/README.md)
-- Audit technique: [AUDIT_2026-12-08.md](../AUDIT_2026-12-08.md)
+- Audit technique: [AUDIT.md](../AUDIT.md)
 - Script SQL global: [startup/database_complete.sql](../startup/database_complete.sql)
 
 ## Anti-patterns interdits

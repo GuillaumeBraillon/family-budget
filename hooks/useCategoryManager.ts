@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { CategoryDef, SubCategory } from "../types";
 
+const sortByName = (subCategories: SubCategory[]) => [...subCategories].sort((a, b) => a.name.localeCompare(b.name));
+
 /**
  * Hook de gestion des catégories de dépenses/revenus.
  *
@@ -13,12 +15,13 @@ import { CategoryDef, SubCategory } from "../types";
  * - Confirmation de suppression
  *
  * @param {CategoryDef[]} categories - Liste des catégories existantes
- * @param {Function} onUpdateCategories - Callback de mise à jour des catégories
+ * @param {Function} onSaveCategory - Enregistre la catégorie ajoutée ou modifiée (et elle seule)
+ * @param {Function} onDeleteCategory - Supprime une catégorie par son identifiant
  * @returns {Object} État et actions de gestion des catégories
  *
  * @example
  * ```tsx
- * const categoryManager = useCategoryManager(categories, updateCategories);
+ * const categoryManager = useCategoryManager(categories, actions.upsertCategory, actions.deleteCategory);
  *
  * return (
  *   <CategoryList
@@ -29,7 +32,7 @@ import { CategoryDef, SubCategory } from "../types";
  * );
  * ```
  */
-export const useCategoryManager = (categories: CategoryDef[], onUpdateCategories: (cats: CategoryDef[]) => void) => {
+export const useCategoryManager = (categories: CategoryDef[], onSaveCategory: (category: CategoryDef) => void, onDeleteCategory: (id: string) => void) => {
   const [mode, setMode] = useState<"EXPENSE" | "INCOME">("EXPENSE");
   const [expandedCat, setExpandedCat] = useState<string | null>(null);
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
@@ -44,9 +47,10 @@ export const useCategoryManager = (categories: CategoryDef[], onUpdateCategories
   // Filtrage par mode et Tri Alphabétique
   const currentList = categories.filter((c) => c.type === mode).sort((a, b) => a.name.localeCompare(b.name));
 
-  const applyChanges = (modifiedSubset: CategoryDef[]) => {
-    const others = categories.filter((c) => c.type !== mode);
-    onUpdateCategories([...others, ...modifiedSubset]);
+  /** Enregistre la version modifiée d'une catégorie existante */
+  const updateCategory = (id: string, change: (category: CategoryDef) => CategoryDef) => {
+    const category = categories.find((c) => c.id === id);
+    if (category) onSaveCategory(change(category));
   };
 
   const addCategory = () => {
@@ -56,65 +60,40 @@ export const useCategoryManager = (categories: CategoryDef[], onUpdateCategories
       type: mode,
       subCategories: [],
     };
-    applyChanges([...currentList, newCat]);
+    onSaveCategory(newCat);
     setEditingCatId(newCat.id);
     setTempName(newCat.name);
   };
 
   const saveCatName = (id: string) => {
-    const updated = currentList.map((c) => (c.id === id ? { ...c, name: tempName } : c));
-    applyChanges(updated);
+    updateCategory(id, (c) => ({ ...c, name: tempName }));
     setEditingCatId(null);
   };
 
   const handleDelete = () => {
     if (deleteConfirm) {
-      const updated = currentList.filter((c) => c.id !== deleteConfirm.id);
-      applyChanges(updated);
+      onDeleteCategory(deleteConfirm.id);
       setDeleteConfirm(null);
     }
   };
 
   const addSubCat = (catId: string) => {
     if (!newSubCat.trim()) return;
-    const updated = currentList.map((c) => {
-      if (c.id === catId) {
-        // Créer un nouvel objet SubCategory
-        const newSubCategory: SubCategory = {
-          id: `sub_${Date.now()}`,
-          name: newSubCat.trim(),
-          categoryId: catId,
-        };
-        // Ajouter et trier par nom
-        const newSubs = [...c.subCategories, newSubCategory].sort((a, b) => a.name.localeCompare(b.name));
-        return { ...c, subCategories: newSubs };
-      }
-      return c;
-    });
-    applyChanges(updated);
+    const newSubCategory: SubCategory = { id: `sub_${Date.now()}`, name: newSubCat.trim(), categoryId: catId };
+    updateCategory(catId, (c) => ({ ...c, subCategories: sortByName([...c.subCategories, newSubCategory]) }));
     setNewSubCat("");
   };
 
   const removeSubCat = (catId: string, subCatId: string) => {
-    const updated = currentList.map((c) => (c.id === catId ? { ...c, subCategories: c.subCategories.filter((s) => s.id !== subCatId) } : c));
-    applyChanges(updated);
+    updateCategory(catId, (c) => ({ ...c, subCategories: c.subCategories.filter((s) => s.id !== subCatId) }));
   };
 
   const saveSubCat = () => {
     if (!editingSubCat) return;
-    const updated = currentList.map((c) => {
-      if (c.id === editingSubCat.catId) {
-        const newSubs = c.subCategories
-          .map((s) => (s.id === editingSubCat.subCatId ? { ...s, name: tempSubName } : s))
-          .sort((a, b) => a.name.localeCompare(b.name));
-        return {
-          ...c,
-          subCategories: newSubs,
-        };
-      }
-      return c;
-    });
-    applyChanges(updated);
+    updateCategory(editingSubCat.catId, (c) => ({
+      ...c,
+      subCategories: sortByName(c.subCategories.map((s) => (s.id === editingSubCat.subCatId ? { ...s, name: tempSubName } : s))),
+    }));
     setEditingSubCat(null);
     setTempSubName("");
   };

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import type { PaidItemDetails, VariableTransaction } from "../types";
+import { AccountType, type PaidItemDetails, type VariableTransaction } from "../types";
 
 const { rpcMock, fromMock, loggerMock } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
@@ -25,7 +25,16 @@ vi.mock("../services/logger", () => ({
   logger: loggerMock,
 }));
 
-import { apiSetPaidStatus, apiUpsertCategory, apiUpsertTransfer, apiUpsertVariableTransaction } from "../services/apiCrud";
+import {
+  apiSetPaidStatus,
+  apiUpsertCategory,
+  apiUpsertConfig,
+  apiUpsertIncome,
+  apiUpsertLabel,
+  apiUpsertPerson,
+  apiUpsertTransfer,
+  apiUpsertVariableTransaction,
+} from "../services/apiCrud";
 
 describe("apiCrud - RPC upsert_paid_item_atomic", () => {
   beforeEach(() => {
@@ -453,5 +462,57 @@ describe("apiCrud - montants arrondis au centime avant écriture", () => {
       "upsert_paid_item_atomic",
       expect.objectContaining({ p_amount: 10.01, p_beneficiary_amounts: [{ beneficiaryId: "p1", amount: 10.01 }] })
     );
+  });
+});
+
+describe("apiCrud - champs facultatifs vidés", () => {
+  const upsertMock = vi.fn();
+  // Contenu réellement envoyé : JSON.stringify retire les clés `undefined`
+  const sentPayload = () => JSON.parse(JSON.stringify(upsertMock.mock.calls[0]?.[0])) as Record<string, unknown>;
+
+  beforeEach(() => {
+    upsertMock.mockReset().mockResolvedValue({ data: null, error: null });
+    fromMock.mockReset().mockReturnValue({ upsert: upsertMock });
+  });
+
+  const rule = {
+    id: "r1",
+    label: "Règle",
+    amount: 10,
+    category: "Maison",
+    beneficiaryId: "p1",
+    accountId: "a1",
+    dayOfMonth: 5,
+    startMonth: "",
+    endMonth: "",
+    subCategory: "",
+  };
+
+  it("efface les dates et la sous-catégorie d'une dépense récurrente", async () => {
+    await apiUpsertConfig(rule);
+    expect(sentPayload()).toMatchObject({ start_month: null, end_month: null, sub_category: null });
+  });
+
+  it("efface les dates et la sous-catégorie d'un revenu récurrent", async () => {
+    await apiUpsertIncome({ ...rule, startMonth: undefined, endMonth: undefined, subCategory: undefined });
+    expect(sentPayload()).toMatchObject({ start_month: null, end_month: null, sub_category: null });
+  });
+
+  it("garde les valeurs remplies", async () => {
+    await apiUpsertConfig({ ...rule, startMonth: "2026-01", endMonth: "2026-06", subCategory: "Loyer" });
+    expect(sentPayload()).toMatchObject({ start_month: "2026-01", end_month: "2026-06", sub_category: "Loyer" });
+  });
+
+  it("efface les options d'un libellé", async () => {
+    await apiUpsertLabel({ id: "l1", name: "Courses", type: AccountType.CHECKING, isExpense: true });
+    expect(sentPayload()).toMatchObject({ category_id: null, sub_category_id: null, account_id: null, beneficiary_id: null });
+  });
+
+  it("efface l'ordre d'affichage d'une personne, mais garde 0", async () => {
+    await apiUpsertPerson({ id: "p1", name: "Alex" });
+    expect(sentPayload()).toMatchObject({ display_order: null });
+    upsertMock.mockClear();
+    await apiUpsertPerson({ id: "p1", name: "Alex", displayOrder: 0 });
+    expect(sentPayload()).toMatchObject({ display_order: 0 });
   });
 });

@@ -90,7 +90,7 @@ export const ConfigurationView: React.FC<ConfigurationViewProps> = ({
 
         {activeTab === "categories" && (
           <>
-            <CategoryManager categories={categories} onUpdateCategories={actions.upsertCategory} />
+            <CategoryManager categories={categories} onSaveCategory={actions.upsertCategory} onDeleteCategory={actions.deleteCategory} />
           </>
         )}
 

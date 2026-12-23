@@ -23,6 +23,7 @@ import { useMemo } from "react";
 import { Account, ExpenseConfig, IncomeConfig, PaidItemDetails, VariableTransaction, CategoryDef, Person, AccountType, OperationFilters } from "../../types";
 import { resolveBeneficiaryAmounts, getStandardAmount, getExtraAmount, isBudgetExcluded } from "../../services/financeUtils";
 import { parseLocalDate } from "../../services/dateUtils";
+import { groupRecurringPaymentsByMonth } from "../../services/recurringInstances";
 
 /**
  * Interface des données d'un bénéficiaire au sein d'un mois.
@@ -136,6 +137,10 @@ export const useBeneficiaryData = ({
       return catDef?.type === "EXPENSE";
     };
 
+    // Échéances récurrentes enregistrées, rattachées au mois de leur date de paiement
+    const incomePaymentsByMonth = groupRecurringPaymentsByMonth(incomeConfigs, paidItems);
+    const expensePaymentsByMonth = groupRecurringPaymentsByMonth(configs, paidItems);
+
     const result: BeneficiaryMonthData[] = [];
 
     // Boucle sur les 12 mois de l'année
@@ -159,12 +164,10 @@ export const useBeneficiaryData = ({
       });
 
       // ÉTAPE 1 : REVENUS RÉCURRENTS (AVEC SALAIRES)
-      incomeConfigs
-        .filter((inc) => checkingAccountIds.includes(inc.accountId))
-        .forEach((inc) => {
-          const instanceId = `${inc.id}-${monthKey}`;
-          const paid = paidItems[instanceId];
-          if (!paid || paid.isWaiting) return;
+      (incomePaymentsByMonth.get(monthKey) ?? [])
+        .filter(({ config }) => checkingAccountIds.includes(config.accountId))
+        .forEach(({ config: inc, paid }) => {
+          if (paid.isWaiting) return;
           if (isBudgetExcluded(paid)) return;
 
           const isSalary = inc.isSalary || false;
@@ -214,12 +217,10 @@ export const useBeneficiaryData = ({
         });
 
       // ÉTAPE 3 : DÉPENSES RÉCURRENTES
-      configs
-        .filter((conf) => checkingAccountIds.includes(conf.accountId))
-        .forEach((conf) => {
-          const instanceId = `${conf.id}-${monthKey}`;
-          const paid = paidItems[instanceId];
-          if (!paid || paid.isWaiting) return;
+      (expensePaymentsByMonth.get(monthKey) ?? [])
+        .filter(({ config }) => checkingAccountIds.includes(config.accountId))
+        .forEach(({ paid }) => {
+          if (paid.isWaiting) return;
           if (isBudgetExcluded(paid)) return;
 
           resolveBeneficiaryAmounts(paid).forEach((ba) => {

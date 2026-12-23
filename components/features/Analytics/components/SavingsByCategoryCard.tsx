@@ -8,6 +8,7 @@ import { useAdminStatus } from "@/contexts/AdminViewContext";
 import { Account, AccountType, CategoryDef, ExpenseConfig, IncomeConfig, PaidItemDetails, VariableTransaction, OperationFilters, Person } from "@/types";
 import { parseLocalDate } from "../../../../services/dateUtils";
 import { formatCurrency } from "../../../../services/currencyFormat";
+import { groupRecurringPaymentsByMonth } from "../../../../services/recurringInstances";
 
 interface SubCategoryMatrixRow {
   id: string;
@@ -95,6 +96,10 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
       .sort((a, b) => a.label.localeCompare(b.label));
   }, [accounts, checkingAccountIds]);
 
+  // Échéances récurrentes enregistrées, rattachées au mois de leur date de paiement
+  const incomePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(incomeConfigs, paidItems), [incomeConfigs, paidItems]);
+  const expensePaymentsByMonth = useMemo(() => groupRecurringPaymentsByMonth(configs, paidItems), [configs, paidItems]);
+
   const activeMonthsFlags = useMemo(() => {
     const flags = new Array(12).fill(false);
     variableTransactions.forEach((t) => {
@@ -104,24 +109,11 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
     });
     for (let m = 0; m < 12; m++) {
       const monthKey = `${year}-${String(m + 1).padStart(2, "0")}`;
-      const hasIncome = incomeConfigs.some((c) => {
-        if (!checkingAccountIds.includes(c.accountId)) return false;
-        if (c.startMonth && monthKey < c.startMonth) return false;
-        if (c.endMonth && monthKey > c.endMonth) return false;
-        const paid = paidItems[`${c.id}-${monthKey}`];
-        return !!paid && !paid.isWaiting;
-      });
-      const hasExpense = configs.some((c) => {
-        if (!checkingAccountIds.includes(c.accountId)) return false;
-        if (c.startMonth && monthKey < c.startMonth) return false;
-        if (c.endMonth && monthKey > c.endMonth) return false;
-        const paid = paidItems[`${c.id}-${monthKey}`];
-        return !!paid && !paid.isWaiting;
-      });
-      if (hasIncome || hasExpense) flags[m] = true;
+      const payments = [...(incomePaymentsByMonth.get(monthKey) ?? []), ...(expensePaymentsByMonth.get(monthKey) ?? [])];
+      if (payments.some(({ config, paid }) => checkingAccountIds.includes(config.accountId) && !paid.isWaiting)) flags[m] = true;
     }
     return flags;
-  }, [variableTransactions, incomeConfigs, configs, checkingAccountIds, year, paidItems]);
+  }, [variableTransactions, incomePaymentsByMonth, expensePaymentsByMonth, checkingAccountIds, year]);
 
   const { filteredRows, categoryOptions, beneficiaryOptions } = useMemo(() => {
     const categoryByName = new Map(categories.map((c) => [c.name, c]));
@@ -198,13 +190,9 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
     for (let monthIndex = 0; monthIndex < 12; monthIndex++) {
       const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
 
-      incomeConfigs.forEach((incomeConfig) => {
+      (incomePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: incomeConfig, paid }) => {
         if (!checkingAccountIds.includes(incomeConfig.accountId)) return;
-        if (incomeConfig.startMonth && monthKey < incomeConfig.startMonth) return;
-        if (incomeConfig.endMonth && monthKey > incomeConfig.endMonth) return;
-
-        const paid = paidItems[`${incomeConfig.id}-${monthKey}`];
-        if (!paid || paid.isWaiting) return;
+        if (paid.isWaiting) return;
 
         const categoryName = paid.category || incomeConfig.category;
         const category = categoryByName.get(categoryName);
@@ -220,13 +208,9 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
         }
       });
 
-      configs.forEach((expenseConfig) => {
+      (expensePaymentsByMonth.get(monthKey) ?? []).forEach(({ config: expenseConfig, paid }) => {
         if (!checkingAccountIds.includes(expenseConfig.accountId)) return;
-        if (expenseConfig.startMonth && monthKey < expenseConfig.startMonth) return;
-        if (expenseConfig.endMonth && monthKey > expenseConfig.endMonth) return;
-
-        const paid = paidItems[`${expenseConfig.id}-${monthKey}`];
-        if (!paid || paid.isWaiting) return;
+        if (paid.isWaiting) return;
 
         const categoryName = paid.category || expenseConfig.category;
         const subCategory = paid.subCategory || expenseConfig.subCategory;
@@ -291,9 +275,8 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
   }, [
     categories,
     checkingAccountIds,
-    configs,
-    incomeConfigs,
-    paidItems,
+    incomePaymentsByMonth,
+    expensePaymentsByMonth,
     variableTransactions,
     year,
     sortKey,

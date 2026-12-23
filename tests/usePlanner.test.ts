@@ -198,3 +198,82 @@ describe("usePlanner - échéance récurrente non payée (0 €)", () => {
     expect(item).toMatchObject({ isPaid: true, isWaiting: false, amount: 0, originalAmount: 149.6, beneficiaryAmounts: [] });
   });
 });
+
+describe("usePlanner - échéances de fin de mois et date de paiement", () => {
+  const loyer = (dayOfMonth: number): ExpenseConfig => ({
+    id: "cfg-loyer",
+    label: "Loyer",
+    amount: 850,
+    category: "Logement",
+    beneficiaryId: "pers-1",
+    accountId: "acc-1",
+    dayOfMonth,
+  });
+  const salaire = (dayOfMonth: number): IncomeConfig => ({ ...loyer(dayOfMonth), id: "cfg-salaire", label: "Salaire", category: "Salaire", isSalary: true });
+
+  const paid = (instanceId: string, paymentDate: string, overrides: Partial<PaidItemDetails> = {}): Record<string, PaidItemDetails> => ({
+    [instanceId]: {
+      instanceId,
+      amount: 850,
+      paymentDate,
+      accountId: "acc-1",
+      label: "Loyer",
+      category: "Logement",
+      type: "EXPENSE",
+      isVariable: false,
+      isWaiting: false,
+      isExtra: false,
+      ...overrides,
+    },
+  });
+
+  const getItems = (month: string, paidItems: Record<string, PaidItemDetails>, configs: ExpenseConfig[], incomes: IncomeConfig[] = []) => {
+    const { result } = renderHook(() =>
+      usePlanner(configs, incomes, paidItems, [] as VariableTransaction[], new Date(`${month}-01T12:00:00`), "", settings, categories)
+    );
+    return result.current.filteredPeriodBudgets.flatMap((period) => period.items);
+  };
+
+  it.each([
+    ["2026-02", 31, 28],
+    ["2028-02", 30, 29],
+    ["2026-04", 31, 30],
+    ["2026-05", 31, 31],
+  ])("place en %s une échéance du %i au %i", (month, dayOfMonth, expectedDay) => {
+    const items = getItems(month, {}, [loyer(dayOfMonth)], [salaire(dayOfMonth)]);
+    expect(items.map((item) => [item.configId, item.day])).toEqual(
+      expect.arrayContaining([
+        ["cfg-loyer", expectedDay],
+        ["cfg-salaire", expectedDay],
+      ])
+    );
+    expect(items).toHaveLength(2);
+  });
+
+  it("compte une échéance payée le mois suivant dans le mois du paiement seulement", () => {
+    const paidItems = paid("cfg-loyer-2026-01", "2026-02-02", { amount: 800 });
+    expect(getItems("2026-01", paidItems, [loyer(5)])).toEqual([]);
+
+    const february = getItems("2026-02", paidItems, [loyer(5)]);
+    expect(february.map((item) => [item.instanceId, item.day, item.isPaid]).sort()).toEqual([
+      ["cfg-loyer-2026-01", 2, true],
+      ["cfg-loyer-2026-02", 5, false],
+    ]);
+    expect(february.find((item) => item.instanceId === "cfg-loyer-2026-01")).toMatchObject({ amount: 800, originalAmount: 850 });
+  });
+
+  it("applique la même règle à un salaire versé en avance", () => {
+    const paidItems = paid("cfg-salaire-2026-02", "2026-01-30", { type: "INCOME", category: "Salaire" });
+    const january = getItems("2026-01", paidItems, [], [salaire(1)]).filter((item) => item.isPaid);
+    expect(january).toHaveLength(1);
+    expect(january[0]).toMatchObject({ instanceId: "cfg-salaire-2026-02", isSalary: true });
+    expect(getItems("2026-02", paidItems, [], [salaire(1)])).toEqual([]);
+  });
+
+  it("garde dans son mois une échéance marquée non payée (0 €)", () => {
+    const paidItems = paid("cfg-loyer-2026-01", "2026-02-02", { amount: 0 });
+    const january = getItems("2026-01", paidItems, [loyer(31)]);
+    expect(january.map((item) => [item.instanceId, item.day, item.amount])).toEqual([["cfg-loyer-2026-01", 31, 0]]);
+    expect(getItems("2026-02", paidItems, [loyer(31)]).map((item) => item.instanceId)).toEqual(["cfg-loyer-2026-02"]);
+  });
+});
