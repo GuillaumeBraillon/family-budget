@@ -20,7 +20,7 @@
  * - types.ts : Toutes les interfaces métier
  */
 import { useMemo } from "react";
-import { startOfMonth, endOfMonth, eachWeekOfInterval, getDate, getDaysInMonth } from "date-fns";
+import { getDaysInMonth } from "date-fns";
 import { getStandardAmount, resolveBeneficiaryAmounts } from "../services/financeUtils";
 import { filterPlannedItems } from "./operations/operationFilters";
 import {
@@ -36,6 +36,7 @@ import {
   BeneficiaryAmount,
 } from "../types";
 import { parseLocalDate } from "../services/dateUtils";
+import { getMonthPeriods } from "../services/monthPeriods";
 import { clampDayToMonth, getPaidItemMonthKey, isConfigActiveInMonth, parseInstanceId } from "../services/recurringInstances";
 
 const getValidBeneficiaryAmounts = (
@@ -147,52 +148,10 @@ export const usePlanner = (
   const periodBudgets = useMemo(() => {
     const periods: WeeklyBudget[] = [];
     const assignedInstanceIds = new Set<string>();
-    const type = settings.period_type || "FIXED_DAYS";
-    const val = settings.period_value || 7;
-
-    const createPeriod = (start: number, end: number, num: number, limitOverride?: number) => {
-      const distributedLimit = limitOverride ?? 0;
-
-      return {
-        weekNumber: num,
-        label: `Période ${num} (${start} au ${end})`,
-        items: [],
-        startDate: start,
-        endDate: end,
-        periodLimit: distributedLimit,
-      };
-    };
-
-    if (type === "FIXED_DAYS") {
-      for (let start = 1; start <= daysInMonth; start += val) {
-        const isLast = start + val - 1 >= daysInMonth;
-        const end = isLast ? daysInMonth : start + val - 1;
-        periods.push(createPeriod(start, end, periods.length + 1));
-        if (isLast) break;
-      }
-    } else if (type === "CALENDAR_WEEKS") {
-      const monthStart = startOfMonth(currentDate);
-      const monthEnd = endOfMonth(currentDate);
-      const calendarWeeks = eachWeekOfInterval({ start: monthStart, end: monthEnd }, { weekStartsOn: 1 });
-
-      calendarWeeks.forEach((weekDate, idx) => {
-        const start = getDate(weekDate < monthStart ? monthStart : weekDate);
-        const nextWeek = new Date(weekDate);
-        nextWeek.setDate(nextWeek.getDate() + 6);
-        const end = getDate(nextWeek > monthEnd ? monthEnd : nextWeek);
-        periods.push(createPeriod(start, end, idx + 1));
-      });
-    } else if (type === "CUSTOM_SPLIT") {
-      const parts = Math.max(1, Math.min(daysInMonth, val));
-      const daysPerPart = Math.floor(daysInMonth / parts);
-      const equalLimit = 0;
-
-      for (let i = 0; i < parts; i++) {
-        const start = i * daysPerPart + 1;
-        const end = i === parts - 1 ? daysInMonth : (i + 1) * daysPerPart;
-        periods.push(createPeriod(start, end, i + 1, equalLimit));
-      }
-    }
+    getMonthPeriods(currentDate, settings).forEach(({ start, end }, index) => {
+      const num = index + 1;
+      periods.push({ weekNumber: num, label: `Période ${num} (${start} au ${end})`, items: [], startDate: start, endDate: end, periodLimit: 0 });
+    });
 
     const assignToPeriod = (item: PlannedItem) => {
       const period = periods.find((p) => item.day >= p.startDate && item.day <= p.endDate);

@@ -13,6 +13,7 @@ import { ValidationErrorBlock } from "../../../../ui/atoms/ValidationErrorBlock"
 import { useValidationScroll } from "../../../../../hooks/useValidationScroll";
 import { AdvancedOptionsAccordion } from "../../../../ui/molecules/AdvancedOptionsAccordion";
 import { getDefaultAccountId } from "../../../../../hooks/accounts/getDefaultAccountId";
+import { getRuleInputErrors, parseAmountInput } from "../../../../../services/validation";
 import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
@@ -148,17 +149,14 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
 
   // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
   const handleFormSubmit = async () => {
-    const errors: string[] = [];
-    const amountVal = typeof formData.amount === "string" ? parseFloat(formData.amount.replace(",", ".")) : formData.amount;
-
-    if (!formData.label?.trim()) errors.push("Le libellé est obligatoire");
-    if (!amountVal || amountVal <= 0) errors.push("Le montant est obligatoire et doit être positif");
+    const amount = parseAmountInput(String(formData.amount));
+    const errors = getRuleInputErrors(formData.label ?? "", amount);
     if (!formData.startMonth || !formData.dayOfMonth) errors.push("La première occurrence est obligatoire");
     if (!formData.category) errors.push("La catégorie est obligatoire");
     if (!formData.accountId) errors.push("Le compte est obligatoire");
     if (!formData.beneficiaryId) errors.push("Le bénéficiaire est obligatoire");
 
-    if (errors.length > 0) {
+    if (errors.length > 0 || amount === null) {
       setValidationErrors(errors);
       return;
     }
@@ -167,7 +165,7 @@ export const ExpenseRulesEditor: React.FC<ExpenseRulesEditorProps> = ({
     const finalConfig: ExpenseConfig = {
       id: editingId || Date.now().toString(),
       label: formData.label ?? "",
-      amount: amountVal || 0,
+      amount,
       category: formData.category ?? "",
       subCategory: formData.subCategory,
       beneficiaryId: formData.beneficiaryId ?? "",

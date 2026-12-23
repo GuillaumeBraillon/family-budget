@@ -7,6 +7,22 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.6] - 2026-12-23
+
+Suite de l'audit du 2026-12-23 : M2 et M4. Aucune migration à appliquer.
+
+### 🐛 Corrections
+
+- **Pointage d'une échéance** : le montant peut être vidé pendant la saisie. Un montant négatif est refusé ; avant, il transformait la dépense en revenu. Le libellé, la date et le montant maximal sont aussi vérifiés, et la raison du blocage s'affiche sous le bouton.
+- **Règles récurrentes** : les dépenses et les revenus suivent les mêmes règles de saisie que les opérations (200 caractères et 1 000 000 € au plus).
+- **Période ouverte au départ** : c'est celle qui contient le jour actuel, selon le découpage choisi dans les réglages. Du 29 au 31, l'application ouvrait la période 4 au lieu de la 5.
+
+### 🔧 Technique
+
+- `services/monthPeriods.ts` : découpage du mois partagé par `usePlanner` et la navigation de période.
+- `PeriodNavigationProvider` est monté après le chargement des réglages.
+- Code de navigation inutilisé retiré de `usePlannerUI`.
+
 ## [2.27.5] - 2026-12-23
 
 Fin des points importants de l'audit du 2026-12-23 : I12, V2 et V3.

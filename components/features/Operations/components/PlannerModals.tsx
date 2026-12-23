@@ -7,6 +7,7 @@ import { AdvancedOptionsAccordion } from "../../../ui/molecules/AdvancedOptionsA
 import { BeneficiaryAmountSelector } from "../../../ui/molecules/BeneficiaryAmountSelector";
 import { ProjectSelector } from "../../../ui/molecules/SmartSelectors";
 import type { ActionResult } from "../../../../hooks/budget/actionResult";
+import { getPaymentInputErrors, parseAmountInput } from "../../../../services/validation";
 import { useDialog } from "../../../../hooks/ui/useDialog";
 import { useReviewRequest, type ApplyReviewRequestChange } from "../../../../hooks/operations";
 import type { Reviewer } from "../../../../services/operationReviews";
@@ -15,7 +16,8 @@ import { ReviewRequestField } from "./ReviewRequestField";
 type ConfirmModalState = {
   isOpen: boolean;
   item: PlannedItem | null;
-  amount: number;
+  /** Montant saisi (texte) : il peut être vidé pendant la saisie */
+  amount: string;
   paymentDate: string;
   accountId: string;
   label: string;
@@ -67,14 +69,19 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
   );
   const hasValidBeneficiaryAllocation = validBeneficiaryAmounts.length > 0;
   // 0 € : échéance non payée ce mois-là, sans bénéficiaire (migration 20261209100000_recurring_not_paid.sql)
-  const isNotPaid = confirmModal.amount === 0;
-  const canSubmit = isNotPaid || hasValidBeneficiaryAllocation;
+  const parsedAmount = parseAmountInput(confirmModal.amount);
+  const isNotPaid = parsedAmount === 0;
+  const inputErrors = getPaymentInputErrors(confirmModal.label, confirmModal.paymentDate, parsedAmount);
+  if (!isNotPaid && !hasValidBeneficiaryAllocation) inputErrors.push("Ajoutez au moins un bénéficiaire valide");
+  const canSubmit = inputErrors.length === 0;
+  // « Non payée ce mois-ci » remplace le montant par 0 : seuls le libellé et la date comptent
+  const canMarkNotPaid = getPaymentInputErrors(confirmModal.label, confirmModal.paymentDate, 0).length === 0;
   const reviewRequest = useReviewRequest({
     instanceId: confirmModal.item?.instanceId,
     draft: {
       isVariable: false,
       type: confirmModal.item?.type ?? "EXPENSE",
-      amount: confirmModal.amount,
+      amount: parsedAmount ?? 0,
       paymentDate: confirmModal.paymentDate,
       beneficiaryAmounts: validBeneficiaryAmounts,
     },
@@ -91,7 +98,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
   /** Pointe l'échéance ; `amount` = 0 la marque comme non payée ce mois-là */
   const submitConfirm = async (amount: number) => {
     const notPaid = amount === 0;
-    if (!notPaid && !hasValidBeneficiaryAllocation) return;
+    if (notPaid ? !canMarkNotPaid : !canSubmit) return;
 
     // L'action affiche elle-même l'erreur ; la modale reste ouverte en cas d'échec
     if (confirmModal.item) {
@@ -157,9 +164,10 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                 <FormField label="Montant (€)">
                   <input
                     type="number"
+                    min="0"
                     step="0.01"
                     value={confirmModal.amount}
-                    onChange={(e) => setConfirmModal({ ...confirmModal, amount: parseFloat(e.target.value) || 0 })}
+                    onChange={(e) => setConfirmModal({ ...confirmModal, amount: e.target.value })}
                     className="w-full p-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden text-slate-900 font-bold"
                   />
                 </FormField>
@@ -194,7 +202,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
               ) : (
                 <BeneficiaryAmountSelector
                   people={people}
-                  totalAmount={Math.abs(confirmModal.amount)}
+                  totalAmount={Math.max(0, parsedAmount ?? confirmModal.item?.amount ?? 0)}
                   selectedBeneficiaryAmounts={confirmModal.beneficiaryAmounts}
                   onBeneficiaryAmountsChange={(beneficiaryAmounts) => setConfirmModal({ ...confirmModal, beneficiaryAmounts })}
                 />
@@ -231,7 +239,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
               </AdvancedOptionsAccordion>
 
               <button
-                onClick={() => void submitConfirm(confirmModal.amount)}
+                onClick={() => void submitConfirm(parsedAmount ?? 0)}
                 disabled={!canSubmit}
                 className={`w-full py-3 rounded-lg text-white font-medium shadow-xs flex items-center justify-center gap-2 ${
                   isNotPaid
@@ -251,12 +259,19 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
                   </>
                 )}
               </button>
-              {!canSubmit && <p className="text-xs text-rose-600 font-medium">Ajoutez au moins un bénéficiaire valide pour valider l&apos;opération.</p>}
+              {!canSubmit && (
+                <ul className="text-xs text-rose-600 font-medium" aria-live="polite">
+                  {inputErrors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              )}
               {!isNotPaid && (
                 <button
                   type="button"
                   onClick={() => void submitConfirm(0)}
-                  className="w-full py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 flex items-center justify-center gap-2"
+                  disabled={!canMarkNotPaid}
+                  className="w-full py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                 >
                   <Ban size={16} aria-hidden="true" /> Non payée ce mois-ci
                 </button>

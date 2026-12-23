@@ -13,6 +13,7 @@ import { ValidationErrorBlock } from "../../../../ui/atoms/ValidationErrorBlock"
 import { useValidationScroll } from "../../../../../hooks/useValidationScroll";
 import { AdvancedOptionsAccordion } from "../../../../ui/molecules/AdvancedOptionsAccordion";
 import { getDefaultAccountId } from "../../../../../hooks/accounts/getDefaultAccountId";
+import { getRuleInputErrors, parseAmountInput } from "../../../../../services/validation";
 import type { ActionResult } from "../../../../../hooks/budget/actionResult";
 import { usePendingAction } from "../../../../../hooks/ui/usePendingAction";
 
@@ -146,17 +147,14 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
 
   // Le formulaire ne se ferme qu'après un enregistrement réussi : en cas d'échec, la saisie est gardée
   const handleFormSubmit = async () => {
-    const errors: string[] = [];
-    const amountVal = typeof formData.amount === "string" ? parseFloat(formData.amount.replace(",", ".")) : formData.amount;
-
-    if (!formData.label?.trim()) errors.push("Le libellé est obligatoire");
-    if (!amountVal || amountVal <= 0) errors.push("Le montant est obligatoire et doit être positif");
+    const amount = parseAmountInput(String(formData.amount));
+    const errors = getRuleInputErrors(formData.label ?? "", amount);
     if (!formData.dayOfMonth || formData.dayOfMonth < 1 || formData.dayOfMonth > 31) errors.push("Le jour du mois doit être entre 1 et 31");
     if (!formData.category) errors.push("La catégorie est obligatoire");
     if (!formData.accountId) errors.push("Le compte est obligatoire");
     if (!formData.beneficiaryId) errors.push("Le bénéficiaire est obligatoire");
 
-    if (errors.length > 0) {
+    if (errors.length > 0 || amount === null) {
       setValidationErrors(errors);
       return;
     }
@@ -165,7 +163,7 @@ export const IncomeEditor: React.FC<IncomeEditorProps> = ({
     const final: IncomeConfig = {
       id: editingId || Date.now().toString(),
       label: formData.label ?? "",
-      amount: amountVal || 0,
+      amount,
       accountId: formData.accountId ?? "",
       beneficiaryId: formData.beneficiaryId ?? "",
       dayOfMonth: formData.dayOfMonth ?? 1,

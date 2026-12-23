@@ -2,7 +2,7 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-23 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-23 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
@@ -72,23 +72,11 @@ Aucun : I1 à I14 sont corrigés.
 
 ### Mineur
 
-#### M2. Saisie des montants et des libellés inégale
-
-- **Emplacement** : `PlannerModals.tsx:162`, `services/apiCrud.ts:93-95`, `ExpenseRulesEditor.tsx:139`, `:152`, `IncomeEditor.tsx:136`, `:150`.
-- **Problème et conséquence** : au pointage, le champ montant ne peut pas être vidé, et un montant négatif transforme une dépense en revenu. Les éditeurs de règles ont leur propre lecture des montants.
-- **Correction** : `parseAmountInput` et `getCommonInputErrors` partout. **Effort** : S
-
 #### M3. Opération enregistrée mais annoncée en échec
 
 - **Emplacement** : `hooks/useBudget.ts:454-474`.
 - **Problème et conséquence** : si le tri ou le libellé échoue après l'enregistrement, l'action renvoie une erreur sans recharger ; l'opération semble perdue. Réessayer ne crée pas de doublon.
 - **Correction** : recharger dans tous les cas et signaler l'échec secondaire à part. **Effort** : S
-
-#### M4. Mauvaise période par défaut en fin de mois
-
-- **Emplacement** : `hooks/usePeriodNavigation.ts:29-31`, `hooks/usePlannerUI.ts:42-43`.
-- **Problème et conséquence** : du 29 au 31, l'application ouvre la période 4 au lieu de la 5. Le réglage `period_type` n'est pas pris en compte.
-- **Correction** : chercher la période qui contient le jour. **Effort** : S
 
 #### M5. Opérations partagées mal filtrées dans l'épargne par catégorie
 
@@ -189,10 +177,9 @@ Aucun : I1 à I14 sont corrigés.
 ## 6. Plan d'action
 
 1. **M10** : refaire la capture publique avec des données fictives.
-2. **M2 et M4** : saisie des montants au pointage, période ouverte en fin de mois.
-3. **M3 et M6** : opération annoncée en échec alors qu'elle est enregistrée, requête à chaque lettre.
-4. **M8, M9 et M11** : textes, documentation et accessibilité.
-5. **M7** : alléger l'écran Réglages.
+2. **M3 et M6** : opération annoncée en échec alors qu'elle est enregistrée, requête à chaque lettre.
+3. **M8, M9 et M11** : textes, documentation et accessibilité.
+4. **M7** : alléger l'écran Réglages.
 
 Seuls M14 et M15 demandent une migration.
 

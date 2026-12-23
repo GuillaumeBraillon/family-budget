@@ -1,5 +1,6 @@
 import React, { createContext, useContext } from "react";
 import { usePeriodNavigation, PeriodNavigationState } from "../hooks/usePeriodNavigation";
+import type { PeriodSettings } from "../services/monthPeriods";
 
 const PeriodNavigationContext = createContext<PeriodNavigationState | null>(null);
 
@@ -13,13 +14,13 @@ const PeriodNavigationContext = createContext<PeriodNavigationState | null>(null
  * affiché en revenant sur Dashboard.
  *
  * @example
- * // Dans App.tsx
- * <PeriodNavigationProvider>
- *   <AppContent />
+ * // Dans App.tsx, une fois les réglages chargés
+ * <PeriodNavigationProvider settings={settings}>
+ *   ...vues
  * </PeriodNavigationProvider>
  */
-export const PeriodNavigationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const nav = usePeriodNavigation();
+export const PeriodNavigationProvider: React.FC<{ settings: PeriodSettings; children: React.ReactNode }> = ({ settings, children }) => {
+  const nav = usePeriodNavigation(settings);
   return <PeriodNavigationContext.Provider value={nav}>{children}</PeriodNavigationContext.Provider>;
 };
 
