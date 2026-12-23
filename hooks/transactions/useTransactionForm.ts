@@ -27,6 +27,9 @@ import { getDefaultAccountId } from "../accounts/getDefaultAccountId";
 import { getCommonInputErrors, parseAmountInput } from "../../services/validation";
 import { formatCurrency } from "../../services/currencyFormat";
 
+/** Pause de saisie avant de demander une suggestion de catégorie à la base */
+const SUGGESTION_DELAY_MS = 300;
+
 /**
  * Type du mode formulaire.
  * - STANDARD : Transaction variable classique (dépense/revenu)
@@ -116,7 +119,7 @@ interface UseTransactionFormReturn {
   // --- ACTIONS ---
   handleSubmit: (targetIsWaiting: boolean) => VariableTransaction | null;
   resetForm: () => void;
-  handleLabelChange: (newLabel: string) => Promise<void>;
+  handleLabelChange: (newLabel: string) => void;
   isSuggesting: boolean;
 }
 
@@ -179,6 +182,10 @@ export const useTransactionForm = ({
   // Ref pour tracker si le bénéficiaire courant a été auto-rempli via libellé connu
   // (permet de synchroniser son montant avec le total sans bloquer les modifications manuelles)
   const autoSuggestedBeneficiaryIdRef = useRef<string | null>(null);
+
+  // Suggestion de catégorie en attente (délai ou réponse) : annulée dès qu'elle est dépassée
+  const cancelSuggestionRef = useRef<() => void>(() => undefined);
+  const cancelSuggestion = useCallback(() => cancelSuggestionRef.current(), []);
 
   // --- ÉTAT FORMULAIRE ---
 
@@ -343,6 +350,9 @@ export const useTransactionForm = ({
     }
   }, [isOpen, editingTransaction, initialMode, defaultBeneficiary, resetForm, isExpenseCategory]);
 
+  // Fermeture, changement d'opération ou démontage : une suggestion en attente ne concerne plus ce formulaire
+  useEffect(() => cancelSuggestion, [isOpen, editingTransaction, cancelSuggestion]);
+
   // --- VALIDATION & SOUMISSION ---
 
   /**
@@ -369,6 +379,7 @@ export const useTransactionForm = ({
    */
   const handleSubmit = (targetIsWaiting: boolean): VariableTransaction | null => {
     const errors: string[] = [];
+    cancelSuggestion();
 
     // Validation des champs obligatoires (montant fini, arrondi au centime, borné ; date réelle)
     const parsedAmount = parseAmountInput(amount);
@@ -447,7 +458,8 @@ export const useTransactionForm = ({
    * - Recherche directe dans savedLabels (plus rapide que RPC)
    * - Résout les IDs en noms pour affichage
    * - Charge également account_id et beneficiary_id (v2.6.6)
-   * - Fallback sur RPC si savedLabels vide
+   * - Sinon, RPC après une pause de saisie (`SUGGESTION_DELAY_MS`) ; la réponse est ignorée si le
+   *   libellé, le type ou la catégorie ont changé entre-temps
    * - Non bloquant : erreur n'empêche pas saisie manuelle
    *
    * @param {string} newLabel - Nouveau libellé saisi
@@ -462,8 +474,9 @@ export const useTransactionForm = ({
    * ```
    */
   const handleLabelChange = useCallback(
-    async (newLabel: string) => {
+    (newLabel: string) => {
       setLabel(newLabel);
+      cancelSuggestion();
 
       // Auto-suggestion si libellé assez long
       if (newLabel.length >= 3) {
@@ -510,32 +523,48 @@ export const useTransactionForm = ({
           setIsRefund(!!matchingLabel.isRefund);
         } else if (categories.length > 0) {
           // FALLBACK : Utiliser RPC (seulement pour catégorie/sous-catégorie)
-          const suggestion = await suggestFromLabel(newLabel);
+          let cancelled = false;
+          const timer = setTimeout(async () => {
+            const suggestion = await suggestFromLabel(newLabel);
+            if (cancelled || !suggestion) return;
 
-          if (suggestion) {
-            // Résoudre category_id → nom de catégorie
+            // Résoudre les identifiants en noms (la RPC ne renvoie ni compte ni bénéficiaire)
             const cat = categories.find((c) => c.id === suggestion.category_id);
-            if (cat) {
-              setCategory(cat.name);
-
-              // Résoudre sub_category_id → nom de sous-catégorie
-              if (suggestion.sub_category_id) {
-                const sub = cat.subCategories.find((sc) => sc.id === suggestion.sub_category_id);
-                if (sub) {
-                  setSubCategory(sub.name);
-                } else {
-                  setSubCategory("");
-                }
-              } else {
-                setSubCategory("");
-              }
-            }
-            // Note : RPC ne retourne pas account_id/beneficiary_id
-          }
+            if (!cat) return;
+            setCategory(cat.name);
+            setSubCategory(cat.subCategories.find((sc) => sc.id === suggestion.sub_category_id)?.name ?? "");
+          }, SUGGESTION_DELAY_MS);
+          cancelSuggestionRef.current = () => {
+            cancelled = true;
+            clearTimeout(timer);
+          };
         }
       }
     },
-    [categories, suggestFromLabel, savedLabels, isExpense, amount]
+    [cancelSuggestion, categories, suggestFromLabel, savedLabels, isExpense, amount]
+  );
+
+  // Un choix fait à la main l'emporte sur une suggestion encore en attente
+  const chooseType = useCallback(
+    (next: TransactionType) => {
+      cancelSuggestion();
+      setType(next);
+    },
+    [cancelSuggestion]
+  );
+  const chooseCategory = useCallback(
+    (next: string) => {
+      cancelSuggestion();
+      setCategory(next);
+    },
+    [cancelSuggestion]
+  );
+  const chooseSubCategory = useCallback(
+    (next: string) => {
+      cancelSuggestion();
+      setSubCategory(next);
+    },
+    [cancelSuggestion]
   );
 
   // --- RETOUR PUBLIC ---
@@ -545,7 +574,7 @@ export const useTransactionForm = ({
     mode,
     setMode,
     type,
-    setType,
+    setType: chooseType,
     isRefund,
     setIsRefund,
 
@@ -573,9 +602,9 @@ export const useTransactionForm = ({
     setAccountId,
 
     category,
-    setCategory,
+    setCategory: chooseCategory,
     subCategory,
-    setSubCategory,
+    setSubCategory: chooseSubCategory,
     beneficiaryId,
     setBeneficiaryId,
     selectedBeneficiaryAmounts,

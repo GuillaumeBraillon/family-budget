@@ -7,6 +7,19 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.7] - 2026-12-24
+
+Suite de l'audit du 2026-12-23 : M3 et M6. Aucune migration à appliquer.
+
+### 🐛 Corrections
+
+- **Opération enregistrée mais annoncée en échec** : si seule la mise à jour du tri ou du libellé échoue, l'opération ou le pointage apparaît bien dans la liste et le formulaire se ferme. Le message précise que l'opération est enregistrée.
+- **Suggestion de catégorie** : une réponse tardive ne remplace plus la catégorie choisie à la main.
+
+### ⚡ Performance
+
+- **Suggestion de catégorie** : la base est interrogée après une pause de 300 ms dans la saisie, et non à chaque lettre.
+
 ## [2.27.6] - 2026-12-23
 
 Suite de l'audit du 2026-12-23 : M2 et M4. Aucune migration à appliquer.

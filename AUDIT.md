@@ -2,7 +2,7 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-23 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-23 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
@@ -72,23 +72,11 @@ Aucun : I1 à I14 sont corrigés.
 
 ### Mineur
 
-#### M3. Opération enregistrée mais annoncée en échec
-
-- **Emplacement** : `hooks/useBudget.ts:454-474`.
-- **Problème et conséquence** : si le tri ou le libellé échoue après l'enregistrement, l'action renvoie une erreur sans recharger ; l'opération semble perdue. Réessayer ne crée pas de doublon.
-- **Correction** : recharger dans tous les cas et signaler l'échec secondaire à part. **Effort** : S
-
 #### M5. Opérations partagées mal filtrées dans l'épargne par catégorie
 
 - **Emplacement** : `SavingsByCategoryCard.tsx:168`, `services/recurringInstances.ts:77`.
 - **Problème et conséquence** : seul le premier bénéficiaire compte, pour la totalité du montant.
 - **Correction** : `resolveBeneficiaryAmounts`. **Effort** : S
-
-#### M6. Une requête par lettre tapée pour suggérer la catégorie
-
-- **Emplacement** : `hooks/transactions/useTransactionForm.ts:511-513`, `hooks/useCategoryAutoSuggest.ts`.
-- **Problème et conséquence** : pas de délai d'attente ; une réponse tardive peut remplacer la catégorie choisie.
-- **Correction** : attendre environ 300 ms et ignorer les réponses dépassées. **Effort** : S
 
 #### M7. Tout le journal des versions est livré au navigateur
 
@@ -177,9 +165,8 @@ Aucun : I1 à I14 sont corrigés.
 ## 6. Plan d'action
 
 1. **M10** : refaire la capture publique avec des données fictives.
-2. **M3 et M6** : opération annoncée en échec alors qu'elle est enregistrée, requête à chaque lettre.
-3. **M8, M9 et M11** : textes, documentation et accessibilité.
-4. **M7** : alléger l'écran Réglages.
+2. **M8, M9 et M11** : textes, documentation et accessibilité.
+3. **M7** : alléger l'écran Réglages.
 
 Seuls M14 et M15 demandent une migration.
 

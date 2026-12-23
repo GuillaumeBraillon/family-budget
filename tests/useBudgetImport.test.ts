@@ -113,3 +113,45 @@ describe("useBudget - import d'un relevé bancaire", () => {
     );
   });
 });
+
+describe("useBudget - échec d'une écriture secondaire (M3)", () => {
+  const refused = { error: { message: "tri refusé" } };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fetchInitialDataMock.mockResolvedValue(snapshot());
+    upsertVariableMock.mockResolvedValue({ error: null });
+    setPaidStatusMock.mockResolvedValue({ error: null });
+    updateSettingsMock.mockResolvedValue(refused);
+  });
+  const setup = async () => {
+    const reportError = vi.fn();
+    const { result } = renderHook(() => useBudget(reportError));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    return { reportError, result };
+  };
+
+  it("opération : enregistrée et rechargée, l'échec du tri est signalé à part", async () => {
+    const { reportError, result } = await setup();
+    const outcome = await act(() => result.current.actions.upsertVariableTransaction(tx("v1", "Pain")));
+    expect(outcome).toEqual({ ok: true, data: undefined });
+    expect(fetchInitialDataMock).toHaveBeenCalledTimes(2);
+    expect(reportError.mock.calls).toEqual([[expect.objectContaining({ message: "tri refusé" }), "Opération enregistrée. Mise à jour du tri"]]);
+  });
+
+  it("pointage : acquis et rechargé, l'échec du tri est signalé à part", async () => {
+    const { reportError, result } = await setup();
+    const outcome = await act(() => result.current.actions.setPaidStatus(recurring, recurring.instanceId));
+    expect(outcome.ok).toBe(true);
+    expect(fetchInitialDataMock).toHaveBeenCalledTimes(2);
+    expect(reportError).toHaveBeenCalledTimes(1);
+  });
+
+  it("l'échec de l'opération elle-même reste un échec", async () => {
+    upsertVariableMock.mockResolvedValue({ error: { message: "refusé" } });
+    const { reportError, result } = await setup();
+    const outcome = await act(() => result.current.actions.upsertVariableTransaction(tx("v1", "Pain")));
+    expect(outcome.ok).toBe(false);
+    expect(updateSettingsMock).not.toHaveBeenCalled();
+    expect(reportError).toHaveBeenCalledWith(expect.objectContaining({ message: "refusé" }), "Enregistrement d'une transaction");
+  });
+});

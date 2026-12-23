@@ -282,6 +282,16 @@ export const useBudget = (reportError: ReportError) => {
   // l'état courant est lu via `budgetDataRef`.
 
   /**
+   * Écriture secondaire (tri, libellé enregistré) faite après l'opération principale. Celle-ci est déjà
+   * en base : un échec est signalé à part et ne la fait pas passer pour non enregistrée (audit M3).
+   * @returns `true` si l'écriture a réussi
+   */
+  const runSecondaryWrite = useCallback(
+    async (context: string, run: () => Promise<void>): Promise<boolean> => (await runAction(`Opération enregistrée. ${context}`, report, run)).ok,
+    [report]
+  );
+
+  /**
    * Enregistre les paramètres modifiés (et eux seuls) après une mise à jour optimiste ; en cas d'échec, recharge les
    * données (retour à l'état de la base) et signale l'erreur.
    */
@@ -328,13 +338,10 @@ export const useBudget = (reportError: ReportError) => {
    * 1. Mise à jour optimiste de l'UI (pointage et solde affiché, rien n'est écrit)
    * 2. Persistance en base via API (RPC atomique ; le trigger ajuste le solde)
    * 3. En cas d'échec : rechargement (retour à l'état de la base), erreur signalée, `{ ok: false }`
-   * 4. Relecture des soldes réels en base
+   * 4. Tri manuel : un échec est signalé à part, le pointage reste acquis
+   * 5. Relecture des soldes réels en base
    *
-   * **Impact sur le solde (quel que soit le statut d'attente, comme les triggers de la base) :**
-   * - Dépense : solde - montant
-   * - Revenu : solde + montant
-   * - Dépointage : opération inverse
-   * - Modification : annule l'ancien impact puis applique le nouveau (2 comptes si différents)
+   * Impact sur le solde : `services/balanceImpact.ts`, comme les triggers de la base.
    *
    * @param details - Détails du pointage (null pour dépointer)
    * @param instanceId - Identifiant de l'instance mensuelle (format : "configId-YYYY-MM")
@@ -366,15 +373,23 @@ export const useBudget = (reportError: ReportError) => {
         report,
         async () => {
           throwIfApiError(await apiSetPaidStatus(details, instanceId));
-          if (newSorting.join() !== previousSorting.join()) {
-            throwIfApiError(await apiUpdateSettings({ operations_sorting: newSorting }));
-          }
         },
         () => void loadData(true)
       );
       if (!result.ok) return result;
 
-      // 4. Soldes réels relus en base. Le pointage est déjà enregistré : un échec ici n'est pas bloquant
+      // 4. Tri manuel ; en cas d'échec, rechargement complet (le tri affiché n'est pas celui de la base)
+      if (newSorting.join() !== previousSorting.join()) {
+        const sorted = await runSecondaryWrite("Mise à jour du tri", async () => {
+          throwIfApiError(await apiUpdateSettings({ operations_sorting: newSorting }));
+        });
+        if (!sorted) {
+          await loadData(true);
+          return result;
+        }
+      }
+
+      // 5. Soldes réels relus en base. Le pointage est déjà enregistré : un échec ici n'est pas bloquant
       try {
         await refreshAccountBalances();
       } catch (err) {
@@ -382,7 +397,7 @@ export const useBudget = (reportError: ReportError) => {
       }
       return result;
     },
-    [applyOptimisticDeltas, loadData, refreshAccountBalances, report, sanitizeOperationsSorting]
+    [applyOptimisticDeltas, loadData, refreshAccountBalances, report, runSecondaryWrite, sanitizeOperationsSorting]
   );
 
   /**
@@ -462,16 +477,18 @@ export const useBudget = (reportError: ReportError) => {
         if (isNew) {
           const normalizedSorting = sanitizeOperationsSorting(budgetDataRef.current.settings.operations_sorting || []);
           if (!normalizedSorting.includes(tx.id)) {
-            throwIfApiError(await apiUpdateSettings({ operations_sorting: [tx.id, ...normalizedSorting] }));
+            await runSecondaryWrite("Mise à jour du tri", async () => {
+              throwIfApiError(await apiUpdateSettings({ operations_sorting: [tx.id, ...normalizedSorting] }));
+            });
           }
         }
 
         // Synchronisation du libellé sauvegardé (isExtra/isRefund) pour pré-remplir les prochaines saisies
-        await syncSavedLabelToggles(tx);
+        await runSecondaryWrite("Mise à jour du libellé enregistré", () => syncSavedLabelToggles(tx));
 
         await loadData(true);
       }),
-    [loadData, report, sanitizeOperationsSorting, syncSavedLabelToggles]
+    [loadData, report, runSecondaryWrite, sanitizeOperationsSorting, syncSavedLabelToggles]
   );
 
   const deleteVariableTransaction = useCallback(
