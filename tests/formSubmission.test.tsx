@@ -52,6 +52,28 @@ describe("virement en double", () => {
     expect(submit()).toBe("tr_2000");
   });
 
+  it("intérêts : crédite le compte d'épargne affiché, même sans le choisir", async () => {
+    const { result } = renderHook(() => useTransferForm({ accounts, defaultDate: "2026-12-31", isOpen: true }));
+    await flushTimers();
+    act(() => {
+      result.current.setLabel("Intérêts 2026");
+      result.current.setAmount("12.34");
+      result.current.setIsInterest(true);
+    });
+    let transfer: Transfer | null = null;
+    act(() => {
+      transfer = result.current.handleSubmit(() => undefined);
+    });
+    expect(transfer).toMatchObject({ isInterest: true, sourceAccountId: "joint", destinationAccountId: "livret", amount: 12.34 });
+  });
+
+  it("ne transforme pas un virement en intérêts à cause de son libellé", async () => {
+    const editingTransfer = { ...virement, label: "Ajustement épargne" };
+    const { result } = renderHook(() => useTransferForm({ accounts, defaultDate: "2026-12-23", isOpen: true, editingTransfer }));
+    await flushTimers();
+    expect(result.current.isInterest).toBe(false);
+  });
+
   it("n'envoie qu'un virement sur un double clic et ne ferme qu'après le succès", async () => {
     let finish!: (result: ActionResult) => void;
     const onUpsert = vi.fn(() => new Promise<ActionResult>((resolve) => (finish = resolve)));

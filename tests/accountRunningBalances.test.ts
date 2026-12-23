@@ -38,4 +38,11 @@ describe("getAccountRunningBalances", () => {
     const other = { ...transfer("t1", "2026-12-01", 500), destinationAccountId: "autre" };
     expect(getAccountRunningBalances(livret, { x: { ...interets, accountId: "joint" } }, [other]).size).toBe(0);
   });
+
+  it("une opération en attente ne change pas le solde, des intérêts ne concernent que l'épargne", () => {
+    const attente = { ...interets, instanceId: "attente", paymentDate: "2026-12-22", isWaiting: true };
+    const bancaires = { ...transfer("t1", "2026-12-20", 50), isInterest: true };
+    expect(Object.fromEntries(getAccountRunningBalances(livret, { attente, interets }, [bancaires]))).toEqual({ attente: 9000, t1: 9000, interets: 8950 });
+    expect(getAccountRunningBalances({ ...livret, id: "joint" }, {}, [bancaires]).size).toBe(0);
+  });
 });

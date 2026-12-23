@@ -41,9 +41,9 @@ describe("getAccountBalancesAtDate", () => {
     expect(balances(getAccountBalancesAtDate(accounts, paidItems, [], "2026-12-01")).joint).toBe(910);
   });
 
-  it("compte les opérations en attente, comme les triggers de la base", () => {
+  it("ignore les opérations en attente, comme les triggers de la base", () => {
     const paidItems = { w: paid("w", "2026-12-10", "EXPENSE", 30, { isWaiting: true }) };
-    expect(balances(getAccountBalancesAtDate(accounts, paidItems, [], "2026-12-01")).joint).toBe(1030);
+    expect(balances(getAccountBalancesAtDate(accounts, paidItems, [], "2026-12-01")).joint).toBe(1000);
   });
 
   it("ne compte qu'une fois une opération variable (présente dans paidItems)", () => {
@@ -57,6 +57,19 @@ describe("getAccountBalancesAtDate", () => {
       { id: "t0", date: "2026-11-05", label: "Ancien", amount: 50, sourceAccountId: "joint", destinationAccountId: "livret" },
     ];
     expect(balances(getAccountBalancesAtDate(accounts, {}, transfers, "2026-12-01"))).toEqual({ joint: 1100, livret: 400, perso: 200 });
+  });
+
+  it("n'annule des intérêts que sur le compte d'épargne", () => {
+    const interest: Transfer = {
+      id: "i1",
+      date: "2026-12-31",
+      label: "Intérêts",
+      amount: 12,
+      sourceAccountId: "joint",
+      destinationAccountId: "livret",
+      isInterest: true,
+    };
+    expect(balances(getAccountBalancesAtDate(accounts, {}, [interest], "2026-12-01"))).toEqual({ joint: 1000, livret: 488, perso: 200 });
   });
 
   it("arrondit au centime et laisse les comptes sans mouvement inchangés (même objet)", () => {

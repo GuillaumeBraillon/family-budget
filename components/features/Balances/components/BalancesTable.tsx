@@ -523,11 +523,11 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                           </button>
                         </div>
                         <div className="text-[11px] text-slate-500 flex items-center gap-1.5">
-                          <span className="font-medium">{editMode === "WITH_PENDING" ? "Édition: Solde prévisionnel" : "Édition: Solde réel"}</span>
+                          <span className="font-medium">{editMode === "WITH_PENDING" ? "Édition: Solde réel" : "Édition: Solde prévisionnel"}</span>
                           {row.pendingAmount !== undefined && Math.abs(row.pendingAmount) > 0.01 && (
                             <>
                               <span className="text-slate-500">→</span>
-                              <span className="font-medium">{editMode === "WITH_PENDING" ? "Solde réel:" : "Solde prévisionnel:"}</span>
+                              <span className="font-medium">{editMode === "WITH_PENDING" ? "Solde prévisionnel:" : "Solde réel:"}</span>
                               <span className="font-mono font-bold text-slate-700">
                                 {formatCurrency(
                                   editMode === "WITH_PENDING"
@@ -542,7 +542,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                     ) : (
                       <div className="flex flex-col items-end gap-0.5">
                         <BalanceDisplay
-                          label="Solde réél:"
+                          label="Solde réel:"
                           amount={row.balance}
                           onClick={(e) => {
                             if (editingId !== row.id) startEdit(row.id, row.balance, e, "WITH_PENDING");
@@ -631,7 +631,7 @@ export const BalancesTable: React.FC<BalancesTableProps> = ({
                                   </div>
                                 </ClickableAmount>
                                 <div className="flex justify-between gap-4 border-t border-slate-200 pt-1">
-                                  <span className="text-slate-900 font-bold">Solde hors attente</span>
+                                  <span className="text-slate-900 font-bold">Solde prévisionnel</span>
                                   <span className="font-mono font-bold text-slate-950">{formatCurrency(row.balance + row.pendingAmount)}</span>
                                 </div>
                               </div>

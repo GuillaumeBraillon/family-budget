@@ -210,7 +210,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
               <span className={`text-xs font-bold block ${form.isInterest ? "text-emerald-800" : "text-slate-600"}`}>Intérêts ou Ajustement Exceptionnel</span>
               {form.isInterest && (
                 <span className="text-[11px] text-emerald-600 leading-none">
-                  Ce mouvement représente des intérêts bancaires ou un ajustement manuel du solde.
+                  Le montant est ajouté au compte d&apos;épargne, sans débiter d&apos;autre compte.
                 </span>
               )}
             </div>

@@ -236,7 +236,7 @@ export const useTransfersData = ({
       filteredTransfers = filteredTransfers.filter((t) => {
         const source = accounts.find((a) => a.id === t.sourceAccountId);
         const dest = accounts.find((a) => a.id === t.destinationAccountId);
-        return source?.type === filterType || dest?.type === filterType;
+        return (!t.isInterest && source?.type === filterType) || dest?.type === filterType;
       });
 
       filteredDirectOps = filteredDirectOps.filter((tx) => {
@@ -247,7 +247,9 @@ export const useTransfersData = ({
 
     // 4. Filtre par compte spécifique
     if (specificAccountId) {
-      filteredTransfers = filteredTransfers.filter((t) => t.sourceAccountId === specificAccountId || t.destinationAccountId === specificAccountId);
+      filteredTransfers = filteredTransfers.filter(
+        (t) => (!t.isInterest && t.sourceAccountId === specificAccountId) || t.destinationAccountId === specificAccountId
+      );
       filteredDirectOps = filteredDirectOps.filter((tx) => tx.accountId === specificAccountId);
     }
 
@@ -340,6 +342,7 @@ export const useTransfersData = ({
    * - Si dest = Épargne ET source ≠ Épargne → toSavings
    * - Si source = Épargne ET dest ≠ Épargne → fromSavings
    * - Si source ≠ Épargne ET dest ≠ Épargne → internalChecking
+   * - Intérêts et ajustements : ignorés, aucun compte n'est débité
    */
   const stats = useMemo((): TransfersStats => {
     let toSavings = 0;
@@ -347,7 +350,7 @@ export const useTransfersData = ({
     let internalChecking = 0;
 
     unsortedItems
-      .filter((item): item is Extract<CombinedOperation, { source: "TRANSFER" }> => item.source === "TRANSFER")
+      .filter((item): item is Extract<CombinedOperation, { source: "TRANSFER" }> => item.source === "TRANSFER" && !item.transferData.isInterest)
       .forEach((item) => {
         const source = accounts.find((a) => a.id === item.sourceAccountId);
         const dest = accounts.find((a) => a.id === item.destinationAccountId);

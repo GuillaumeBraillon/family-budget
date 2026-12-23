@@ -237,6 +237,9 @@ describe("rapprochement", () => {
     expect(candidate?.match).toEqual({ kind: "TRANSFER", label: "Épargne", date: "2026-12-08" });
     // Un crédit ne correspond pas à un virement sortant
     expect(prepareImportCandidates([row({ amount: 149.6 })], context({ transfers }))[0]?.match.kind).toBe("NEW");
+    // Des intérêts ne débitent pas le compte joint : ce débit de la banque est une autre opération
+    const interest = transfers.map((t) => ({ ...t, isInterest: true }));
+    expect(prepareImportCandidates([row()], context({ transfers: interest }))[0]?.match.kind).toBe("NEW");
   });
 
   it("reconnaît une échéance récurrente non pointée du mois et la coche", () => {

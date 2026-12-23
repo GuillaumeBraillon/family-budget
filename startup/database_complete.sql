@@ -606,10 +606,12 @@ GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 -- =====================================
 -- 3.2 SOLDES DES COMPTES (triggers atomiques)
 -- =====================================
--- Identique à la migration 20261208180207_atomic_account_balances.sql.
--- accounts.current_balance est ajusté par des triggers sur paid_items et
--- transfers, dans la même transaction que l'opération (EXPENSE : -montant,
--- INCOME : +montant ; virement : source -montant, destination +montant).
+-- Issu des migrations 20261208180207_atomic_account_balances.sql et
+-- 20261223110000_balance_rules_pending_interest.sql.
+-- accounts.current_balance (solde réel) est ajusté par des triggers sur paid_items
+-- et transfers, dans la même transaction que l'opération (EXPENSE : -montant,
+-- INCOME : +montant, rien tant que l'opération est en attente ; virement :
+-- source -montant, destination +montant ; intérêts : destination +montant seulement).
 -- Le client ne peut pas écrire current_balance directement : la régularisation
 -- manuelle passe par la RPC set_account_balance (administrateurs).
 -- Placé après le bloc de droits ci-dessus : les REVOKE explicites ci-dessous
@@ -666,10 +668,11 @@ BEGIN
     RETURN NULL;
   END IF;
 
-  IF TG_OP IN ('UPDATE', 'DELETE') THEN
+  -- Une opération en attente n'a pas d'impact sur le solde réel
+  IF TG_OP IN ('UPDATE', 'DELETE') AND NOT coalesce(OLD.is_waiting, false) THEN
     v_old_impact := public.paid_item_balance_impact(OLD.type::text, OLD.amount);
   END IF;
-  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+  IF TG_OP IN ('INSERT', 'UPDATE') AND NOT coalesce(NEW.is_waiting, false) THEN
     v_new_impact := public.paid_item_balance_impact(NEW.type::text, NEW.amount);
   END IF;
 
@@ -710,15 +713,21 @@ BEGIN
     RETURN NULL;
   END IF;
 
+  -- Intérêts ou ajustement (is_interest) : seule la destination est concernée
+
   -- Annuler l'ancien virement
   IF TG_OP IN ('UPDATE', 'DELETE') THEN
-    PERFORM public.apply_account_balance_delta(OLD.source_account_id, OLD.amount);
+    IF NOT coalesce(OLD.is_interest, false) THEN
+      PERFORM public.apply_account_balance_delta(OLD.source_account_id, OLD.amount);
+    END IF;
     PERFORM public.apply_account_balance_delta(OLD.destination_account_id, -OLD.amount);
   END IF;
 
   -- Appliquer le nouveau virement
   IF TG_OP IN ('INSERT', 'UPDATE') THEN
-    PERFORM public.apply_account_balance_delta(NEW.source_account_id, -NEW.amount);
+    IF NOT coalesce(NEW.is_interest, false) THEN
+      PERFORM public.apply_account_balance_delta(NEW.source_account_id, -NEW.amount);
+    END IF;
     PERFORM public.apply_account_balance_delta(NEW.destination_account_id, NEW.amount);
   END IF;
 
@@ -893,6 +902,9 @@ CREATE INDEX IF NOT EXISTS idx_saved_labels_beneficiary_id ON public.saved_label
 -- gardent leur ligne (et leurs références), seules celles retirées de la liste sont
 -- supprimées, y compris quand la liste est vide.
 --
+-- Depuis 20261223100000_category_rename_propagation.sql, un renommage est reporté sur les
+-- opérations et les règles, qui enregistrent le nom de la catégorie et non son identifiant.
+--
 -- SECURITY INVOKER : la RLS s'applique (écriture réservée aux administrateurs).
 
 CREATE OR REPLACE FUNCTION public.upsert_category_with_sub_categories(
@@ -908,6 +920,11 @@ SET search_path = ''
 AS $$
 DECLARE
 	v_ids text[];
+	v_new_name text := btrim(p_name);
+	v_old_name text;
+	v_old_type public.transaction_type;
+	v_name_shared boolean;
+	v_sub_renames jsonb;
 BEGIN
 	IF p_id IS NULL OR btrim(p_id) = '' THEN
 		RAISE EXCEPTION 'Identifiant de catégorie requis' USING ERRCODE = '22023';
@@ -926,8 +943,36 @@ BEGIN
 		RAISE EXCEPTION 'Chaque sous-catégorie doit avoir un identifiant et un nom' USING ERRCODE = '22023';
 	END IF;
 
+	-- Relever les renommages avant d'écrire (rien à relever pour une nouvelle catégorie)
+	SELECT c.name, c.type INTO v_old_name, v_old_type
+	FROM public.categories AS c
+	WHERE c.id = p_id
+	FOR UPDATE;
+
+	-- { "ancien nom": "nouveau nom" } des sous-catégories renommées
+	SELECT coalesce(jsonb_object_agg(s.name, btrim(e->>'name')), '{}'::jsonb)
+	INTO v_sub_renames
+	FROM jsonb_array_elements(p_sub_categories) AS e
+	JOIN public.sub_categories AS s ON s.id = e->>'id' AND s.category_id = p_id
+	WHERE s.name <> btrim(e->>'name');
+
+	IF v_old_name <> v_new_name THEN
+		IF v_old_name = 'Virement Interne' THEN
+			RAISE EXCEPTION 'La catégorie « Virement Interne » ne peut pas être renommée : les calculs de budget s''appuient sur ce nom' USING ERRCODE = '22023';
+		END IF;
+		IF EXISTS (
+			SELECT 1 FROM public.categories AS c
+			WHERE c.id <> p_id AND c.name = v_new_name AND c.type IS NOT DISTINCT FROM p_type::public.transaction_type
+		) THEN
+			RAISE EXCEPTION 'Une autre catégorie porte déjà le nom « % »', v_new_name USING ERRCODE = '22023';
+		END IF;
+	END IF;
+	IF v_sub_renames ? 'Intérêts' THEN
+		RAISE EXCEPTION 'La sous-catégorie « Intérêts » ne peut pas être renommée : les calculs de budget s''appuient sur ce nom' USING ERRCODE = '22023';
+	END IF;
+
 	INSERT INTO public.categories (id, name, type)
-	VALUES (p_id, btrim(p_name), p_type::public.transaction_type)
+	VALUES (p_id, v_new_name, p_type::public.transaction_type)
 	ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, type = EXCLUDED.type;
 
 	SELECT coalesce(array_agg(e->>'id'), ARRAY[]::text[])
@@ -943,6 +988,32 @@ BEGIN
 	SELECT e->>'id', btrim(e->>'name'), p_id
 	FROM jsonb_array_elements(p_sub_categories) AS e
 	ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, category_id = EXCLUDED.category_id;
+
+	-- Reporter les renommages sur l'historique et les règles
+	IF v_old_name <> v_new_name OR v_sub_renames <> '{}'::jsonb THEN
+		-- Une dépense et un revenu peuvent porter le même nom de catégorie : dans ce seul cas, se
+		-- limiter au type de la catégorie renommée. Sinon le nom suffit (un remboursement est un
+		-- revenu classé dans une catégorie de dépense).
+		v_name_shared := EXISTS (SELECT 1 FROM public.categories AS c WHERE c.id <> p_id AND c.name = v_old_name);
+
+		UPDATE public.paid_items
+		SET category = v_new_name, sub_category = coalesce(v_sub_renames->>sub_category, sub_category)
+		WHERE category = v_old_name
+			AND (NOT v_name_shared OR type = v_old_type)
+			AND (v_old_name <> v_new_name OR v_sub_renames ? sub_category);
+
+		UPDATE public.expense_configs
+		SET category = v_new_name, sub_category = coalesce(v_sub_renames->>sub_category, sub_category)
+		WHERE category = v_old_name
+			AND (NOT v_name_shared OR v_old_type = 'EXPENSE')
+			AND (v_old_name <> v_new_name OR v_sub_renames ? sub_category);
+
+		UPDATE public.income_configs
+		SET category = v_new_name, sub_category = coalesce(v_sub_renames->>sub_category, sub_category)
+		WHERE category = v_old_name
+			AND (NOT v_name_shared OR v_old_type = 'INCOME')
+			AND (v_old_name <> v_new_name OR v_sub_renames ? sub_category);
+	END IF;
 END;
 $$;
 

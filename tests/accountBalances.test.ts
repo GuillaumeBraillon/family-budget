@@ -32,13 +32,13 @@ describe("getPaidItemBalanceDeltas (mêmes règles que le trigger SQL)", () => {
     expect(getPaidItemBalanceDeltas(undefined, { accountId: "a1", amount: 1200, type: "INCOME" })).toEqual({ a1: 1200 });
   });
 
-  it("opération en attente : même impact qu'une opération pointée (règle P2-6, comme le trigger)", () => {
+  it("opération en attente : aucun impact avant de passer à « réel » (V3, comme le trigger)", () => {
     const waiting = { accountId: "a1", amount: 50, type: "EXPENSE" as const, isWaiting: true };
     const checked = { ...waiting, isWaiting: false };
-    expect(getPaidItemBalanceDeltas(undefined, waiting)).toEqual({ a1: -50 });
-    expect(getPaidItemBalanceDeltas(undefined, checked)).toEqual({ a1: -50 });
-    // Passer d'« en attente » à « pointé » ne change pas le solde
-    expect(getPaidItemBalanceDeltas(waiting, checked)).toEqual({});
+    expect(getPaidItemBalanceDeltas(undefined, waiting)).toEqual({});
+    expect(getPaidItemBalanceDeltas(waiting, null)).toEqual({});
+    expect(getPaidItemBalanceDeltas(waiting, checked)).toEqual({ a1: -50 });
+    expect(getPaidItemBalanceDeltas(checked, waiting)).toEqual({ a1: 50 });
   });
 
   it("dépointage / suppression : annule l'impact", () => {
@@ -73,6 +73,13 @@ describe("getTransferBalanceDeltas", () => {
 
   it("suppression : annule le virement", () => {
     expect(getTransferBalanceDeltas({ sourceAccountId: "a1", destinationAccountId: "a2", amount: 300 }, null)).toEqual({ a1: 300, a2: -300 });
+  });
+
+  it("intérêts : crédite l'épargne sans débiter la source (V2)", () => {
+    const interest = { sourceAccountId: "a1", destinationAccountId: "a2", amount: 12, isInterest: true };
+    expect(getTransferBalanceDeltas(undefined, interest)).toEqual({ a2: 12 });
+    expect(getTransferBalanceDeltas(interest, null)).toEqual({ a2: -12 });
+    expect(getTransferBalanceDeltas(interest, { ...interest, isInterest: false })).toEqual({ a1: -12 });
   });
 
   it("modification du montant et de la destination", () => {

@@ -98,7 +98,11 @@ const SortableTransferRow: React.FC<SortableTransferRowProps> = ({ item, isManua
         <div className="flex items-center gap-2 text-xs">
           {item.source === "TRANSFER" ? (
             <>
-              <span className="px-2 py-0.5 rounded-sm bg-red-50 text-red-600 border border-red-100 font-medium">{getAccountName(item.sourceAccountId)}</span>
+              {item.transferData.isInterest ? (
+                <span className="px-2 py-0.5 rounded-sm bg-slate-50 text-slate-600 border border-slate-200 font-medium">Intérêts / ajustement</span>
+              ) : (
+                <span className="px-2 py-0.5 rounded-sm bg-red-50 text-red-600 border border-red-100 font-medium">{getAccountName(item.sourceAccountId)}</span>
+              )}
               <ArrowRight size={12} className="text-slate-500" />
               <span className="px-2 py-0.5 rounded-sm bg-emerald-50 text-emerald-600 border border-emerald-100 font-medium">
                 {getAccountName(item.destinationAccountId)}

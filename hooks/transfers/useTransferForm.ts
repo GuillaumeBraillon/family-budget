@@ -167,6 +167,17 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
    */
   const filteredDestAccounts = useMemo(() => getAllowedDestinationAccounts(accounts, sourceAccountId, isInterest), [accounts, sourceAccountId, isInterest]);
 
+  /**
+   * Active ou non le mode intérêts/ajustement. Le compte crédité est alors un compte d'épargne : on
+   * choisit le premier si la destination actuelle n'en est pas un (c'est celui que la liste affiche).
+   */
+  const changeIsInterest = (next: boolean) => {
+    setIsInterest(next);
+    if (!next) return;
+    const savings = getAllowedDestinationAccounts(accounts, undefined, true);
+    if (savings[0] && !savings.some((a) => a.id === destinationAccountId)) setDestinationAccountId(savings[0].id);
+  };
+
   // --- INITIALISATION / RESET ---
 
   /**
@@ -198,12 +209,6 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
           setSourceAccountId(editingTransfer.sourceAccountId);
           setDestinationAccountId(editingTransfer.destinationAccountId);
           setIsInterest(!!editingTransfer.isInterest);
-
-          // Détection automatique des intérêts depuis le label
-          const labelLower = editingTransfer.label.toLowerCase();
-          if (labelLower.includes("intérêt") || labelLower.includes("ajustement") || labelLower.startsWith("intérêts")) {
-            setIsInterest(true);
-          }
         } else {
           resetForm();
         }
@@ -256,17 +261,24 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
    */
   const handleSubmit = (onSuccess: () => void): Transfer | null => {
     const errors: string[] = [];
+    // Intérêts : aucun compte n'est débité et la source n'est pas affichée. La base demande quand même
+    // un compte source, qui doit être le compte joint (règle pivot).
+    const effectiveSourceId = isInterest ? (accounts.find((a) => a.isJoint)?.id ?? sourceAccountId) : sourceAccountId;
 
     // Validation des champs obligatoires (montant fini, arrondi au centime, borné ; date réelle)
     const parsedAmount = parseAmountInput(amount);
     errors.push(...getCommonInputErrors(label, date, parsedAmount, "Le motif"));
     if (parsedAmount === null || parsedAmount <= 0) errors.push("Le montant est obligatoire et doit être supérieur à 0");
-    if (!sourceAccountId) errors.push("Le compte source est obligatoire");
+    if (!effectiveSourceId) errors.push("Le compte source est obligatoire");
     if (!destinationAccountId) errors.push("Le compte de destination est obligatoire");
-    if (sourceAccountId === destinationAccountId) errors.push("Le compte source et destination ne peuvent pas être identiques");
+    if (isInterest && accounts.find((a) => a.id === destinationAccountId)?.type !== AccountType.SAVINGS) {
+      errors.push("Des intérêts ou un ajustement concernent un compte d'épargne");
+    } else if (effectiveSourceId === destinationAccountId) {
+      errors.push("Le compte source et destination ne peuvent pas être identiques");
+    }
 
     // VALIDATION RÈGLE PIVOT : Virements depuis/vers ÉPARGNE (services/transferRules.ts)
-    errors.push(...getSavingsPivotErrors(accounts, sourceAccountId, destinationAccountId));
+    errors.push(...getSavingsPivotErrors(accounts, effectiveSourceId, destinationAccountId));
 
     // Si erreurs, arrêt de la soumission
     if (errors.length > 0 || parsedAmount === null) {
@@ -282,7 +294,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
       date,
       label,
       amount: parsedAmount,
-      sourceAccountId,
+      sourceAccountId: effectiveSourceId,
       destinationAccountId,
       isInterest, // Marquage intérêts/ajustement
     };
@@ -308,7 +320,7 @@ export const useTransferForm = ({ editingTransfer, accounts, savedLabels = [], d
     setDestinationAccountId,
 
     isInterest,
-    setIsInterest,
+    setIsInterest: changeIsInterest,
 
     // Validation
     validationErrors,

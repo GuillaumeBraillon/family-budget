@@ -147,7 +147,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     let usedAmount = 0;
 
     transfers.forEach((transfer) => {
-      if (!isInSelectedScope(transfer.date)) return;
+      // Des intérêts viennent de la banque : ce n'est pas de l'argent versé depuis le compte commun
+      if (transfer.isInterest || !isInSelectedScope(transfer.date)) return;
 
       const source = accountById.get(transfer.sourceAccountId);
       const destination = accountById.get(transfer.destinationAccountId);

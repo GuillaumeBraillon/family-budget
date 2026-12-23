@@ -2,14 +2,14 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-23 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-23 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
 ## 1. Résumé
 
 L'application est aboutie, bien protégée et bien outillée : accès contrôlés par la base, soldes tenus par des triggers, CI bloquante, aucune vulnérabilité connue dans les dépendances.
-Il reste un seul constat important : renommer une catégorie la détache de son historique (I12). Les autres sont mineurs.
+Il ne reste aucun constat important, seulement des points mineurs.
 **Prête pour la production : oui.** Les erreurs de calcul et les pertes de saisie trouvées par l'audit sont corrigées.
 
 Vérifications lancées pendant l'audit, avant les corrections (Node 22.23.2) :
@@ -68,13 +68,7 @@ Aucun : pas de faille d'accès, pas de secret exploitable, pas de perte de donn�
 
 ### Important
 
-#### I12. Renommer une catégorie la détache de son historique
-
-- **Emplacement** : RPC `upsert_category_with_sub_categories`, `supabase/migrations/20261221120000_baseline.sql:852-894` ; recherche par nom dans `hooks/usePlanner.ts:135-145`, `:239`, `:280`, `:316`.
-- **Problème** : opérations et règles enregistrent le nom, pas l'identifiant. Le renommage ne modifie que la table des catégories.
-- **Conséquence** : les anciennes opérations ne répondent plus au filtre, forment une ligne à part dans les analyses et peuvent ne plus être reconnues comme remboursements.
-- **Correction** : dans la même transaction, remplacer l'ancien nom dans `paid_items`, `expense_configs`, `income_configs` et `saved_labels`. Il faut une migration et la mise à jour du bootstrap.
-- **Effort** : M
+Aucun : I1 à I14 sont corrigés.
 
 ### Mineur
 
@@ -185,33 +179,30 @@ Aucun : pas de faille d'accès, pas de secret exploitable, pas de perte de donn�
 
 ## 5. À vérifier
 
-| N°  | Doute                                                                                                                                                                                                                                       | Ce qu'il manque pour trancher                                                          |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| V2  | Un virement d'intérêts cache le compte source (`TransferForm.tsx:160`), mais le trigger débite quand même ce compte (`baseline.sql:844`). Un libellé contenant « intérêt » ou « ajustement » active ce mode (`useTransferForm.ts:203-206`). | Ta décision : des intérêts versés par la banque doivent-ils réduire le compte commun ? |
-| V3  | L'info-bulle « Solde réel » dit ignorer les opérations en attente (`BalancesTable.tsx:395-396`), alors que les triggers les comptent.                                                                                                       | Comparer un compte ayant une opération en attente avec la banque.                      |
-| V4  | L'inscription par e-mail et mot de passe est désactivée dans `supabase/config.toml`, qui ne prouve rien pour la production (P1-3, audit du 2026-12-08).                                                                                     | Le tableau de bord Supabase, Authentication > Providers. La RLS limite déjà le risque. |
-| V5  | Le schéma, les policies, les réglages Vercel et les rulesets GitHub en place correspondent-ils au dépôt ?                                                                                                                                   | Un accès en lecture, exclu de cet audit. Dernier contrôle noté : 2026-12-21.           |
-| V6  | `answer_operation_review` accepte une nouvelle réponse après traitement par l'administrateur.                                                                                                                                               | Ta décision : droit de changer d'avis, ou oubli ?                                      |
-| V7  | L'e-mail de relance tutoie (`services/operationReviews.ts:176`), l'application vouvoie.                                                                                                                                                     | Ta décision ; sans doute voulu entre proches.                                          |
+| N°  | Doute                                                                                                                                                   | Ce qu'il manque pour trancher                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| V4  | L'inscription par e-mail et mot de passe est désactivée dans `supabase/config.toml`, qui ne prouve rien pour la production (P1-3, audit du 2026-12-08). | Le tableau de bord Supabase, Authentication > Providers. La RLS limite déjà le risque. |
+| V5  | Le schéma, les policies, les réglages Vercel et les rulesets GitHub en place correspondent-ils au dépôt ?                                               | Un accès en lecture, exclu de cet audit. Dernier contrôle noté : 2026-12-21.           |
+| V6  | `answer_operation_review` accepte une nouvelle réponse après traitement par l'administrateur.                                                           | Ta décision : droit de changer d'avis, ou oubli ?                                      |
+| V7  | L'e-mail de relance tutoie (`services/operationReviews.ts:176`), l'application vouvoie.                                                                 | Ta décision ; sans doute voulu entre proches.                                          |
 
 ## 6. Plan d'action
 
-1. **V2 et V3** : trancher ces deux questions, car elles touchent aux soldes.
-2. **I12** : propager le renommage des catégories, avec une migration.
-3. **M10** : refaire la capture publique avec des données fictives.
-4. **M2 et M4** : saisie des montants au pointage, période ouverte en fin de mois.
-5. **M3 et M6** : opération annoncée en échec alors qu'elle est enregistrée, requête à chaque lettre.
-6. **M8, M9 et M11** : textes, documentation et accessibilité.
-7. **M7** : alléger l'écran Réglages.
+1. **M10** : refaire la capture publique avec des données fictives.
+2. **M2 et M4** : saisie des montants au pointage, période ouverte en fin de mois.
+3. **M3 et M6** : opération annoncée en échec alors qu'elle est enregistrée, requête à chaque lettre.
+4. **M8, M9 et M11** : textes, documentation et accessibilité.
+5. **M7** : alléger l'écran Réglages.
 
-Seuls I12, M14 et M15 demandent une migration.
+Seuls M14 et M15 demandent une migration.
 
 ## 7. Décisions à conserver
 
 Reprises de l'audit du 2026-12-08, sauf mention contraire.
 
-**Règle de calcul**
+**Règles de calcul**
 
+- 2026-12-23 : le solde enregistré est le solde réel. Une opération en attente ne le change pas, et des intérêts d'épargne ne débitent pas le compte commun.
 - 2026-12-23 : une échéance compte dans le mois de sa date de paiement, pour le budget comme pour les soldes. Une échéance non payée (0 €) reste dans son mois.
 
 **En veille**

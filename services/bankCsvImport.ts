@@ -543,7 +543,7 @@ export const prepareImportCandidates = (rows: BankCsvRow[], ctx: ImportContext):
     const transfer = ctx.transfers.find(
       (t) =>
         !usedTransfers.has(t.id) &&
-        (type === "EXPENSE" ? t.sourceAccountId === ctx.accountId : t.destinationAccountId === ctx.accountId) &&
+        (type === "EXPENSE" ? t.sourceAccountId === ctx.accountId && !t.isInterest : t.destinationAccountId === ctx.accountId) &&
         roundMoney(t.amount) === amount &&
         isWithinWindow(row, t.date)
     );

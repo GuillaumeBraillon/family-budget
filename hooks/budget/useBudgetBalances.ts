@@ -11,24 +11,18 @@
  * - relire les soldes réels depuis la base une fois l'écriture terminée.
  *
  * **Règles métier (identiques aux triggers SQL) :**
- * - Opération (récurrente pointée ou variable), quel que soit son statut d'attente :
- *   dépense → solde - montant, revenu → solde + montant
- * - Virement → source - montant, destination + montant
+ * - Impact de chaque opération et virement : `services/balanceImpact.ts`
  * - Modification → annulation de l'ancien impact puis application du nouveau
  */
 import { useCallback, useRef } from "react";
 import type { Dispatch, SetStateAction } from "react";
-import type { Account, PaidItemDetails, Transfer } from "../../types";
+import type { Account } from "../../types";
 import { fetchAccounts } from "../../services/api";
+import { getPaidItemImpact, getTransferImpacts, type BalanceImpactItem, type BalanceImpactTransfer } from "../../services/balanceImpact";
 import { roundMoney } from "../../services/financeUtils";
 
 /** Variation de solde par compte (clé : id du compte, valeur : delta en euros) */
 export type BalanceDeltas = Record<string, number>;
-
-/** Champs d'une opération (pointage ou transaction variable) utiles au calcul de solde */
-export type BalanceImpactItem = Pick<PaidItemDetails, "accountId" | "amount" | "type">;
-
-type BalanceImpactTransfer = Pick<Transfer, "sourceAccountId" | "destinationAccountId" | "amount">;
 
 const addDelta = (deltas: BalanceDeltas, accountId: string | undefined, delta: number) => {
   if (!accountId || !Number.isFinite(delta) || delta === 0) return;
@@ -37,8 +31,6 @@ const addDelta = (deltas: BalanceDeltas, accountId: string | undefined, delta: n
 
 /** Retire les comptes dont les variations s'annulent (ex. : même montant avant et après) */
 const withoutZeroDeltas = (deltas: BalanceDeltas): BalanceDeltas => Object.fromEntries(Object.entries(deltas).filter(([, delta]) => Math.abs(delta) >= 0.005));
-
-const paidItemImpact = (item: BalanceImpactItem) => (item.type === "INCOME" ? item.amount : -item.amount);
 
 /**
  * Variations de solde provoquées par la création, la modification ou la suppression
@@ -49,8 +41,8 @@ const paidItemImpact = (item: BalanceImpactItem) => (item.type === "INCOME" ? it
  */
 export const getPaidItemBalanceDeltas = (oldItem: BalanceImpactItem | null | undefined, newItem: BalanceImpactItem | null | undefined): BalanceDeltas => {
   const deltas: BalanceDeltas = {};
-  if (oldItem) addDelta(deltas, oldItem.accountId, -paidItemImpact(oldItem));
-  if (newItem) addDelta(deltas, newItem.accountId, paidItemImpact(newItem));
+  if (oldItem) addDelta(deltas, oldItem.accountId, -getPaidItemImpact(oldItem));
+  if (newItem) addDelta(deltas, newItem.accountId, getPaidItemImpact(newItem));
   return withoutZeroDeltas(deltas);
 };
 
@@ -62,14 +54,8 @@ export const getTransferBalanceDeltas = (
   newTransfer: BalanceImpactTransfer | null | undefined
 ): BalanceDeltas => {
   const deltas: BalanceDeltas = {};
-  if (oldTransfer) {
-    addDelta(deltas, oldTransfer.sourceAccountId, oldTransfer.amount);
-    addDelta(deltas, oldTransfer.destinationAccountId, -oldTransfer.amount);
-  }
-  if (newTransfer) {
-    addDelta(deltas, newTransfer.sourceAccountId, -newTransfer.amount);
-    addDelta(deltas, newTransfer.destinationAccountId, newTransfer.amount);
-  }
+  if (oldTransfer) getTransferImpacts(oldTransfer).forEach(({ accountId, delta }) => addDelta(deltas, accountId, -delta));
+  if (newTransfer) getTransferImpacts(newTransfer).forEach(({ accountId, delta }) => addDelta(deltas, accountId, delta));
   return withoutZeroDeltas(deltas);
 };
 

@@ -7,6 +7,28 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.5] - 2026-12-23
+
+Fin des points importants de l'audit du 2026-12-23 : I12, V2 et V3.
+
+**Base de données** : deux migrations, `20261223100000_category_rename_propagation.sql` et `20261223110000_balance_rules_pending_interest.sql`, à appliquer avant le déploiement. Elles ne modifient aucun solde.
+
+### 🐛 Corrections
+
+- **Renommer une catégorie ou une sous-catégorie** : le nouveau nom est reporté sur les opérations passées et les règles. Avant, elles gardaient l'ancien nom et sortaient des filtres et des analyses.
+- **Intérêts et ajustements d'épargne** : le montant est ajouté au compte d'épargne sans débiter le compte commun. Ces mouvements ne comptent plus dans les versements vers l'épargne.
+- **Opérations en attente** : elles ne changent plus le solde réel du compte tant qu'elles ne sont pas passées à « réel ». Elles étaient comptées deux fois dans le solde prévisionnel.
+- **Modification d'un solde** : les mentions « Solde réel » et « Solde prévisionnel » étaient inversées pendant la saisie.
+- **Modification d'un virement** : un libellé contenant « intérêt » ou « ajustement » ne le transforme plus en intérêts.
+
+### 🔒 Sécurité
+
+- **Catégories** : donner à une catégorie le nom d'une autre du même type est refusé, car leurs historiques seraient mélangés. « Virement Interne » et la sous-catégorie « Intérêts » ne peuvent pas être renommées : les calculs de budget s'appuient sur ces noms.
+
+### 🔧 Technique
+
+- `services/balanceImpact.ts` : une seule définition, côté client, de l'effet d'une opération ou d'un virement sur un solde.
+
 ## [2.27.4] - 2026-12-23
 
 Suite de l'audit du 2026-12-23 : I5 à I11, I13, I14 et M1. Aucune migration à appliquer.
