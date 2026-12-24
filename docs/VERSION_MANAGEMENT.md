@@ -41,7 +41,7 @@ const version = packageJson.version; // "2.15.0"
 #### Parser du CHANGELOG
 
 - **Fichier** : `services/changelogParser.ts`
-- **Fonctionnement** : importe `CHANGELOG.md` au moment du build (`import changelogRaw from "../CHANGELOG.md?raw"`) et en extrait les notes de la version la plus récente (`getLatestVersionNotes`)
+- **Fonctionnement** : importe `CHANGELOG.md` au moment du build (`import changelogRaw from "../CHANGELOG.md?raw"`, réduit à la version la plus récente par le plugin `latestChangelogOnly` de `vite.config.ts`) et en extrait les notes de la version la plus récente (`getLatestVersionNotes`)
 
 #### Composant Dédié
 

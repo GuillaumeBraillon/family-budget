@@ -7,6 +7,14 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.10] - 2026-12-24
+
+Suite de l'audit du 2026-12-23 : M7. Aucune migration à appliquer.
+
+### ⚡ Performance
+
+- **Écran Réglages plus léger** : l'application n'embarque plus que les notes de la dernière version, au lieu du journal complet. Son poids n'augmente plus à chaque version.
+
 ## [2.27.9] - 2026-12-24
 
 Suite de l'audit du 2026-12-23 : M5 et M10. Aucune migration à appliquer.

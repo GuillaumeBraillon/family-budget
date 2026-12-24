@@ -18,7 +18,7 @@
  * ```
  *
  * **Logique de parsing** :
- * 1. Lire CHANGELOG.md depuis /CHANGELOG.md
+ * 1. Lire CHANGELOG.md, réduit à sa version la plus récente au build (`latestChangelogOnly`, vite.config.ts)
  * 2. Trouver la première occurrence de `## [version]`
  * 3. Extraire jusqu'à la prochaine version ou fin de section notable
  * 4. Nettoyer et formater pour affichage modal
@@ -46,7 +46,7 @@ import changelogRaw from "../CHANGELOG.md?raw";
  * - Retirer les sections "Formules de Calcul" (trop verbeux pour modal)
  * - Garder les sections user-facing : titres ####, listes -, exemples d'usage
  *
- * @param {string} version - Version à extraire (format "X.Y.Z")
+ * @param {string} version - Version à extraire (format "X.Y.Z") ; seule la plus récente est livrée
  * @returns {string} Notes formatées pour la modale
  *
  * @example

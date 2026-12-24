@@ -1,7 +1,25 @@
+import { readFileSync } from "fs";
 import path from "path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+
+/**
+ * `CHANGELOG.md?raw` ne contient que la section de la version la plus récente, la seule affichée par
+ * l'application (services/changelogParser.ts). Le journal complet dépasse 250 kB et grossit à chaque
+ * version (audit du 2026-12-23, M7).
+ */
+const latestChangelogOnly = (): Plugin => ({
+  name: "latest-changelog-only",
+  enforce: "pre",
+  load(id) {
+    if (!id.endsWith("/CHANGELOG.md?raw")) return null;
+    const file = id.slice(0, -"?raw".length);
+    this.addWatchFile(file);
+    const [, latest = ""] = readFileSync(file, "utf-8").split(/^(?=## \[\d)/m);
+    return { code: `export default ${JSON.stringify(latest)};`, moduleType: "js" };
+  },
+});
 
 export default defineConfig({
   server: {
@@ -10,7 +28,7 @@ export default defineConfig({
     // Pour tester sur mobile : `npm run dev:lan` (équivaut à --host).
     host: "localhost",
   },
-  plugins: [react(), tailwindcss()],
+  plugins: [latestChangelogOnly(), react(), tailwindcss()],
   build: {
     rolldownOptions: {
       output: {
