@@ -65,6 +65,7 @@ export type Database = {
           period_type: Database["public"]["Enums"]["period_type"]
           period_value: number | null
           personal_budget_amount: number
+          transfers_sorting: string[]
         }
         ComputedFields: never
         Insert: {
@@ -78,6 +79,7 @@ export type Database = {
           period_type: Database["public"]["Enums"]["period_type"]
           period_value?: number | null
           personal_budget_amount?: number
+          transfers_sorting?: string[]
         }
         Update: {
           accounts_sorting?: string[]
@@ -90,6 +92,7 @@ export type Database = {
           period_type?: Database["public"]["Enums"]["period_type"]
           period_value?: number | null
           personal_budget_amount?: number
+          transfers_sorting?: string[]
         }
         Relationships: []
       }
