@@ -32,9 +32,9 @@ export interface BeneficiaryData {
   beneficiaryId: string;
   beneficiaryName: string;
   income: {
-    salaries: number; // Salaires récurrents
+    salaries: number; // Salaires récurrents et variables
     recurring: number; // Revenus récurrents hors salaires
-    variable: number; // Revenus variables
+    variable: number; // Revenus variables hors salaires
     total: number; // Total tous revenus
   };
   expenses: {
@@ -80,19 +80,21 @@ interface UseBeneficiaryDataProps {
  * @param {("EXPENSE" | "INCOME")} flux - Type de flux
  * @param {("RECURRING" | "VARIABLE" | "ALL")} source - Source des opérations
  * @param {("ALL" | "ONLY" | "EXCLUDE")} nature - Filtre Extra/Standard
+ * @param {("ALL" | "ONLY" | "EXCLUDE")} salary - Filtre des salaires : ils ont leur propre ligne et comptent dans le total
  * @returns {OperationFilters} Filtres complets
  */
 export const getBeneficiaryAnalysisFilters = (
   beneficiaryId: string,
   flux: "EXPENSE" | "INCOME",
   source: "RECURRING" | "VARIABLE" | "ALL",
-  nature: "ALL" | "ONLY" | "EXCLUDE" = "ALL"
+  nature: "ALL" | "ONLY" | "EXCLUDE" = "ALL",
+  salary: "ALL" | "ONLY" | "EXCLUDE" = "EXCLUDE"
 ): OperationFilters => ({
   flux,
   source,
   status: "REAL", // Uniquement opérations pointées
   nature,
-  salary: flux === "INCOME" && source === "RECURRING" ? "ALL" : "EXCLUDE",
+  salary,
   accountIds: [],
   isAccountFilterActive: false,
   beneficiaryIds: [beneficiaryId],
@@ -162,14 +164,20 @@ export const useBeneficiaryData = ({
         };
       });
 
-      // ÉTAPE 1 : REVENUS RÉCURRENTS (AVEC SALAIRES)
+      // ÉTAPE 1 : REVENUS RÉCURRENTS (SALAIRES ET REMBOURSEMENTS COMPRIS)
       const recurringPayments = (recurringByMonth.get(monthKey) ?? []).filter(({ accountId }) => checkingAccountIds.includes(accountId));
       recurringPayments
         .filter(({ type }) => type === "INCOME")
-        .forEach(({ paid, isSalary }) => {
+        .forEach(({ paid, category, isSalary }) => {
           resolveBeneficiaryAmounts(paid).forEach((ba) => {
             const b = beneficiariesMap[ba.beneficiaryId];
             if (!b) return;
+            // Remboursement récurrent : réduit les dépenses, comme dans useDashboardData
+            if (isRefund(category)) {
+              b.expenses.recurring -= ba.amount;
+              b.expenses.total -= ba.amount;
+              return;
+            }
             if (isSalary) b.income.salaries += ba.amount;
             else b.income.recurring += ba.amount;
             b.income.total += ba.amount;
@@ -206,7 +214,8 @@ export const useBeneficiaryData = ({
             resolveBeneficiaryAmounts(vt).forEach((ba) => {
               const b = beneficiariesMap[ba.beneficiaryId];
               if (!b) return;
-              b.income.variable += ba.amount;
+              if (vt.isSalary) b.income.salaries += ba.amount;
+              else b.income.variable += ba.amount;
               b.income.total += ba.amount;
             });
           }

@@ -111,7 +111,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
         escapeCsv("Dépenses récurrentes"),
         ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
-          return period && period.expenses.recurring > 0.01 ? formatNumberFr(period.expenses.recurring) : escapeCsv("-");
+          return period && Math.abs(period.expenses.recurring) > 0.01 ? formatNumberFr(period.expenses.recurring) : escapeCsv("-");
         }),
         formatNumberFr(totExpRec),
       ]);
@@ -122,7 +122,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
         escapeCsv("Dépenses variables (Standard)"),
         ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
-          return period && period.expenses.variableStandard > 0.01 ? formatNumberFr(period.expenses.variableStandard) : escapeCsv("-");
+          return period && Math.abs(period.expenses.variableStandard) > 0.01 ? formatNumberFr(period.expenses.variableStandard) : escapeCsv("-");
         }),
         formatNumberFr(totExpVarStandard),
       ]);
@@ -133,7 +133,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
         escapeCsv("Dépenses variables (Extra)"),
         ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
-          return period && period.expenses.variableExtra > 0.01 ? formatNumberFr(period.expenses.variableExtra) : escapeCsv("-");
+          return period && Math.abs(period.expenses.variableExtra) > 0.01 ? formatNumberFr(period.expenses.variableExtra) : escapeCsv("-");
         }),
         formatNumberFr(totExpVarExtra),
       ]);
@@ -144,7 +144,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
         escapeCsv("TOTAL Dépenses variables"),
         ...periodsHeader.map((_p, idx) => {
           const period = month.periods[idx];
-          return period && period.expenses.variable > 0.01 ? formatNumberFr(period.expenses.variable) : escapeCsv("-");
+          return period && Math.abs(period.expenses.variable) > 0.01 ? formatNumberFr(period.expenses.variable) : escapeCsv("-");
         }),
         formatNumberFr(totExpVar),
       ]);
@@ -259,7 +259,7 @@ export const AnnualIncomeAnalysis: React.FC<AnnualIncomeAnalysisProps> = ({ data
                       {totSalaries > 0 ? (
                         <ClickableAmount
                           date={month.dateObj}
-                          filters={{ flux: "INCOME", source: "RECURRING", salary: "ONLY" }}
+                          filters={{ flux: "INCOME", source: "ALL", salary: "ONLY" }}
                           onNavigate={onNavigateToPlanner}
                           className="hover:underline text-blue-700"
                           as="button"

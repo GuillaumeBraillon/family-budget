@@ -49,7 +49,7 @@ npx vitest run -t "nom du test"               # by test name
 npm run test:coverage                         # all tests once + v8 coverage (what CI runs); report in coverage/ (gitignored)
 ```
 
-`vitest.config.ts` sets per-file coverage thresholds on `services/financeUtils.ts`, `hooks/budget/useBudgetBalances.ts`, `services/apiMappers.ts` and `services/avatarUtils.ts`: lowering coverage there fails CI.
+`vitest.config.ts` sets per-file coverage thresholds on the critical calculation modules (`services/financeUtils.ts`, `hooks/budget/useBudgetBalances.ts`, `services/apiMappers.ts`, `hooks/transfers/useTransfersData.ts`, `hooks/dashboard/useDashboardData.ts`, `hooks/dashboard/useBeneficiaryData.ts`…; full list in the file): lowering coverage there fails CI.
 
 CI (`.github/workflows/ci.yml`, Node 22, npm cache) runs `npm ci`, then `format:check`, `tsc`, `lint`, `npm run test:coverage` and `npm run build`. Run the same five checks before you consider a change done: `npm run format:check && npm run tsc && npm run lint && npm run test:coverage && npm run build`. Tests live only in `tests/**/*.test.ts(x)` (jsdom, globals, `@testing-library/react`). `vitest.config.ts` merges the Vite config (`mergeConfig`), so the `@/` alias works in tests (`tests/viteAlias.test.ts`).
 

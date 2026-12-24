@@ -2,14 +2,14 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8, M5 et M10 en 2.27.9, M7 en 2.27.10, M13 et M16 en 2.27.11, M14 et M15 en 2.27.12 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8, M5 et M10 en 2.27.9, M7 en 2.27.10, M13 et M16 en 2.27.11, M14 et M15 en 2.27.12, M12 en 2.27.13 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
 ## 1. Résumé
 
 L'application est aboutie, bien protégée et bien outillée : accès contrôlés par la base, soldes tenus par des triggers, CI bloquante, aucune vulnérabilité connue dans les dépendances.
-Il ne reste aucun constat important, seulement des points mineurs.
+Il ne reste qu'un point mineur, en attente d'une dépendance (M17).
 **Prête pour la production : oui.** Les erreurs de calcul et les pertes de saisie trouvées par l'audit sont corrigées.
 
 Vérifications lancées pendant l'audit, avant les corrections (Node 22.23.2) :
@@ -72,12 +72,6 @@ Aucun : I1 à I14 sont corrigés.
 
 ### Mineur
 
-#### M12. Parties critiques peu testées
-
-- **Emplacement** : `hooks/transfers/useTransfersData.ts` (filtres et statistiques), `hooks/dashboard/useDashboardData.ts` et `hooks/dashboard/useBeneficiaryData.ts` (transactions variables), `components/`.
-- **Problème et conséquence** : les corrections I1 à I14 ont leurs tests, mais le reste de ces calculs et la plupart des composants n'en ont pas.
-- **Correction** : un test avec chaque prochaine modification, sans campagne séparée. **Effort** : M
-
 #### M17. TypeScript 7 en attente
 
 - **Origine** : audit du 2026-12-08, P3-17. **Emplacement** : `package.json`.
@@ -90,7 +84,7 @@ Rien : V1 à V7 sont tranchés (V4 à V7 : voir les repères, section 7).
 
 ## 6. Plan d'action
 
-Rien d'urgent : les points restants se traitent à l'occasion d'une prochaine évolution.
+Rien d'urgent : M17 attend une version compatible de `typescript-eslint`.
 
 ## 7. Décisions à conserver
 
@@ -103,6 +97,7 @@ Reprises de l'audit du 2026-12-08, sauf mention contraire.
 
 **En veille**
 
+- **Tests des composants** (reste de M12) : les calculs de Comptes et des analyses annuelles sont testés, mais la plupart des composants n'ont pas de test. En ajouter un à chaque modification, sans campagne séparée.
 - **Gros fichiers** (reste de M13) : `BalancesTable.tsx`, `services/apiCrud.ts` et `useDashboardData.ts` ne sont à découper qu'à l'occasion d'une modification.
 - **P1-9, P2-2, P2-3** (rechargement ciblé, historique par dates, mémoïsation) : inutiles au volume actuel, 113 opérations pointées. À rouvrir si l'application devient lente, en commençant par P1-9. Le rechargement complet garantit un écran conforme à la base.
 - **P1-6** (archiver un compte ou une personne) : à rouvrir si un compte est clôturé, avec une colonne `is_archived` comme pour `projects`. La suppression reste bloquée dès qu'il y a un historique.

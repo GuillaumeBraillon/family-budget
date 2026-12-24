@@ -187,10 +187,9 @@ export const useTransfersData = ({
    * 3. Filtre type de compte (Courant/Épargne)
    * 4. Filtre compte spécifique
    * 5. Filtre recherche textuelle
-   * 6. Filtre motif sélectionné
-   * 7. Unification des flux en CombinedOperation[]
-   * 8. Préparation des items (tri appliqué dans un hook dédié)
-   * 9. Extraction des motifs uniques
+   * 6. Extraction des motifs uniques
+   * 7. Filtre motif sélectionné
+   * 8. Unification des flux en CombinedOperation[] (tri appliqué dans un hook dédié)
    *
    * @returns {Object} Données calculées
    * - unsortedItems : Items filtrés
@@ -199,7 +198,6 @@ export const useTransfersData = ({
   const { unsortedItems, motifs } = useMemo(() => {
     const currentMonth = currentDate.getMonth();
     const currentYear = currentDate.getFullYear();
-    const foundMotifs = new Set<string>();
     const selectedPeriod = periodBudgets.find((period) => period.weekNumber === activeWeek);
 
     const isInSelectedScope = (dateString: string): boolean => {
@@ -260,13 +258,19 @@ export const useTransfersData = ({
       filteredDirectOps = filteredDirectOps.filter((tx) => tx.label.toLowerCase().includes(q) || tx.amount.toString().includes(q));
     }
 
-    // 6. Filtre par motif sélectionné
+    // 6. Motifs proposés : ceux des mouvements affichés, relevés avant le filtre par motif pour pouvoir
+    // en changer. Le motif choisi reste dans la liste même sans mouvement, sinon on ne pourrait plus l'enlever.
+    const foundMotifs = new Set<string>(selectedMotif ? [selectedMotif] : []);
+    const listedItems = interestFilter === "ONLY" ? filteredDirectOps : [...filteredTransfers, ...filteredDirectOps];
+    listedItems.forEach((item) => foundMotifs.add(item.label));
+
+    // 7. Filtre par motif sélectionné
     if (selectedMotif) {
       filteredTransfers = filteredTransfers.filter((t) => t.label === selectedMotif);
       filteredDirectOps = filteredDirectOps.filter((tx) => tx.label === selectedMotif);
     }
 
-    // 7. Unification des flux en CombinedOperation[]
+    // 8. Unification des flux en CombinedOperation[]
     const combinedOps: CombinedOperation[] = [
       ...filteredTransfers.map(
         (t): CombinedOperation => ({
@@ -296,13 +300,8 @@ export const useTransfersData = ({
       ),
     ];
 
-    // 7b. Si interestFilter === "ONLY", ne garder que les opérations directes
+    // 9. Si interestFilter === "ONLY", ne garder que les opérations directes
     const finalOps = interestFilter === "ONLY" ? combinedOps.filter((op) => op.source === "DIRECT") : combinedOps;
-
-    // 9. Extraction des motifs uniques
-    [...filteredTransfers, ...filteredDirectOps].forEach((item) => {
-      foundMotifs.add(item.label);
-    });
 
     return {
       unsortedItems: finalOps,

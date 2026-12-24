@@ -7,6 +7,27 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.13] - 2026-12-24
+
+Suite de l'audit du 2026-12-23 : M12. Aucune migration à appliquer.
+
+### 🐛 Corrections
+
+- **Analyse par bénéficiaire** :
+  - un salaire saisi comme opération variable compte dans « Salaires », et non plus dans « Rev. Variables » ;
+  - un remboursement récurrent réduit les dépenses, comme dans les autres tableaux, au lieu d'augmenter les revenus ;
+  - un montant négatif (remboursements supérieurs aux dépenses) s'affiche au lieu d'un tiret.
+- **Analyses annuelles** :
+  - les intérêts saisis comme opération variable sur un compte courant ne comptent plus dans les revenus, comme les échéances récurrentes ;
+  - un clic sur un salaire ou un total de revenus ouvre les opérations qui composent ce montant ;
+  - l'export CSV garde les dépenses négatives ;
+  - dans l'analyse par période, un remboursement marqué « Extra » est déduit des dépenses Extra, et non plus des dépenses Standard. Les totaux ne changent pas.
+- **Filtre par motif (Comptes)** : la liste garde tous les motifs après un choix. Elle disparaissait quand le mois affiché n'avait aucun mouvement avec ce motif, et le filtre ne pouvait plus être enlevé. Elle ne propose plus les motifs des virements masqués.
+
+### 🔧 Technique
+
+- Tests des filtres et statistiques des virements, des transactions variables dans les analyses annuelles et du tableau par bénéficiaire, avec un seuil de couverture sur ces trois calculs.
+
 ## [2.27.12] - 2026-12-24
 
 Suite de l'audit du 2026-12-23 : M14 et M15.

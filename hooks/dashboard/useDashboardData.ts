@@ -42,7 +42,7 @@ import {
   AccountType,
   OperationFilters,
 } from "../../types";
-import { getExtraAmount, getStandardAmount } from "../../services/financeUtils";
+import { getExtraAmount, getStandardAmount, isBudgetExcluded } from "../../services/financeUtils";
 import { parseLocalDate } from "../../services/dateUtils";
 import { getMonthPeriods } from "../../services/monthPeriods";
 import { groupRecurringPaymentsByMonth } from "../../services/recurringInstances";
@@ -352,7 +352,7 @@ export const useDashboardData = ({
    *
    * **Exclusions :**
    * - Opérations en attente (isWaiting = true)
-   * - Virements internes
+   * - Virements internes et intérêts (`isBudgetExcluded`)
    *
    * **Remboursements :**
    * Traités comme réduction de dépenses (expenseTotal -= amount)
@@ -388,7 +388,7 @@ export const useDashboardData = ({
       variableTransactions.forEach((tx) => {
         if (!checkingAccountIds.includes(tx.accountId)) return;
         if (tx.isWaiting) return;
-        if (tx.category === "Virement Interne") return;
+        if (isBudgetExcluded(tx)) return;
 
         const [y = 0, m = 0] = tx.date.split("-").map(Number);
         if (y === selectedYear && m - 1 === month) {
@@ -446,7 +446,7 @@ export const useDashboardData = ({
    * **Exclusions :**
    * - Salaires (isSalary = true)
    * - Opérations en attente (isWaiting = true)
-   * - Virements internes
+   * - Virements internes et intérêts (`isBudgetExcluded`)
    *
    * **Remboursements :**
    * Traités comme montants négatifs dans les buckets de dépenses
@@ -533,11 +533,11 @@ export const useDashboardData = ({
 
         if (type === "EXPENSE") {
           addToPeriod(day, paid.amount, "expense_recurring");
-        } else if (isSalary) {
-          addToPeriod(day, paid.amount, "income_salary");
         } else if (isRefundCategory(category)) {
           // Remboursement récurrent -> Réduit les dépenses récurrentes
           addToPeriod(day, -paid.amount, "expense_recurring");
+        } else if (isSalary) {
+          addToPeriod(day, paid.amount, "income_salary");
         } else {
           addToPeriod(day, paid.amount, "income_recurring");
         }
@@ -552,13 +552,12 @@ export const useDashboardData = ({
 
         if (y === selectedYear && m - 1 === month) {
           if (tx.isWaiting) return; // Exclusion stricte du prévisionnel
-          if (tx.category === "Virement Interne") return;
+          if (isBudgetExcluded(tx)) return;
 
           if (tx.type === "INCOME") {
             if (isRefundCategory(tx.category)) {
-              // Remboursement variable -> Réduit les dépenses variables
-              // Note: Les remboursements ne sont pas concernés par Extra/Standard
-              addToPeriod(d, -tx.amount, "expense_variable", false);
+              // Remboursement variable -> Réduit les dépenses variables, Extra s'il est marqué hors budget
+              addToPeriod(d, -tx.amount, "expense_variable", getExtraAmount(tx) > 0);
             } else if (tx.isSalary) {
               // Salaire variable -> Agrégé dans les salaires (comme les salaires récurrents)
               addToPeriod(d, tx.amount, "income_salary");

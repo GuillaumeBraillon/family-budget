@@ -53,6 +53,7 @@ interface AnnualBeneficiaryAnalysisProps {
  * @param {Function} onNavigate - Callback de navigation
  * @param {string} [className] - Classes CSS supplémentaires
  * @param {("ALL" | "ONLY" | "EXCLUDE")} [extraFilter] - Filtre Extra/Standard
+ * @param {("ALL" | "ONLY" | "EXCLUDE")} [salaryFilter] - Filtre des salaires
  * @returns {JSX.Element} Cellule formatée
  */
 const renderCell = (
@@ -63,13 +64,14 @@ const renderCell = (
   source: "RECURRING" | "VARIABLE" | "ALL",
   onNavigate: (date: Date, filters?: Partial<OperationFilters>) => void,
   className = "text-slate-700",
-  extraFilter: "ALL" | "ONLY" | "EXCLUDE" = "ALL"
+  extraFilter: "ALL" | "ONLY" | "EXCLUDE" = "ALL",
+  salaryFilter: "ALL" | "ONLY" | "EXCLUDE" = "EXCLUDE"
 ) => {
-  if (!amount || amount < 0.01) {
+  if (!amount || Math.abs(amount) < 0.01) {
     return <span className="text-slate-200 font-light">-</span>;
   }
 
-  const filters = getBeneficiaryAnalysisFilters(beneficiaryId, flux, source, extraFilter);
+  const filters = getBeneficiaryAnalysisFilters(beneficiaryId, flux, source, extraFilter, salaryFilter);
 
   return (
     <ClickableAmount date={date} filters={filters} onNavigate={onNavigate} className={`hover:underline ${className}`} as="button">
@@ -160,7 +162,7 @@ export const AnnualBeneficiaryAnalysis: React.FC<AnnualBeneficiaryAnalysisProps>
       rows.push([
         escapeCsv(""),
         escapeCsv("Dépenses récurrentes"),
-        ...benefs.map((b) => (b.expenses.recurring > 0.01 ? formatNumberFr(b.expenses.recurring) : escapeCsv("-"))),
+        ...benefs.map((b) => (Math.abs(b.expenses.recurring) > 0.01 ? formatNumberFr(b.expenses.recurring) : escapeCsv("-"))),
         formatNumberFr(benefs.reduce((sum, b) => sum + b.expenses.recurring, 0)),
       ]);
 
@@ -168,7 +170,7 @@ export const AnnualBeneficiaryAnalysis: React.FC<AnnualBeneficiaryAnalysisProps>
       rows.push([
         escapeCsv(""),
         escapeCsv("Dépenses variables (Standard)"),
-        ...benefs.map((b) => (b.expenses.variableStandard > 0.01 ? formatNumberFr(b.expenses.variableStandard) : escapeCsv("-"))),
+        ...benefs.map((b) => (Math.abs(b.expenses.variableStandard) > 0.01 ? formatNumberFr(b.expenses.variableStandard) : escapeCsv("-"))),
         formatNumberFr(benefs.reduce((sum, b) => sum + b.expenses.variableStandard, 0)),
       ]);
 
@@ -176,7 +178,7 @@ export const AnnualBeneficiaryAnalysis: React.FC<AnnualBeneficiaryAnalysisProps>
       rows.push([
         escapeCsv(""),
         escapeCsv("Dépenses variables (Extra)"),
-        ...benefs.map((b) => (b.expenses.variableExtra > 0.01 ? formatNumberFr(b.expenses.variableExtra) : escapeCsv("-"))),
+        ...benefs.map((b) => (Math.abs(b.expenses.variableExtra) > 0.01 ? formatNumberFr(b.expenses.variableExtra) : escapeCsv("-"))),
         formatNumberFr(benefs.reduce((sum, b) => sum + b.expenses.variableExtra, 0)),
       ]);
 
@@ -184,7 +186,7 @@ export const AnnualBeneficiaryAnalysis: React.FC<AnnualBeneficiaryAnalysisProps>
       rows.push([
         escapeCsv(""),
         escapeCsv("TOTAL Dépenses variables"),
-        ...benefs.map((b) => (b.expenses.variable > 0.01 ? formatNumberFr(b.expenses.variable) : escapeCsv("-"))),
+        ...benefs.map((b) => (Math.abs(b.expenses.variable) > 0.01 ? formatNumberFr(b.expenses.variable) : escapeCsv("-"))),
         formatNumberFr(benefs.reduce((sum, b) => sum + b.expenses.variable, 0)),
       ]);
 
@@ -267,7 +269,7 @@ export const AnnualBeneficiaryAnalysis: React.FC<AnnualBeneficiaryAnalysisProps>
                     </td>
                     {benefs.map((b) => (
                       <td key={b.beneficiaryId} className="px-3 py-1.5 text-right text-slate-700">
-                        {renderCell(b.income.salaries, month.dateObj, b.beneficiaryId, "INCOME", "RECURRING", onNavigateToPlanner, "text-blue-700")}
+                        {renderCell(b.income.salaries, month.dateObj, b.beneficiaryId, "INCOME", "ALL", onNavigateToPlanner, "text-blue-700", "ALL", "ONLY")}
                       </td>
                     ))}
                     <td className="px-4 py-1.5 text-right bg-blue-50/30 text-blue-700 font-bold border-l border-slate-100">
@@ -318,7 +320,7 @@ export const AnnualBeneficiaryAnalysis: React.FC<AnnualBeneficiaryAnalysisProps>
                     </td>
                     {benefs.map((b) => (
                       <td key={b.beneficiaryId} className="px-3 py-2 text-right font-bold text-emerald-700">
-                        {renderCell(b.income.total, month.dateObj, b.beneficiaryId, "INCOME", "ALL", onNavigateToPlanner)}
+                        {renderCell(b.income.total, month.dateObj, b.beneficiaryId, "INCOME", "ALL", onNavigateToPlanner, "text-emerald-700", "ALL", "ALL")}
                       </td>
                     ))}
                     <td className="px-4 py-2 text-right bg-emerald-100/30 font-black text-emerald-700 border-l border-slate-200">
