@@ -11,4 +11,5 @@ export const createDefaultAppSettings = (): AppSettings => ({
   period_value: 7,
   operations_sorting: [],
   accounts_sorting: [],
+  transfers_sorting: [],
 });

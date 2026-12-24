@@ -398,7 +398,7 @@ Le script crée :
 - ✅ 14 tables : `people`, `accounts`, `categories`, `sub_categories`, `authorized_users`, `app_settings`, `saved_labels`, `expense_configs`, `income_configs`, `paid_items`, `paid_item_beneficiaries`, `transfers`, `projects`, `operation_reviews`
 - ✅ Les index de performance
 - ✅ Les politiques Row Level Security (lecture : utilisateurs approuvés, écriture : administrateurs)
-- ✅ Contraintes, colonnes de tri manuel (`operations_sorting` / `accounts_sorting`) et fonction RPC transactionnelle des opérations (`upsert_paid_item_atomic`)
+- ✅ Contraintes, colonnes de tri manuel (`operations_sorting` / `accounts_sorting` / `transfers_sorting`) et fonction RPC transactionnelle des opérations (`upsert_paid_item_atomic`)
 
 Les évolutions de schéma sont versionnées dans [supabase/migrations/](./supabase/migrations/) (migrations horodatées) et reportées dans `database_complete.sql`. Depuis 2.27.1, ce dossier commence par une migration de référence, [20261221120000_baseline.sql](./supabase/migrations/20261221120000_baseline.sql) : le schéma de production complet, qui permet de reconstruire la base avec les seules migrations (`supabase db reset` en local). Les migrations antérieures, citées ci-dessous, sont archivées dans [supabase/archive/migrations/](./supabase/archive/migrations/).
 

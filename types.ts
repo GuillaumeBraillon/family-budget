@@ -149,7 +149,8 @@ export interface AppSettings {
   savings_labels?: string[];
   variable_labels?: string[];
   operations_sorting?: string[];
-  accounts_sorting?: string[];
+  accounts_sorting?: string[]; // Réglages > Comptes
+  transfers_sorting?: string[]; // Vue Comptes (virements)
 }
 
 export interface ExpenseConfig {

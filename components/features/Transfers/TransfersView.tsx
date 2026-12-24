@@ -30,11 +30,11 @@
  */
 import React, { useState } from "react";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, arrayMove } from "@dnd-kit/sortable";
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { usePlanner } from "../../../hooks/usePlanner";
 import { usePeriodNav } from "../../../contexts/PeriodNavigationContext";
 import { useError } from "../../../contexts/ErrorContext";
-import { useTransfersFilters, useTransfersData, useTransfersSorting, isTransfer } from "../../../hooks/transfers";
+import { useTransfersFilters, useTransfersData, useTransfersSorting, moveInTransfersOrder, isTransfer } from "../../../hooks/transfers";
 import { Account, Person, Transfer, AppSettings, SavedLabel, VariableTransaction, CategoryDef, AccountType, PaidItemDetails } from "../../../types";
 import { ArrowRight, TrendingUp } from "lucide-react";
 
@@ -65,7 +65,7 @@ interface TransfersViewProps {
   onUpsertTransfer: (t: Transfer) => Promise<ActionResult>;
   onUpsertTransaction: (t: VariableTransaction) => Promise<ActionResult>;
   onDeleteTransfer: (id: string) => Promise<ActionResult>;
-  onUpdateAccountsSorting: (newSorting: string[]) => void;
+  onUpdateTransfersSorting: (newSorting: string[]) => void;
 }
 
 interface SortableTransferRowProps {
@@ -149,7 +149,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
   onUpsertTransfer,
   onUpsertTransaction: _onUpsertTransaction,
   onDeleteTransfer,
-  onUpdateAccountsSorting,
+  onUpdateTransfersSorting,
 }) => {
   const { showError } = useError();
   // --- HOOKS SPÉCIALISÉS (LOGIQUE DÉLÉGUÉE) ---
@@ -165,7 +165,7 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
 
   // Filtres avec persistance localStorage (187L extraites → useTransfersFilters)
   const filters = useTransfersFilters();
-  const { sortKey, sortOrder, setSorting, sortItems, isManualSort, canToggleOrder, sortOptions } = useTransfersSorting(settings.accounts_sorting || []);
+  const { sortKey, sortOrder, setSorting, sortItems, isManualSort, canToggleOrder, sortOptions } = useTransfersSorting(settings.transfers_sorting || []);
 
   // Calculs et transformations de données (454L extraites → useTransfersData)
   const { unsortedItems, motifs, balanceAfterById, stats } = useTransfersData({
@@ -221,20 +221,14 @@ export const TransfersView: React.FC<TransfersViewProps> = ({
     const { active, over } = event;
     if (!over || active.id === over.id) return;
 
-    const currentOrder = [...(settings.accounts_sorting || [])];
-    const visibleIds = currentItems.map((entry) => entry.id);
-
-    visibleIds.forEach((id) => {
-      if (!currentOrder.includes(id)) {
-        currentOrder.push(id);
-      }
-    });
-
-    const oldIndex = currentOrder.indexOf(active.id as string);
-    const newIndex = currentOrder.indexOf(over.id as string);
-
-    if (oldIndex === -1 || newIndex === -1) return;
-    onUpdateAccountsSorting(arrayMove(currentOrder, oldIndex, newIndex));
+    const newOrder = moveInTransfersOrder(
+      settings.transfers_sorting || [],
+      currentItems.map((entry) => entry.id),
+      new Set([...transfers, ...variableTransactions].map((entry) => entry.id)),
+      String(active.id),
+      String(over.id)
+    );
+    if (newOrder) onUpdateTransfersSorting(newOrder);
   };
 
   // --- RENDER ---

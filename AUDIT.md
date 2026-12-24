@@ -2,7 +2,7 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8, M5 et M10 en 2.27.9, M7 en 2.27.10, M13 et M16 en 2.27.11 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8, M5 et M10 en 2.27.9, M7 en 2.27.10, M13 et M16 en 2.27.11, M14 et M15 en 2.27.12 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
@@ -78,18 +78,6 @@ Aucun : I1 à I14 sont corrigés.
 - **Problème et conséquence** : les corrections I1 à I14 ont leurs tests, mais le reste de ces calculs et la plupart des composants n'en ont pas.
 - **Correction** : un test avec chaque prochaine modification, sans campagne séparée. **Effort** : M
 
-#### M14. Droits SQL plus larges que nécessaire
-
-- **Emplacement** : `supabase/migrations/20261221120000_baseline.sql:1171-1210`, face à `startup/database_complete.sql:603`.
-- **Problème et conséquence** : `authenticated` a `TRUNCATE`, `REFERENCES` et `TRIGGER`, que la RLS ne couvre pas. L'API ne permet pas de s'en servir : c'est du durcissement.
-- **Correction** : une migration qui les retire, pour s'aligner sur le bootstrap. **Effort** : S
-
-#### M15. Ordre manuel partagé entre comptes et virements
-
-- **Emplacement** : `TransfersView.tsx:220-233`.
-- **Problème et conséquence** : les deux tris sont rangés dans `accounts_sorting`, qui mélange deux sortes d'identifiants et grossit avec chaque virement.
-- **Correction** : un réglage séparé, avec migration, à l'occasion d'un autre changement. **Effort** : S
-
 #### M17. TypeScript 7 en attente
 
 - **Origine** : audit du 2026-12-08, P3-17. **Emplacement** : `package.json`.
@@ -103,8 +91,6 @@ Rien : V1 à V7 sont tranchés (V4 à V7 : voir les repères, section 7).
 ## 6. Plan d'action
 
 Rien d'urgent : les points restants se traitent à l'occasion d'une prochaine évolution.
-
-Seuls M14 et M15 demandent une migration.
 
 ## 7. Décisions à conserver
 

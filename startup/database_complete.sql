@@ -104,10 +104,13 @@ CREATE TABLE IF NOT EXISTS public.app_settings (
   carryover_strategy text DEFAULT 'NEXT_PERIOD' NOT NULL CHECK (carryover_strategy IN ('NEXT_PERIOD', 'SPREAD_REMAINING')),
   operations_sorting text[] DEFAULT '{}' NOT NULL,
   accounts_sorting text[] DEFAULT '{}' NOT NULL,
+  transfers_sorting text[] DEFAULT '{}' NOT NULL,
   budget_mode text DEFAULT 'ENVELOPE' NOT NULL CHECK (budget_mode IN ('ENVELOPE', 'PERSONAL')),
   personal_budget_amount numeric(12,2) DEFAULT 350 NOT NULL CHECK (personal_budget_amount >= 0),
   family_variable_budget numeric(12,2) DEFAULT 0 NOT NULL CHECK (family_variable_budget >= 0)
 );
+-- Installation antérieure à 2.27.12 (migration 20261224110000_transfers_sorting.sql)
+ALTER TABLE public.app_settings ADD COLUMN IF NOT EXISTS transfers_sorting text[] DEFAULT '{}' NOT NULL;
 
 -- Table: saved_labels
 -- Libellés enregistrés pour la saisie rapide et l'auto-suggestion de catégorie
@@ -597,9 +600,11 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon;
 REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC, anon;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO authenticated, service_role;
 -- Droits de table explicites (Supabase les accorde déjà par défaut aux nouvelles tables ; les
--- écrire rend le script autonome). La RLS décide ensuite ligne par ligne, et la section 3.2
+-- écrire rend le script autonome). REVOKE d'abord : Supabase accorde aussi TRUNCATE, REFERENCES et
+-- TRIGGER, que la RLS ne couvre pas (audit M14). La RLS décide ensuite ligne par ligne, et la section 3.2
 -- retire à authenticated la modification de accounts.current_balance.
 GRANT USAGE ON SCHEMA public TO authenticated, service_role;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
 
@@ -1143,6 +1148,9 @@ $$;
 -- doit donc continuer à faire REVOKE ... FROM PUBLIC, anon puis GRANT ... TO authenticated.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM anon;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon;
+-- authenticated : seulement lire et écrire des lignes (audit M14)
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON TABLES FROM authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO authenticated;
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon;
 
 -- =====================================

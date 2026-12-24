@@ -435,6 +435,7 @@ describe("apiMappers - Conversions DB vers App", () => {
         period_value: 4,
         operations_sorting: ["exp-1", "exp-2", "inc-1"],
         accounts_sorting: ["acc-1", "acc-2"],
+        transfers_sorting: ["tr-1", "v-1"],
       };
 
       const result = mapDbSettings(dbSettings);
@@ -446,6 +447,7 @@ describe("apiMappers - Conversions DB vers App", () => {
         period_value: 4,
         operations_sorting: ["exp-1", "exp-2", "inc-1"],
         accounts_sorting: ["acc-1", "acc-2"],
+        transfers_sorting: ["tr-1", "v-1"],
       });
     });
 
@@ -459,6 +461,7 @@ describe("apiMappers - Conversions DB vers App", () => {
         period_value: 7,
         operations_sorting: [],
         accounts_sorting: [],
+        transfers_sorting: [],
       });
     });
 
@@ -489,6 +492,7 @@ describe("apiMappers - Conversions DB vers App", () => {
         period_value: "7", // Peut arriver en string
         operations_sorting: [],
         accounts_sorting: [],
+        transfers_sorting: [],
       } as any;
 
       const result = mapDbSettings(dbSettings);

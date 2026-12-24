@@ -351,7 +351,7 @@ const AuthorizedApp: React.FC<AuthorizedAppProps> = ({ session, signOut }) => {
                       onUpsertTransfer={actions.upsertTransfer}
                       onUpsertTransaction={actions.upsertVariableTransaction}
                       onDeleteTransfer={actions.deleteTransfer}
-                      onUpdateAccountsSorting={actions.updateAccountsSorting}
+                      onUpdateTransfersSorting={actions.updateTransfersSorting}
                     />
                   )}
 

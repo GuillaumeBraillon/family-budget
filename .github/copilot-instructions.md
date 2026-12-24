@@ -80,7 +80,8 @@ Priorité: fiabilité métier, typage strict, UI cohérente, zéro régression s
 ### 6) Tri manuel
 
 - Operations: tri persistant via `operations_sorting`.
-- Comptes: tri persistant via `accounts_sorting`.
+- Comptes (Réglages): tri persistant via `accounts_sorting`.
+- Virements (vue Comptes): tri persistant via `transfers_sorting`.
 - `sanitizeOperationsSorting` (`hooks/sorting/sanitizeOperationsSorting.ts`) garde ces tableaux synchronisés à la création d'éléments.
 - Les interactions DnD doivent respecter le mode de tri manuel et les permissions.
 

@@ -28,6 +28,6 @@ export type DbPaidItem = Omit<Tables<"paid_items">, "position">;
 
 /** Seules les colonnes encore utilisées par l'application sont lues. */
 export type DbSettings = Pick<
-  Tables<"app_settings">,
-  "id" | "personal_budget_amount" | "family_variable_budget" | "period_type" | "period_value" | "operations_sorting" | "accounts_sorting"
+  SchemaRow<"app_settings">,
+  "id" | "personal_budget_amount" | "family_variable_budget" | "period_type" | "period_value" | "operations_sorting" | "accounts_sorting" | "transfers_sorting"
 >;

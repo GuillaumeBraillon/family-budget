@@ -322,6 +322,12 @@ export const useBudget = (reportError: ReportError) => {
     [persistSettingsOptimistically]
   );
 
+  /** Met à jour le tri manuel de la vue Comptes (virements et opérations directes sur épargne). */
+  const updateTransfersSorting = useCallback(
+    (newSorting: string[]) => persistSettingsOptimistically({ transfers_sorting: newSorting }, "Mise à jour du tri des virements"),
+    [persistSettingsOptimistically]
+  );
+
   /** Enregistre des paramètres globaux (budgets, période…) : ne passer que ceux qui changent. */
   const updateSettings = useCallback(
     (changes: Partial<AppSettings>) => persistSettingsOptimistically(changes, "Mise à jour des paramètres"),
@@ -608,6 +614,7 @@ export const useBudget = (reportError: ReportError) => {
       moveItem,
       updateSettings,
       updateAccountsSorting,
+      updateTransfersSorting,
       upsertTransfer,
       deleteTransfer,
       upsertVariableTransaction,
@@ -623,6 +630,7 @@ export const useBudget = (reportError: ReportError) => {
       moveItem,
       updateSettings,
       updateAccountsSorting,
+      updateTransfersSorting,
       upsertTransfer,
       deleteTransfer,
       upsertVariableTransaction,

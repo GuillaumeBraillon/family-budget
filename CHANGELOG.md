@@ -7,6 +7,20 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.12] - 2026-12-24
+
+Suite de l'audit du 2026-12-23 : M14 et M15.
+
+**Base de données** : deux migrations, `20261224100000_authenticated_table_privileges.sql` et `20261224110000_transfers_sorting.sql`, à appliquer **avant** le déploiement (sans la seconde, l'application ne charge plus ses données). Elles ne modifient aucun solde ni aucune opération.
+
+### 🐛 Corrections
+
+- **Tri manuel** : l'ordre des virements a son propre réglage (`transfers_sorting`) et ne se mélange plus à celui des comptes. Les virements supprimés en sont retirés au déplacement suivant.
+
+### 🔒 Sécurité
+
+- **Droits SQL réduits** : les utilisateurs connectés n'ont plus que la lecture et l'écriture de lignes, filtrées par la RLS. Les droits de vider une table, d'y poser un trigger ou d'y faire référence sont retirés, y compris pour les futures tables.
+
 ## [2.27.11] - 2026-12-24
 
 Suite de l'audit du 2026-12-23 : M13 et M16. Aucune migration à appliquer.

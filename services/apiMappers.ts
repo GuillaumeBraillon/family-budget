@@ -221,5 +221,6 @@ export const mapDbSettings = (data: DbSettings | null): AppSettings => {
     period_value: Number(data.period_value || 7),
     operations_sorting: data.operations_sorting || [],
     accounts_sorting: data.accounts_sorting || [],
+    transfers_sorting: data.transfers_sorting || [],
   };
 };

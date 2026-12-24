@@ -127,7 +127,7 @@ App.tsx → views receive data as props, actions as props or from BudgetActionsC
 - Marking an item as paid uses the RPC `upsert_paid_item_atomic`, called in `apiCrud.ts`.
 - `paid_items` and `transfers` are read with `fetchAllRows` (offset pagination by 1000). `loadData` applies only the response of the latest call (`loadSeqRef`): an older reload that resolves last is ignored.
 - Categories are saved through the RPC `upsert_category_with_sub_categories` (one transaction per category: kept sub-categories are upserted, missing ones deleted, empty list included). Operations and rules store category **names**: since 2.27.5 the RPC also carries a rename over to `paid_items`, `expense_configs` and `income_configs`, and refuses to rename onto another category of the same type or to rename the reserved names « Virement Interne » and « Intérêts ».
-- `sanitizeOperationsSorting` (pure function in `hooks/sorting/sanitizeOperationsSorting.ts`) keeps the manual-sort arrays `settings.operations_sorting` / `accounts_sorting` in sync whenever items are created.
+- `sanitizeOperationsSorting` (pure function in `hooks/sorting/sanitizeOperationsSorting.ts`) keeps the manual-sort array `settings.operations_sorting` in sync whenever items are created. `accounts_sorting` holds the order of accounts (Configuration), `transfers_sorting` (2.27.12) the order of the Transfers view, moved by `moveInTransfersOrder` (`hooks/transfers/useTransfersSorting.ts`).
 
 ### Domain model
 
@@ -153,6 +153,7 @@ App.tsx → views receive data as props, actions as props or from BudgetActionsC
   - the 13 business tables: `SELECT` for approved users (`(SELECT public.is_allowed_user())`), `INSERT`/`UPDATE`/`DELETE` for approved admins (`(SELECT public.is_admin_user())`);
   - `authorized_users`: a user reads only their own row and may insert only their own pending request (`is_allowed = false`, `is_admin = false`); admins read all rows and are the only ones who update or delete;
   - `anon` has no grant on tables or functions;
+  - `authenticated` has only `SELECT`/`INSERT`/`UPDATE`/`DELETE` on tables, also by default on tables created later (2.27.12, migration `20261224100000_authenticated_table_privileges.sql`): never `GRANT ALL ... TO authenticated`;
   - `authenticated` has column-level `UPDATE` on `accounts`, every column except `current_balance` (a column added to `accounts` later needs its own `GRANT UPDATE (col)`);
   - the helpers match `auth.jwt() ->> 'email'` (lower-cased) against `authorized_users`.
 

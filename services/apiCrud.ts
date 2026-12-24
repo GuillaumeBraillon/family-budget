@@ -433,6 +433,7 @@ const toSettingsRow = (settings: Partial<AppSettings>) => ({
   period_value: settings.period_value === undefined ? undefined : Math.floor(Number(settings.period_value)),
   operations_sorting: settings.operations_sorting,
   accounts_sorting: settings.accounts_sorting,
+  transfers_sorting: settings.transfers_sorting,
 });
 
 /**

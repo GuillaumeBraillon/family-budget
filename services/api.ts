@@ -113,7 +113,7 @@ export const fetchInitialData = async () => {
     ),
     supabase
       .from("app_settings")
-      .select("id, personal_budget_amount, family_variable_budget, period_type, period_value, operations_sorting, accounts_sorting")
+      .select("id, personal_budget_amount, family_variable_budget, period_type, period_value, operations_sorting, accounts_sorting, transfers_sorting")
       .maybeSingle(),
     fetchAllRows((from, to) =>
       supabase

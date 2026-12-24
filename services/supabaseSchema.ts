@@ -30,9 +30,19 @@ type Functions = Omit<GeneratedFunctions, "upsert_paid_item_atomic" | "answer_op
   answer_operation_review: { Args: AnswerOperationReviewArgs; Returns: GeneratedFunctions["answer_operation_review"]["Returns"] };
 };
 
+// Migration 20261224110000 : à retirer une fois appliquée et les types régénérés
+type GeneratedSettings = GeneratedTables["app_settings"];
+type Tables = Omit<GeneratedTables, "app_settings"> & {
+  app_settings: Omit<GeneratedSettings, "Row" | "Insert" | "Update"> & {
+    Row: GeneratedSettings["Row"] & { transfers_sorting: string[] };
+    Insert: GeneratedSettings["Insert"] & { transfers_sorting?: string[] };
+    Update: GeneratedSettings["Update"] & { transfers_sorting?: string[] };
+  };
+};
+
 export type Database = Omit<GeneratedDatabase, "public"> & {
-  public: Omit<GeneratedPublic, "Functions"> & { Functions: Functions };
+  public: Omit<GeneratedPublic, "Functions" | "Tables"> & { Functions: Functions; Tables: Tables };
 };
 
 /** Ligne d'une table du schéma typé */
-export type SchemaRow<T extends keyof GeneratedTables> = GeneratedTables[T]["Row"];
+export type SchemaRow<T extends keyof Tables> = Tables[T]["Row"];
