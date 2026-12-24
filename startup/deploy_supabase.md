@@ -81,6 +81,7 @@ Le script est rejouable : le réexécuter recrée les fonctions et les politique
 3. **Désactiver le provider Email**
    - Toujours dans "Authentication" > "Providers", désactivez **Email**
    - L'application ne propose que Google. Laisser l'inscription par email ouverte permettrait de créer un compte avec l'adresse d'un utilisateur autorisé.
+   - Une fois tous les membres connectés au moins une fois, vous pouvez aussi désactiver "Allow new users to sign up". Les comptes existants continuent de se connecter, mais aucun nouveau compte Google ne peut entrer : réactivez l'option le temps d'ajouter quelqu'un.
 
 4. **Configurer les URLs de l'application**
    - Allez dans "Authentication" > "URL Configuration"

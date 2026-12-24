@@ -7,6 +7,22 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.9] - 2026-12-24
+
+Suite de l'audit du 2026-12-23 : M5 et M10. Aucune migration à appliquer.
+
+### 🐛 Corrections
+
+- **Analyse par catégorie** : avec un filtre par bénéficiaire, une opération partagée compte pour la part de chacun. Avant, le premier bénéficiaire portait le montant entier et les autres n'apparaissaient pas. Les totaux sans filtre ne changent pas.
+
+### 🔒 Confidentialité
+
+- **Captures du README** : le nom de famille, le prénom resté lisible et les noms de banques sont masqués.
+
+### 📝 Documentation
+
+- Guide Supabase : fermer les inscriptions une fois tous les membres connectés, et les rouvrir le temps d'ajouter quelqu'un.
+
 ## [2.27.8] - 2026-12-24
 
 Suite de l'audit du 2026-12-23 : M8, M9 et M11. Aucune migration à appliquer.

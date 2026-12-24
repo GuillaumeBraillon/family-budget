@@ -8,6 +8,7 @@ import { useAdminStatus } from "@/contexts/AdminViewContext";
 import { Account, AccountType, CategoryDef, ExpenseConfig, IncomeConfig, PaidItemDetails, VariableTransaction, OperationFilters, Person } from "@/types";
 import { parseLocalDate } from "../../../../services/dateUtils";
 import { formatCurrency } from "../../../../services/currencyFormat";
+import { resolveBeneficiaryAmounts, sumMoney } from "../../../../services/financeUtils";
 import { groupRecurringPaymentsByMonth } from "../../../../services/recurringInstances";
 
 interface SubCategoryMatrixRow {
@@ -154,18 +155,25 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
       categoryName: string,
       subCategoryName: string | undefined,
       type: "INCOME" | "EXPENSE",
-      amount: number,
+      /** 1, ou -1 pour un remboursement déduit des dépenses */
+      sign: 1 | -1,
       accountId: string,
-      beneficiaryId: string | undefined
+      item: Parameters<typeof resolveBeneficiaryAmounts>[0]
     ) => {
       if (fluxFilter !== "ALL" && fluxFilter !== type) return;
 
-      if (beneficiaryId) {
-        uniqueBeneficiaryIds.add(beneficiaryId);
-      }
+      const shares = resolveBeneficiaryAmounts(item);
+      shares.forEach((share) => uniqueBeneficiaryIds.add(share.beneficiaryId));
 
       if (selectedAccountIds.length > 0 && !selectedAccountIds.includes(accountId)) return;
-      if (selectedBeneficiaryIds.length > 0 && (!beneficiaryId || !selectedBeneficiaryIds.includes(beneficiaryId))) return;
+
+      // Sans filtre : le montant entier. Avec un filtre : seulement les parts des bénéficiaires choisis.
+      let amount = item.amount * sign;
+      if (selectedBeneficiaryIds.length > 0) {
+        const selectedShares = shares.filter((share) => selectedBeneficiaryIds.includes(share.beneficiaryId));
+        if (selectedShares.length === 0) return;
+        amount = sumMoney(selectedShares.map((share) => share.amount)) * sign;
+      }
 
       const row = getCategoryRow(categoryName, type);
       const subName = subCategoryName?.trim() || "Non spécifié";
@@ -190,13 +198,14 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
 
       (recurringByMonth.get(monthKey) ?? []).forEach(({ paid, type, accountId, category, subCategory, beneficiaryId }) => {
         if (!checkingAccountIds.includes(accountId)) return;
+        const item = { amount: paid.amount, beneficiaryAmounts: paid.beneficiaryAmounts, beneficiaryId };
 
         if (type === "EXPENSE") {
-          addValues(monthIndex, category, subCategory, "EXPENSE", paid.amount, accountId, beneficiaryId);
+          addValues(monthIndex, category, subCategory, "EXPENSE", 1, accountId, item);
         } else if (categoryByName.get(category)?.type === "EXPENSE" || paid.isRefund) {
-          addValues(monthIndex, category, subCategory, "EXPENSE", -paid.amount, accountId, beneficiaryId);
+          addValues(monthIndex, category, subCategory, "EXPENSE", -1, accountId, item);
         } else {
-          addValues(monthIndex, category, subCategory, "INCOME", paid.amount, accountId, beneficiaryId);
+          addValues(monthIndex, category, subCategory, "INCOME", 1, accountId, item);
         }
       });
     }
@@ -212,14 +221,13 @@ export const SavingsByCategoryCard: React.FC<SavingsByCategoryCardProps> = ({
       const monthIndex = date.getMonth();
       const category = categoryByName.get(transaction.category);
       const subCategory = transaction.subCategory;
-      const bId = transaction.beneficiaryId;
 
       if (transaction.type === "EXPENSE") {
-        addValues(monthIndex, transaction.category, subCategory, "EXPENSE", transaction.amount, transaction.accountId, bId);
+        addValues(monthIndex, transaction.category, subCategory, "EXPENSE", 1, transaction.accountId, transaction);
       } else if (category?.type === "EXPENSE" || transaction.isRefund) {
-        addValues(monthIndex, transaction.category, subCategory, "EXPENSE", -transaction.amount, transaction.accountId, bId);
+        addValues(monthIndex, transaction.category, subCategory, "EXPENSE", -1, transaction.accountId, transaction);
       } else {
-        addValues(monthIndex, transaction.category, subCategory, "INCOME", transaction.amount, transaction.accountId, bId);
+        addValues(monthIndex, transaction.category, subCategory, "INCOME", 1, transaction.accountId, transaction);
       }
     });
 

@@ -2,7 +2,7 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8, M5 et M10 en 2.27.9 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
@@ -72,23 +72,11 @@ Aucun : I1 à I14 sont corrigés.
 
 ### Mineur
 
-#### M5. Opérations partagées mal filtrées dans l'épargne par catégorie
-
-- **Emplacement** : `SavingsByCategoryCard.tsx:168`, `services/recurringInstances.ts:77`.
-- **Problème et conséquence** : seul le premier bénéficiaire compte, pour la totalité du montant.
-- **Correction** : `resolveBeneficiaryAmounts`. **Effort** : S
-
 #### M7. Tout le journal des versions est livré au navigateur
 
 - **Emplacement** : `services/changelogParser.ts:26`.
 - **Problème et conséquence** : `CHANGELOG.md` (257 kB) représente l'essentiel de `ConfigurationView`, et grossit à chaque version.
 - **Correction** : charger le journal par `import()` à l'ouverture de sa carte. **Effort** : S
-
-#### M10. Masquage incomplet sur une capture publique
-
-- **Emplacement** : `public/screencapture-desktop-non-admin.png`, alors que `README.md:66` annonce des noms masqués.
-- **Problème et conséquence** : un nom complet, un autre prénom, des noms de banques et des montants partiels restent lisibles dans un dépôt public.
-- **Correction** : refaire la capture avec des données fictives. L'ancienne resterait dans l'historique git. **Effort** : S
 
 #### M12. Parties critiques peu testées
 
@@ -130,17 +118,11 @@ Aucun : I1 à I14 sont corrigés.
 
 ## 5. À vérifier
 
-| N°  | Doute                                                                                                                                                   | Ce qu'il manque pour trancher                                                          |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| V4  | L'inscription par e-mail et mot de passe est désactivée dans `supabase/config.toml`, qui ne prouve rien pour la production (P1-3, audit du 2026-12-08). | Le tableau de bord Supabase, Authentication > Providers. La RLS limite déjà le risque. |
-| V5  | Le schéma, les policies, les réglages Vercel et les rulesets GitHub en place correspondent-ils au dépôt ?                                               | Un accès en lecture, exclu de cet audit. Dernier contrôle noté : 2026-12-21.           |
-| V6  | `answer_operation_review` accepte une nouvelle réponse après traitement par l'administrateur.                                                           | Ta décision : droit de changer d'avis, ou oubli ?                                      |
-| V7  | L'e-mail de relance tutoie (`services/operationReviews.ts:176`), l'application vouvoie.                                                                 | Ta décision ; sans doute voulu entre proches.                                          |
+Rien : V1 à V7 sont tranchés (V4 à V7 : voir les repères, section 7).
 
 ## 6. Plan d'action
 
-1. **M10** : refaire la capture publique avec des données fictives.
-2. **M7** : alléger l'écran Réglages.
+1. **M7** : alléger l'écran Réglages.
 
 Seuls M14 et M15 demandent une migration.
 
@@ -167,6 +149,10 @@ Reprises de l'audit du 2026-12-08, sauf mention contraire.
 
 **Repères**
 
+- 2026-12-24 : les nouvelles inscriptions sont désactivées dans Supabase (V4). Pour ajouter une personne, réactiver « Allow new users to sign up » le temps de sa première connexion.
+- 2026-12-24 : une seule base, la production, pas d'environnement de test (V5). Toute modification faite à la main dans Supabase doit être reportée dans une migration.
+- 2026-12-24 : une personne peut changer sa réponse à une validation (V6), et l'e-mail de relance garde le tutoiement (V7).
+- 2026-12-24 : captures publiques masquées (M10). Les anciennes versions restent dans l'historique git ; montants fictifs, risque accepté.
 - 2026-12-20 : sauvegardes régulières en place.
 - 2026-12-21 : soldes contrôlés avec les relevés bancaires, justes ; migration de référence comparée à la production ; Vercel attend la CI ; `main` protégée contre la suppression et la réécriture.
 - Le code, les migrations et les tests citent les points P0-1 à P3-17. Le rapport d'origine se lit avec `git show c733190:AUDIT_2026-12-08.md`, la liste des corrections avec `git show 3c05898:AUDIT_2026-12-08.md`.
