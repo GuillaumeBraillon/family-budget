@@ -8,6 +8,7 @@ import { ShoppingBag, CalendarClock, Plus, Briefcase, FileUp, FolderOpen } from 
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { formatCurrency } from "../../../../services/currencyFormat";
+import { parseLocalDate } from "../../../../services/dateUtils";
 import { isRecurringNotPaid } from "../../../../services/financeUtils";
 import type { ReviewStatusMap } from "../../../../services/operationReviews";
 import { ReviewStatusBadge } from "../../../ui/atoms/ReviewStatusBadge";
@@ -66,8 +67,8 @@ export const OperationsList: React.FC<OperationsListProps> = ({
 
   const getExtraProgress = (item: PlannedItem) => {
     if (!item.isExtra || !item.startMonth || !item.endMonth) return null;
-    const start = new Date(item.startMonth + "-01");
-    const end = new Date(item.endMonth + "-01");
+    const start = parseLocalDate(`${item.startMonth}-01`);
+    const end = parseLocalDate(`${item.endMonth}-01`);
     const current = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
     const totalMonths = (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth()) + 1;
     const currentMonthIndex = (current.getFullYear() - start.getFullYear()) * 12 + (current.getMonth() - start.getMonth()) + 1;

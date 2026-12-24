@@ -1,5 +1,5 @@
 import { defineConfig, mergeConfig } from "vitest/config";
-import viteConfig from "./vite.config";
+import viteConfig from "./vite.config.ts";
 
 // Reprend la configuration Vite (plugin React, alias `@`) pour que les tests résolvent les imports
 // comme l'application.

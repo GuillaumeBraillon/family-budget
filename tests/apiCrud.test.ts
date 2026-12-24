@@ -26,6 +26,7 @@ vi.mock("../services/logger", () => ({
 }));
 
 import {
+  apiImportLabels,
   apiSetPaidStatus,
   apiUpdateSettings,
   apiUpsertCategory,
@@ -554,5 +555,35 @@ describe("apiCrud - réglages", () => {
     givenUpdatedRows([], { message: "refusé" });
     expect((await apiUpdateSettings({ period_value: 7 })).error).toEqual({ message: "refusé" });
     expect(insertMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("import des libellés depuis l'historique", () => {
+  it("trie chaque lecture paginée par une clé unique", async () => {
+    const orders: Record<string, string[]> = {};
+    const rows: Record<string, unknown[]> = {
+      paid_items: [{ instance_id: "v1", label: "Courses", category: "Alimentation", sub_category: null, account_id: "a1" }],
+      paid_item_beneficiaries: [{ paid_item_instance_id: "v1", beneficiary_id: "p1", amount: 10 }],
+    };
+    fromMock.mockReset();
+    fromMock.mockImplementation((table: string) => {
+      const response = { data: rows[table] ?? [], error: null };
+      const query = Object.assign(Promise.resolve(response), {
+        select: () => query,
+        eq: () => query,
+        in: () => query,
+        insert: () => query,
+        upsert: () => query,
+        order: (column: string) => {
+          (orders[table] ??= []).push(column);
+          return query;
+        },
+        range: () => query,
+      });
+      return query;
+    });
+    const result = await apiImportLabels();
+    expect(result.error ?? null).toBeNull();
+    expect(orders).toEqual({ paid_items: ["instance_id"], paid_item_beneficiaries: ["id"] });
   });
 });

@@ -7,6 +7,22 @@ et ce projet respecte le [Versionnage Sémantique](https://semver.org/spec/v2.0.
 
 ---
 
+## [2.27.11] - 2026-12-24
+
+Suite de l'audit du 2026-12-23 : M13 et M16. Aucune migration à appliquer.
+
+### 🐛 Corrections
+
+- **Analyse annuelle avec des semaines calendaires** : les périodes vont du lundi au dimanche, comme dans la vue Opérations. Elles étaient découpées en blocs de 7 jours, et un clic sur un montant ouvrait une période aux dates différentes. Les autres découpages ne changent pas.
+- **Réglage des périodes** : l'exemple affiché utilise le même calcul que le reste de l'application.
+- **Import des libellés depuis l'historique** : aucune opération n'est plus sautée ni comptée deux fois au-delà de 1000 lignes.
+
+### 🔧 Technique
+
+- Le découpage du mois n'est plus écrit qu'une fois (`services/monthPeriods.ts`).
+- Code inutilisé supprimé : `StatusToggle`, `useBalancesRowsTransfers`, `clearAuthSession`, `SavingsTransaction` et le détail par compte d'épargne que le tableau de bord calculait sans l'afficher.
+- Dates de début et de fin des dépenses hors budget lues en heure locale.
+
 ## [2.27.10] - 2026-12-24
 
 Suite de l'audit du 2026-12-23 : M7. Aucune migration à appliquer.

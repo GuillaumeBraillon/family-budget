@@ -29,6 +29,7 @@ import {
 import { useAccountBalancesAtDate } from "../../../hooks/accounts/useAccountBalancesAtDate";
 import { SavingsSummaryCard } from "./components/SavingsSummaryCard";
 import { parseLocalDate } from "../../../services/dateUtils";
+import { sumMoney } from "../../../services/financeUtils";
 
 interface DashboardViewProps {
   accounts: Account[];
@@ -118,7 +119,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     const selectedPeriod = filteredPeriodBudgets.find((period) => period.weekNumber === activeWeek);
     const accountById = new Map(accountsAtDate.map((acc) => [acc.id, acc]));
     const pairTotals = new Map<string, { from: string; to: string; amount: number }>();
-    const usedBySavingsAccount = new Map<string, number>();
 
     const addPairTotal = (from: string, to: string, amount: number) => {
       if (amount <= 0) return;
@@ -156,28 +156,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       if (source.type === AccountType.SAVINGS && destination.isJoint === true) {
         usedAmount += transfer.amount;
-        usedBySavingsAccount.set(source.id, (usedBySavingsAccount.get(source.id) || 0) + transfer.amount);
       } else if (source.isJoint === true && destination.type === AccountType.SAVINGS) {
         savedAmount += transfer.amount;
         addPairTotal(source.name, destination.name, transfer.amount);
       }
     });
 
-    const savingsRows = accountsAtDate
-      .filter((acc) => acc.type === AccountType.SAVINGS)
-      .map((acc) => {
-        const used = usedBySavingsAccount.get(acc.id) || 0;
-        return {
-          accountName: acc.name,
-          balance: acc.currentBalance,
-          usedAmount: used,
-          netAfterUsed: acc.currentBalance - used,
-        };
-      })
-      .sort((a, b) => a.accountName.localeCompare(b.accountName));
-
-    const savingsBalanceTotal = savingsRows.reduce((sum, row) => sum + row.balance, 0);
-    const savingsNetAfterUsed = savingsRows.reduce((sum, row) => sum + row.netAfterUsed, 0);
+    const savingsBalanceTotal = sumMoney(accountsAtDate.filter((acc) => acc.type === AccountType.SAVINGS).map((acc) => acc.currentBalance));
 
     const lines = Array.from(pairTotals.values()).sort((a, b) => {
       const fromCompare = a.from.localeCompare(b.from);
@@ -189,9 +174,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       savedAmount,
       usedAmount,
       savingsBalanceTotal,
-      savingsNetAfterUsed,
       lines,
-      savingsRows,
     };
   }, [transfers, currentDate, scope, filteredPeriodBudgets, activeWeek, accountsAtDate]);
 

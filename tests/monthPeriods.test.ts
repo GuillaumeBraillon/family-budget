@@ -17,6 +17,11 @@ describe("getMonthPeriods", () => {
     expect(ranges(december(1), halves)).toEqual(["1-15", "16-31"]);
   });
 
+  it("se termine même avec une valeur négative", () => {
+    expect(getMonthPeriods(december(1), { period_type: "FIXED_DAYS", period_value: -5 })).toHaveLength(31);
+    expect(ranges(december(1), { period_type: "CUSTOM_SPLIT", period_value: -5 })).toEqual(["1-31"]);
+  });
+
   it("couvre chaque jour du mois une seule fois", () => {
     [weeks, calendar, halves, { period_type: "CUSTOM_SPLIT", period_value: 4 } as const, { period_type: "FIXED_DAYS", period_value: 10 } as const].forEach(
       (settings) => {

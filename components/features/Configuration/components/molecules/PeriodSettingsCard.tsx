@@ -2,7 +2,8 @@ import React, { useState, useEffect } from "react";
 import { CalendarClock, Split, TableProperties, Info, AlertTriangle } from "lucide-react";
 import { AppSettings, PeriodType } from "../../../../../types";
 import { MobileTooltip } from "../../../../ui/MobileTooltip";
-import { startOfMonth, endOfMonth, eachWeekOfInterval, getDaysInMonth } from "date-fns";
+import { getMonthPeriods } from "../../../../../services/monthPeriods";
+import { getDaysInMonth } from "date-fns";
 
 interface PeriodSettingsCardProps {
   settings: AppSettings;
@@ -59,28 +60,23 @@ export const PeriodSettingsCard: React.FC<PeriodSettingsCardProps> = ({ settings
     const numValue = parseInt(val) || 7;
     const now = new Date();
     const daysInCurrentMonth = getDaysInMonth(now);
+    const numPeriods = getMonthPeriods(now, { period_type: type, period_value: numValue }).length;
     const monthName = new Intl.DateTimeFormat("fr-FR", { month: "long" }).format(now);
 
     if (type === "FIXED_DAYS") {
       const periodDays = numValue;
-      const numPeriods = Math.ceil(daysInCurrentMonth / periodDays);
       return {
         numPeriods,
         example: `${numPeriods} périodes de ${periodDays} jours`,
         detail: `pour ${monthName} (${daysInCurrentMonth} jours)`,
       };
     } else if (type === "CALENDAR_WEEKS") {
-      const monthStart = startOfMonth(now);
-      const monthEnd = endOfMonth(now);
-      const calendarWeeks = eachWeekOfInterval({ start: monthStart, end: monthEnd }, { weekStartsOn: 1 });
-      const numPeriods = calendarWeeks.length;
       return {
         numPeriods,
         example: `${numPeriods} semaines`,
         detail: `pour ${monthName}`,
       };
     } else {
-      const numPeriods = Math.max(1, Math.min(10, numValue));
       return {
         numPeriods,
         example: `${numPeriods} périodes égales`,

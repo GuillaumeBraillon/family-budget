@@ -27,11 +27,10 @@
  * Tous les calculs sont memoizés pour éviter les recalculs inutiles.
  *
  * @dependencies
- * - date-fns : getDaysInMonth pour calcul périodes
+ * - services/monthPeriods.ts : découpage du mois, partagé avec la vue Opérations
  * - types.ts : Interfaces métier
  */
 import { useMemo, useCallback } from "react";
-import { getDaysInMonth } from "date-fns";
 import {
   Account,
   ExpenseConfig,
@@ -45,6 +44,7 @@ import {
 } from "../../types";
 import { getExtraAmount, getStandardAmount } from "../../services/financeUtils";
 import { parseLocalDate } from "../../services/dateUtils";
+import { getMonthPeriods } from "../../services/monthPeriods";
 import { groupRecurringPaymentsByMonth } from "../../services/recurringInstances";
 
 /**
@@ -433,10 +433,7 @@ export const useDashboardData = ({
    *
    * @description
    * **Workflow par mois :**
-   * 1. Génération des périodes selon `settings.period_type` :
-   *    - **FIXED_DAYS** : Périodes de N jours (ex: 7 jours)
-   *    - **CUSTOM_SPLIT** : Division du mois en N parts égales
-   *    - Autre : Semaines de 7 jours (fallback)
+   * 1. Découpage du mois en périodes (`getMonthPeriods`)
    *
    * 2. Agrégation des données par période :
    *    - Revenus récurrents (HORS SALAIRES, pointés uniquement)
@@ -462,36 +459,16 @@ export const useDashboardData = ({
     for (let month = 0; month < 12; month++) {
       const currentMonthDate = new Date(selectedYear, month, 1);
       const monthKey = `${selectedYear}-${String(month + 1).padStart(2, "0")}`;
-      const daysInMonth = getDaysInMonth(currentMonthDate);
 
       // --- ÉTAPE 1 : GÉNÉRATION DES PÉRIODES ---
 
-      const periods: { id: number; start: number; end: number; label: string }[] = [];
-      const type = settings.period_type || "FIXED_DAYS";
-      const val = settings.period_value || 7;
-
-      if (type === "FIXED_DAYS") {
-        // Périodes de N jours fixes
-        for (let start = 1; start <= daysInMonth; start += val) {
-          const end = Math.min(start + val - 1, daysInMonth);
-          periods.push({ id: periods.length + 1, start, end, label: `Période ${periods.length + 1}` });
-        }
-      } else if (type === "CUSTOM_SPLIT") {
-        // Division en N parts égales
-        const parts = Math.max(1, Math.min(daysInMonth, val));
-        const daysPerPart = Math.floor(daysInMonth / parts);
-        for (let i = 0; i < parts; i++) {
-          const start = i * daysPerPart + 1;
-          const end = i === parts - 1 ? daysInMonth : (i + 1) * daysPerPart;
-          periods.push({ id: i + 1, start, end, label: `Période ${i + 1}` });
-        }
-      } else {
-        // Fallback : semaines de 7 jours
-        for (let start = 1; start <= daysInMonth; start += 7) {
-          const end = Math.min(start + 6, daysInMonth);
-          periods.push({ id: periods.length + 1, start, end, label: `Semaine ${periods.length + 1}` });
-        }
-      }
+      // Même découpage que la vue Opérations : un clic sur un montant ouvre la période de même numéro
+      const periods = getMonthPeriods(currentMonthDate, settings).map(({ start, end }, index) => ({
+        id: index + 1,
+        start,
+        end,
+        label: `Période ${index + 1}`,
+      }));
 
       // --- ÉTAPE 2 : INITIALISATION DES DONNÉES PAR PÉRIODE ---
 

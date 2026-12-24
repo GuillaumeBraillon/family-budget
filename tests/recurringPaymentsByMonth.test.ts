@@ -102,6 +102,26 @@ describe("analyses annuelles : mois de la date de paiement", () => {
     expect(month(2)).toMatchObject({ expenses: 0 });
   });
 
+  it("découpe les semaines calendaires comme la vue Opérations", () => {
+    const calendar: AppSettings = { ...settings, period_type: "CALENDAR_WEEKS" };
+    const { result } = renderHook(() =>
+      useDashboardData({
+        accounts,
+        configs: [],
+        incomeConfigs: [],
+        paidItems: { a: makePaid("cfg-loyer-2026-12", "2026-12-07", 850) },
+        variableTransactions: [],
+        settings: calendar,
+        categories: [],
+        selectedYear: 2026,
+      })
+    );
+    const december = result.current.annualData.find((m) => m.monthIndex === 11)?.periods ?? [];
+    expect(december.map(({ period }) => `${period.id}:${period.start}-${period.end}`)).toEqual(["1:1-6", "2:7-13", "3:14-20", "4:21-27", "5:28-31"]);
+    // Lundi 7 décembre : deuxième semaine, et non la première (blocs de 7 jours)
+    expect(december.map(({ expenses }) => expenses.total)).toEqual([0, 850, 0, 0, 0]);
+  });
+
   it("par bénéficiaire", () => {
     const { result } = renderHook(() =>
       useBeneficiaryData({

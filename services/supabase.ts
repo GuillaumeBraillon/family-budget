@@ -30,17 +30,6 @@ export const supabase: SupabaseClient<Database> = createClient<Database>(config.
 });
 
 /**
- * Nettoie uniquement le token d'authentification OAuth (session expirée).
- */
-export const clearAuthSession = () => {
-  const { projectId } = getSupabaseConfig();
-  if (projectId) {
-    const authTokenKey = `sb-${projectId}-auth-token`;
-    localStorage.removeItem(authTokenKey);
-  }
-};
-
-/**
  * Vérifie si les variables d'environnement Supabase sont configurées dans .env
  */
 export const isSupabaseConfigured = () => {

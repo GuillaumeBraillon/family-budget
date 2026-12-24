@@ -292,7 +292,8 @@ const importLabelsFromHistory = async (type: "EXPENSE" | "INCOME") => {
   const isExpense = type === "EXPENSE";
   // Récupérer tous les paid_items du type demandé
   const { data: items, error: fetchError } = await fetchAllRows((from, to) =>
-    supabase.from("paid_items").select("instance_id, label, category, sub_category, account_id").eq("type", type).range(from, to)
+    // Tri obligatoire : sans lui, des lignes peuvent être sautées ou répétées d'une page à l'autre
+    supabase.from("paid_items").select("instance_id, label, category, sub_category, account_id").eq("type", type).order("instance_id").range(from, to)
   );
 
   if (fetchError) return { error: fetchError };
@@ -302,7 +303,12 @@ const importLabelsFromHistory = async (type: "EXPENSE" | "INCOME") => {
   let primaryBeneficiaryByInstance: Record<string, string> = {};
   if (instanceIds.length > 0) {
     const { data: beneficiaryRows, error: beneficiaryError } = await fetchRowsByPaidItemInstanceIds(instanceIds, (ids, from, to) =>
-      supabase.from("paid_item_beneficiaries").select("paid_item_instance_id, beneficiary_id, amount").in("paid_item_instance_id", ids).range(from, to)
+      supabase
+        .from("paid_item_beneficiaries")
+        .select("paid_item_instance_id, beneficiary_id, amount")
+        .in("paid_item_instance_id", ids)
+        .order("id")
+        .range(from, to)
     );
 
     if (beneficiaryError) return { error: beneficiaryError };

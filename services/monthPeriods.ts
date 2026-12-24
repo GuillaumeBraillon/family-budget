@@ -18,7 +18,8 @@ export type PeriodSettings = Pick<AppSettings, "period_type" | "period_value">;
 export const getMonthPeriods = (date: Date, settings: PeriodSettings): MonthPeriod[] => {
   const daysInMonth = getDaysInMonth(date);
   const type = settings.period_type || "FIXED_DAYS";
-  const value = settings.period_value || 7;
+  // Au moins 1 jour : une valeur négative (saisie en cours) ferait boucler le découpage sans fin
+  const value = Math.max(1, Math.floor(settings.period_value || 7));
 
   if (type === "CALENDAR_WEEKS") {
     const monthStart = startOfMonth(date);

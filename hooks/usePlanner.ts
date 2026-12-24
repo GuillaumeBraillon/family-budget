@@ -159,10 +159,7 @@ export const usePlanner = (
     };
 
     const getDayFromDateStr = (dateStr?: string, defaultDay?: number) => {
-      if (!dateStr) return defaultDay || 1;
-      const parts = dateStr.split("-");
-      if (parts.length === 3) return parseInt(parts[2] ?? "", 10);
-      return new Date(dateStr).getDate();
+      return dateStr ? parseLocalDate(dateStr).getDate() : defaultDay || 1;
     };
 
     // Jour affiché : date de paiement si elle tombe dans le mois, sinon jour prévu par la règle

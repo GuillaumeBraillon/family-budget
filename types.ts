@@ -118,14 +118,6 @@ export interface Transfer {
   isInterest?: boolean; // Indique si le virement est un ajout d'intérêts ou un ajustement exceptionnel
 }
 
-export interface SavingsTransaction {
-  id: string;
-  date: string;
-  label: string;
-  amount: number;
-  accountId: string;
-}
-
 export interface VariableTransaction {
   id: string;
   date: string;

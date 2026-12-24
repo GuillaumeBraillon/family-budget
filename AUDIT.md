@@ -2,7 +2,7 @@
 
 Audit du 2026-12-23, version 2.27.2 (commit `126bf17`). Ce fichier ne contient que ce qu'il reste à faire. Il reprend les points encore ouverts de l'audit du 2026-12-08.
 
-Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8, M5 et M10 en 2.27.9, M7 en 2.27.10 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
+Mise à jour le 2026-12-24 : I1 à I4 et V1 sont corrigés en 2.27.3, I5 à I11, I13, I14 et M1 en 2.27.4, I12, V2 et V3 en 2.27.5, M2 et M4 en 2.27.6, M3 et M6 en 2.27.7, M8, M9 et M11 en 2.27.8, M5 et M10 en 2.27.9, M7 en 2.27.10, M13 et M16 en 2.27.11 (voir `CHANGELOG.md`). Ils sont retirés d'ici ; les autres numéros ne changent pas.
 
 Mention **[reproduit]** : le bug a été confirmé en exécutant le code du dépôt dans un test temporaire, hors du dépôt. Les autres constats viennent de la lecture du code. Effort : S = moins d'une demi-journée, M = un à deux jours, L = plus.
 
@@ -78,12 +78,6 @@ Aucun : I1 à I14 sont corrigés.
 - **Problème et conséquence** : les corrections I1 à I14 ont leurs tests, mais le reste de ces calculs et la plupart des composants n'en ont pas.
 - **Correction** : un test avec chaque prochaine modification, sans campagne séparée. **Effort** : M
 
-#### M13. Code mort et gros fichiers
-
-- **Emplacement** : `components/ui/molecules/StatusToggle.tsx`, `hooks/balances/useBalancesRowsTransfers.ts`, `clearAuthSession` (`services/supabase.ts:35`), `SavingsTransaction` (`types.ts`), `netAfterUsed` (`DashboardView.tsx:173`, `:179`) ; `BalancesTable.tsx` (728 lignes), `services/apiCrud.ts` (708), `useDashboardData.ts` (629).
-- **Problème et conséquence** : du code à maintenir sans usage. Le découpage en périodes est aussi écrit deux fois, avec un résultat différent pour les semaines calendaires (`useDashboardData.ts:488-494`).
-- **Correction** : supprimer le code mort et partager le calcul des périodes ; ne découper les gros fichiers qu'en les modifiant. **Effort** : S pour le code mort, M pour les périodes
-
 #### M14. Droits SQL plus larges que nécessaire
 
 - **Emplacement** : `supabase/migrations/20261221120000_baseline.sql:1171-1210`, face à `startup/database_complete.sql:603`.
@@ -95,14 +89,6 @@ Aucun : I1 à I14 sont corrigés.
 - **Emplacement** : `TransfersView.tsx:220-233`.
 - **Problème et conséquence** : les deux tris sont rangés dans `accounts_sorting`, qui mélange deux sortes d'identifiants et grossit avec chaque virement.
 - **Correction** : un réglage séparé, avec migration, à l'occasion d'un autre changement. **Effort** : S
-
-#### M16. Petits écarts techniques
-
-- **Emplacement et problème** :
-  - pagination sans tri : `services/apiCrud.ts:291-305`, des lignes peuvent être sautées ou répétées à l'import des libellés au-delà de 1000 ;
-  - date lue en UTC : `OperationsList.tsx:69-70`, sans effet en France (reste de P2-11, audit du 2026-12-08) ;
-  - `vitest.config.ts:2` : import sans extension, que Vitest annonce ne plus accepter à terme.
-- **Correction** : ajouter `.order(…)`, utiliser `parseLocalDate`, écrire `./vite.config.ts`. **Effort** : S
 
 #### M17. TypeScript 7 en attente
 
@@ -131,6 +117,7 @@ Reprises de l'audit du 2026-12-08, sauf mention contraire.
 
 **En veille**
 
+- **Gros fichiers** (reste de M13) : `BalancesTable.tsx`, `services/apiCrud.ts` et `useDashboardData.ts` ne sont à découper qu'à l'occasion d'une modification.
 - **P1-9, P2-2, P2-3** (rechargement ciblé, historique par dates, mémoïsation) : inutiles au volume actuel, 113 opérations pointées. À rouvrir si l'application devient lente, en commençant par P1-9. Le rechargement complet garantit un écran conforme à la base.
 - **P1-6** (archiver un compte ou une personne) : à rouvrir si un compte est clôturé, avec une colonne `is_archived` comme pour `projects`. La suppression reste bloquée dès qu'il y a un historique.
 

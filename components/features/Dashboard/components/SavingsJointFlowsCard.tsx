@@ -10,20 +10,11 @@ interface SavingsJointFlowLine {
   amount: number;
 }
 
-interface SavingsAccountNetRow {
-  accountName: string;
-  balance: number;
-  usedAmount: number;
-  netAfterUsed: number;
-}
-
 interface SavingsJointFlowSummary {
   savedAmount: number;
   usedAmount: number;
   savingsBalanceTotal: number;
-  savingsNetAfterUsed: number;
   lines: SavingsJointFlowLine[];
-  savingsRows: SavingsAccountNetRow[];
 }
 
 interface SavingsJointFlowsCardProps {
